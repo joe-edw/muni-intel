@@ -53,10 +53,10 @@ SUB_BUCKETS: dict[str, list[tuple[str, str, str]]] = {
         ("bridges_local", "County & Local Creek Bridges", "Municipal and rural crossings over rivers, creeks, sloughs & rail corridors"),
     ],
     "highways": [
-        ("hwy_interstates", "Interstates & Major Freeways", "Interstate construction, lane widenings & freeway interchanges (I-5, I-10, I-80, I-280, I-405, I-580, I-880)"),
-        ("hwy_us_routes", "Historic U.S. Routes", "U.S. 101, U.S. 50, U.S. 395, U.S. 99 & Route 66 freeway conversions, bypasses & alignments"),
-        ("hwy_state_routes", "California State Routes & Widenings", "State Route 1, SR 25, SR 99, SR 156 & statewide Caltrans expressway expansions and build-out waves"),
-        ("hwy_historic_align", "Historical Alignments, Passes & Tunnels", "Bypassed roads, mountain passes, tunnels & early alignments (Ridge Route, Devil's Slide, Pacheco Pass, Caldecott)"),
+        ("hwy_interstates", "Interstate Highways", "Canonical monographs for California Interstates (I-5, I-10, I-80, I-280, I-405) with all widenings & alignments inside each route timeline"),
+        ("hwy_us_routes", "U.S. Highways", "Canonical monographs for U.S. 101, U.S. 50, U.S. 395 & historic U.S. 66 / U.S. 99 across every county they traverse"),
+        ("hwy_state_routes", "California State Routes", "One canonical monograph per State Route (SR 1, SR 25, SR 152, SR 156, etc.) containing all widenings, bypasses & realignments inside its timeline"),
+        ("hwy_historic_align", "Mountain Passes, Tunnels & Historic Roads", "Distinct physical passes, tunnels & overland roads (Pacheco Pass, Donner Pass, Ridge Route, Tom Lantos Tunnels, Caldecott Tunnel)"),
     ],
     "wharves_water": [
         ("water_wharves", "Wharves, Piers & Harbors", "Historic fishing wharves, municipal piers, commercial harbors & waterfront redevelopment"),

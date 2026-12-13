@@ -6,6 +6,7 @@ data/*.db-journal
 data/*.db-wal
 data/*.db-shm
 data/ca_highways_cache.json
+data/ca_highways_canonical_cache.json
 output/*.md
 output/*.csv
 output/*.html

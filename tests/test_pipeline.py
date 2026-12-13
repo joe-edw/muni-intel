@@ -808,6 +808,9 @@ def test_primary_source_data_integrity_no_synthetic_corridors_or_fallbacks() -> 
             "loadLiveWikipediaMonograph",
             "loadLiveArchivalMedia",
             "buildCorridorProofHtml",
+            "matchesActiveCounty",
+            "normalizeEmbeddedTimeline",
+            "data-jump-county",
         ):
             assert required_primary_source in html
         assert "Year Not Recorded" in data_js

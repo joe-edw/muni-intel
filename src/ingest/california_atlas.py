@@ -32,10 +32,7 @@ from urllib.parse import quote
 import httpx
 
 from src.db.store import SignalStore
-from src.ingest.ca_highways import (
-    fetch_all_california_highway_articles,
-    synthesize_caltrans_corridor_waves,
-)
+from src.ingest.ca_highways import build_canonical_highways
 from src.render.site import (
     ASSET_BUCKETS,
     SUB_BUCKETS,
@@ -221,27 +218,13 @@ STATEWIDE_ICONS: list[tuple[str, str, str, str]] = [
     ("Fernbridge, California", "HUM", "bridges", "bridges_historic"),
     ("Samoa Bridge", "HUM", "bridges", "bridges_bay"),
     ("Gaviota Gorge Tunnel", "SB", "highways", "hwy_historic_align"),
-    # Highways & Tunnels
-    ("Arroyo Seco Parkway", "LA", "highways", "hwy_historic_align"),
-    ("Caldecott Tunnel", "ALA", "highways", "hwy_historic_align"),
+    # Distinct Tunnels & Major Freeway Interchanges (numbered routes & passes are built canonically by ca_highways.py)
     ("Robin Williams Tunnel", "MRN", "highways", "hwy_historic_align"),
     ("Yerba Buena Tunnel", "SF", "highways", "hwy_historic_align"),
     ("Robert C. Levy Tunnel", "SF", "highways", "hwy_historic_align"),
-    ("Tom Lantos Tunnels", "SM", "highways", "hwy_historic_align"),
-    ("California State Route 1", "MON", "highways", "hwy_state_routes"),
-    ("U.S. Route 101 in California", "LA", "highways", "hwy_us_routes"),
-    ("Interstate 5 in California", "SAC", "highways", "hwy_interstates"),
-    ("Interstate 80 in California", "SAC", "highways", "hwy_interstates"),
-    ("Interstate 10 in California", "LA", "highways", "hwy_interstates"),
-    ("Interstate 405 (California)", "LA", "highways", "hwy_interstates"),
-    ("Interstate 280 (California)", "SM", "highways", "hwy_interstates"),
-    ("California State Route 99", "FRE", "highways", "hwy_state_routes"),
     ("Four Level Interchange", "LA", "highways", "hwy_interstates"),
     ("Judge Harry Pregerson Interchange", "LA", "highways", "hwy_interstates"),
     ("MacArthur Maze", "ALA", "highways", "hwy_interstates"),
-    ("Cajon Pass", "SBD", "highways", "hwy_historic_align"),
-    ("Donner Pass", "NEV", "highways", "hwy_historic_align"),
-    ("Grapevine, California", "KER", "highways", "hwy_historic_align"),
     # Dams, Aqueducts, Wharves & Lighthouses
     ("Oroville Dam", "BUT", "wharves_water", "water_dams"),
     ("Shasta Dam", "SHA", "wharves_water", "water_dams"),
@@ -318,11 +301,6 @@ STATEWIDE_ICONS: list[tuple[str, str, str, str]] = [
     ("San Felipe Division", "SBT", "wharves_water", "water_dams"),
     ("New Idria Mercury Mine", "SBT", "buildings", "civic_heritage"),
     ("Panoche Valley Solar Farm", "SBT", "buildings", "civic_aviation"),
-    ("Pacheco Pass", "SCL", "highways", "hwy_historic_align"),
-    ("California State Route 25", "SBT", "highways", "hwy_state_routes"),
-    ("California State Route 156", "SBT", "highways", "hwy_state_routes"),
-    ("California State Route 129", "SBT", "highways", "hwy_state_routes"),
-    ("California State Route 146", "SBT", "highways", "hwy_state_routes"),
     ("Yosemite National Park", "MPA", "wharves_water", "water_coast"),
     ("Sequoia National Park", "TUL", "wharves_water", "water_coast"),
     ("Lassen Volcanic National Park", "SHA", "wharves_water", "water_coast"),
@@ -895,10 +873,10 @@ def _classify_nrhp_buckets(name: str, res_type: str) -> tuple[str, str, str, str
         return ("wharves_water", "Dams, Wharves & Coastal Works", "water_dams", "Dams, Reservoirs & Watersheds", "dam")
     if any(k in low for k in ("wharf", "pier", "harbor", "ferry", "shipyard", "dock", "cannery")):
         return ("wharves_water", "Dams, Wharves & Coastal Works", "water_wharves", "Wharves, Piers & Harbors", "wharf")
-    if any(k in low for k in ("highway", "tunnel", "parkway", "road", "turnpike", "stagecoach")):
-        return ("highways", "Highways, Freeways & Tunnels", "hwy_historic_align", "Historical Alignments, Passes & Tunnels", "tunnel" if "tunnel" in low else "highway")
-    if any(k in low for k in ("depot", "railroad", "railway", "station", "airport", "hangar", "airfield", "powerhouse", "power plant", "substation", "carbarn")):
+    if any(k in low for k in ("wind tunnel", "depot", "railroad", "railway", "station", "airport", "hangar", "airfield", "powerhouse", "power plant", "substation", "carbarn")):
         return ("buildings", "Airports, Transit & Civic Works", "civic_aviation", "Airports, Rail & Research Facilities", "airport" if "airport" in low else "civic")
+    if re.search(r"\b(?:highway|tunnel|parkway|turnpike|stagecoach)\b", low) and "tree row" not in low:
+        return ("highways", "Highways, Freeways & Tunnels", "hwy_historic_align", "Mountain Passes, Tunnels & Historic Roads", "tunnel" if "tunnel" in low else "highway")
     if any(k in low for k in ("courthouse", "city hall", "post office", "custom house", "capitol", "library", "firehouse", "fire station", "school", "civic", "auditorium", "hospital", "jail", "armory", "hall of records", "federal building", "observatory")):
         return ("buildings", "Airports, Transit & Civic Works", "civic_public", "Government, Courthouses & Civic Works", "civic")
     return ("buildings", "Airports, Transit & Civic Works", "civic_heritage", "Missions, Adobes & Historic Architecture", "civic")
@@ -1463,19 +1441,25 @@ def fetch_statewide_highway_histories(
     return records
 
 
-def load_deep_local_county_records(db_path: Path) -> list[dict[str, Any]]:
-    """Pull our deep Monterey & San Mateo NRHP, highway history, planning & Legistar records."""
+def load_deep_local_county_records(db_path: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Pull deep Monterey & San Mateo records, separating legacy highway milestones to fold into canonical highways."""
     if not db_path.exists():
-        return []
+        return [], []
     with SignalStore(db_path) as store:
         signals = store.get_chronicle_signals(min_score=4)
         media_map = store.get_all_corridor_media()
     models = _to_chronicle_models(signals, report_date_iso=date.today().isoformat(), media_map=media_map)
 
     out: list[dict[str, Any]] = []
+    hwy_milestones: list[dict[str, Any]] = []
     for m in models:
+        body = str(m.get("body_name") or "")
         # Skip Caltrans bridges here because the statewide Caltrans fetch already includes all 58 counties!
-        if "Caltrans" in (m.get("body_name") or "") and "Bridge Inventory" in (m.get("body_name") or ""):
+        if "Caltrans" in body and "Bridge Inventory" in body:
+            continue
+        # Fold legacy per-project highway widening milestones into their canonical route timeline instead of separate cards
+        if body.startswith("California Highway History"):
+            hwy_milestones.append(m)
             continue
         meta = NAME_TO_META.get(str(m.get("county_name") or "").lower())
         if not meta:
@@ -1484,8 +1468,12 @@ def load_deep_local_county_records(db_path: Path) -> list[dict[str, Any]]:
         m["county_slug"] = county_slug
         m["id"] = f"local-{m['id']}"
         out.append(m)
-    logger.info("Loaded %d deep Monterey & San Mateo historical/planning records from SQLite", len(out))
-    return out
+    logger.info(
+        "Loaded %d deep Monterey & San Mateo records from SQLite (+ %d highway milestones folded into canonical route timelines)",
+        len(out),
+        len(hwy_milestones),
+    )
+    return out, hwy_milestones
 
 
 def build_california_shards(
@@ -1494,6 +1482,7 @@ def build_california_shards(
 ) -> dict[str, Any]:
     """Fetch all 58 California counties and emit lazy-loaded county shards + statewide index."""
     out_dir.mkdir(parents=True, exist_ok=True)
+    local_deep, sqlite_hwy_milestones = load_deep_local_county_records(db_path)
 
     with httpx.Client(headers={"User-Agent": USER_AGENT}, follow_redirects=True) as client:
         bridges = fetch_all_caltrans_bridges(client)
@@ -1522,18 +1511,22 @@ def build_california_shards(
 
         chls = fetch_california_historical_landmarks(client, county_centroids, bridge_grid)
         airports = fetch_california_airports(client, county_centroids, bridge_grid)
-        wiki_highways = fetch_all_california_highway_articles(client, CA_COUNTIES, county_centroids)
-        corridor_waves = synthesize_caltrans_corridor_waves(bridges)
-    local_deep = load_deep_local_county_records(db_path)
+        statewide_highways, per_county_highways = build_canonical_highways(
+            client,
+            CA_COUNTIES,
+            county_centroids,
+            bridges,
+            sqlite_highway_milestones=sqlite_hwy_milestones,
+        )
 
     # Group all records by county_slug, deduplicating non-bridge items by normalized headline
     by_county: dict[str, list[dict[str, Any]]] = defaultdict(list)
     seen_titles: set[tuple[str, str]] = set()
 
-    # Priority order: icons (with photos) -> local_deep -> wiki_highways -> corridor_waves -> chls -> airports -> nrhp -> dams -> bridges
-    for rec in icons + local_deep + wiki_highways + corridor_waves + chls + airports + nrhp + dams + bridges:
+    # Priority order: canonical per_county_highways -> icons -> local_deep -> chls -> airports -> nrhp -> dams -> bridges
+    for rec in per_county_highways + icons + local_deep + chls + airports + nrhp + dams + bridges:
         cslug = rec["county_slug"]
-        norm_h = re.sub(r"\W+", "", str(rec.get("headline") or "").lower())
+        norm_h = re.sub(r"\W+", "", str(rec.get("headline") or "").lower().replace("in california", ""))
         if rec.get("bucket_key") != "bridges":
             key = (cslug, norm_h)
             if key in seen_titles:
@@ -1549,10 +1542,19 @@ def build_california_shards(
     total_geocoded = 0
     total_photos = 0
     featured_icons: list[dict[str, Any]] = []
+    seen_feat: set[str] = set()
+
+    # Add ALL canonical statewide highways ONCE to Statewide featured + Statewide highway counts!
+    for hwy in statewide_highways:
+        if hwy["id"] not in seen_feat:
+            featured_icons.append(hwy)
+            seen_feat.add(hwy["id"])
+        statewide_bucket_counts[hwy["bucket_key"]] += 1
+        statewide_sub_counts[hwy["sub_key"]] += 1
 
     for co_code, (county_name, county_slug, region) in sorted(CA_COUNTIES.items(), key=lambda kv: kv[1][0]):
         recs = by_county.get(county_slug, [])
-        # Sort so iconic photographed landmarks & newest/notable records surface nicely, keeping chronological clean
+        # Sort so canonical highways & iconic photographed landmarks surface cleanly
         recs.sort(key=lambda r: (0 if r.get("is_icon") else (1 if r.get("card_thumb") else 2), -(r.get("year_int") or 0)))
 
         # Write compact per-county JS shard (works on BOTH GitHub Pages HTTPS and local file://!)
@@ -1565,9 +1567,18 @@ def build_california_shards(
         b_counts = Counter(r["bucket_key"] for r in recs)
         s_counts = Counter(r["sub_key"] for r in recs)
         for bk, cnt in b_counts.items():
-            statewide_bucket_counts[bk] += cnt
+            # Canonical multi-county highways were already counted ONCE statewide above
+            if bk == "highways":
+                non_canon = sum(1 for r in recs if r["bucket_key"] == "highways" and not str(r["id"]).startswith("hwy-"))
+                statewide_bucket_counts[bk] += non_canon
+            else:
+                statewide_bucket_counts[bk] += cnt
         for sk, cnt in s_counts.items():
-            statewide_sub_counts[sk] += cnt
+            if sk.startswith("hwy_"):
+                non_canon = sum(1 for r in recs if r["sub_key"] == sk and not str(r["id"]).startswith("hwy-"))
+                statewide_sub_counts[sk] += non_canon
+            else:
+                statewide_sub_counts[sk] += cnt
 
         yrs = sorted({r["year_int"] for r in recs if r.get("year_int")})
         span = f"{yrs[0]}–{yrs[-1]}" if len(yrs) >= 2 else (str(yrs[0]) if yrs else "")
@@ -1581,8 +1592,9 @@ def build_california_shards(
             if isinstance(yr_val, int):
                 decade_bin = 1800 if yr_val < 1900 else (yr_val // 10) * 10
                 statewide_hist[decade_bin] += 1
-            if r.get("is_icon"):
+            if r.get("is_icon") and r["id"] not in seen_feat and not str(r["id"]).startswith("hwy-"):
                 featured_icons.append(r)
+                seen_feat.add(r["id"])
 
         total_records += len(recs)
         total_geocoded += len(pts)
@@ -1607,17 +1619,15 @@ def build_california_shards(
             }
         )
 
-    # Guarantee EVERY SINGLE ONE of California's 58 counties has representative landmarks in statewide featured
-    seen_feat = {f["id"] for f in featured_icons}
-    counties_in_feat = {f["county_slug"] for f in featured_icons}
+    # Guarantee EVERY SINGLE ONE of California's 58 counties has representative non-highway landmarks in statewide featured
+    counties_in_feat = {f["county_slug"] for f in featured_icons if not str(f["id"]).startswith("hwy-")}
     for _, (_, cslug, _) in sorted(CA_COUNTIES.items(), key=lambda kv: kv[1][0]):
         recs = by_county.get(cslug, [])
         if cslug not in counties_in_feat and recs:
-            # Pick up to 2 highest-value landmarks (NRHP/dam/historic/longest bridge) for this county
             ranked = sorted(
-                recs,
+                (r for r in recs if not str(r["id"]).startswith("hwy-")),
                 key=lambda r: (
-                    0 if r.get("card_thumb") else (1 if "NRHP" in (r.get("body_name") or "") or r.get("bucket_key") == "highways" else 2),
+                    0 if r.get("card_thumb") else (1 if "NRHP" in (r.get("body_name") or "") else 2),
                     -(r.get("length_ft_num") or 0),
                 ),
             )
@@ -1628,7 +1638,7 @@ def build_california_shards(
             counties_in_feat.add(cslug)
 
     for r in local_deep:
-        if r.get("card_thumb") and r["id"] not in seen_feat and len(featured_icons) < 280:
+        if r.get("card_thumb") and r["id"] not in seen_feat and len(featured_icons) < 520:
             featured_icons.append(r)
             seen_feat.add(r["id"])
 
