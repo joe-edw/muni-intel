@@ -362,7 +362,7 @@ def fetch_all_california_highway_articles(
 
         # 1. Create a rich Route Overview Monograph assigned to its primary counties (up to 3)
         yrs = [int(y) for y in YEAR_RE.findall(intro) if 1850 <= int(y) <= 2026]
-        primary_yr = min(yrs) if yrs else 1934
+        primary_yr: int | None = min(yrs) if yrs else None
         sub_key, sub_label = _classify_highway_sub(title, intro)
         intro_sents = re.split(r"(?<=[.!?])\s+", intro)
         overview_sum = " ".join(intro_sents[:3]).strip()
@@ -384,9 +384,9 @@ def fetch_all_california_highway_articles(
                     "county_slug": cslug,
                     "county_name": cname,
                     "body_name": "California Highway & Alignment Archive (Wikipedia)",
-                    "event_date": f"{primary_yr}-01-01",
-                    "event_date_display": str(primary_yr),
-                    "year": str(primary_yr),
+                    "event_date": f"{primary_yr}-01-01" if primary_yr is not None else "",
+                    "event_date_display": str(primary_yr) if primary_yr is not None else "Year Not Recorded",
+                    "year": str(primary_yr) if primary_yr is not None else "",
                     "year_int": primary_yr,
                     "year_reconstructed": None,
                     "bridge_no": route_short if len(route_short) <= 12 else None,
@@ -397,7 +397,10 @@ def fetch_all_california_highway_articles(
                     "struct_type": "tunnel" if "tunnel" in title.lower() else "highway",
                     "lat": lat,
                     "lon": lon,
-                    "decade": "1700–1899" if primary_yr < 1900 else ("1900–1949" if primary_yr < 1950 else ("1950–1999" if primary_yr < 2000 else f"{(primary_yr // 10) * 10}s")),
+                    "decade": (
+                        "Undated" if primary_yr is None
+                        else ("1700–1899" if primary_yr < 1900 else ("1900–1949" if primary_yr < 1950 else ("1950–1999" if primary_yr < 2000 else f"{(primary_yr // 10) * 10}s")))
+                    ),
                     "corridor": f"{route_short} · {cname.replace(' County', '')}",
                     "bucket_key": "highways",
                     "bucket_label": "Highways, Freeways & Tunnels",

@@ -1152,7 +1152,6 @@
         {% if comparison_count > 0 %}
         <button type="button" class="nav-tab" data-tab="compare">Before &amp; After</button>
         {% endif %}
-        <button type="button" class="nav-tab" data-tab="guides">Highway Evolutions</button>
       </nav>
 
       <div class="top-utilities">
@@ -1365,29 +1364,12 @@
     <div id="compare-gallery"></div>
   </section>
 
-  <!-- ===================================================================
-       TAB 4: HIGHWAY EVOLUTIONS (MULTI-ERA ALIGNMENTS) & FIELD GUIDES
-       =================================================================== -->
-  <section id="tab-guides" class="tab-view wrap" style="padding-top:2.2rem;padding-bottom:3.5rem;" aria-label="Interactive Highway Alignments and Field Guides">
-    <div class="hero-kicker">Interactive Historical Alignments, Bypasses &amp; Expansions</div>
-    <h2 style="font-family:var(--font-serif);font-size:2.15rem;margin:0 0 0.45rem;">California Highway Evolutions</h2>
-    <p style="color:var(--ink-soft);max-width:740px;margin:0 0 1.5rem;">
-      Compare original downtown highway alignments against mid-century bypasses and modern multi-lane expressway expansions—drawn along the actual OpenStreetMap pavement over Street, Satellite, or USGS Topographic maps.
-    </p>
-    <div id="corridor-studio" style="margin-bottom:2.75rem;"></div>
-
-    <div class="sec-head" style="padding-top:1.75rem;border-top:1px solid var(--rule);margin-bottom:1.25rem;">
-      <span class="sec-label">Additional Guided Civil Engineering Field Guides</span>
-    </div>
-    <div id="guides-gallery"></div>
-  </section>
-
   <!-- QUIET ARCHITECTURAL FOOTER -->
   <footer class="site-footer" id="site-footer">
     <div class="footer-inner">
       <span>
         <strong>CivilAtlas · California County Chronicle</strong> ({{ span_label }}) &middot;
-        Caltrans State &amp; Local Bridge Inventories, NRHP, Wikipedia, Internet Archive &amp; County Archives &middot; Updated {{ report_date }}
+        100% Primary-Source Public Records: Caltrans Bridge Inventories, USACE NID, NPS NRHP, FAA/OurAirports, Wikidata/Wikipedia &amp; Wikimedia Commons &middot; Updated {{ report_date }}
       </span>
       <span>
         Need commercial parcel APNs, upcoming bid alerts, or JSON/CSV API feeds?
@@ -1408,9 +1390,6 @@
   {% if ca_index_script %}
   <script src="{{ ca_index_script }}"></script>
   {% endif %}
-  {% if corridors_script %}
-  <script src="{{ corridors_script }}"></script>
-  {% endif %}
   {% if external_data_script %}
   <script src="{{ external_data_script }}"></script>
   {% else %}
@@ -1419,7 +1398,6 @@
   <script id="disciplines-data" type="application/json">{{ disciplines_json | safe }}</script>
   <script id="media-data" type="application/json">{{ media_json | safe }}</script>
   <script id="comparisons-data" type="application/json">{{ comparisons_json | safe }}</script>
-  <script id="guides-data" type="application/json">{{ field_guides_json | safe }}</script>
   <script id="histogram-data" type="application/json">{{ decade_histogram_json | safe }}</script>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
@@ -1430,13 +1408,11 @@
       const PAGE_SIZE = 36;
 
       const caIndex = window.__CA_ATLAS_INDEX__ || null;
-      const caCorridors = Array.isArray(window.__CA_CORRIDORS__) ? window.__CA_CORRIDORS__ : [];
       const baseChronicle = Array.isArray(window.__CHRONICLE_DATA__)
         ? window.__CHRONICLE_DATA__
         : JSON.parse((document.getElementById("chronicle-data") || {}).textContent || "[]");
       const disciplines = JSON.parse((document.getElementById("disciplines-data") || {}).textContent || "[]");
       const comparisons = JSON.parse((document.getElementById("comparisons-data") || {}).textContent || "[]");
-      const guides = JSON.parse((document.getElementById("guides-data") || {}).textContent || "[]");
       const histogram = JSON.parse((document.getElementById("histogram-data") || {}).textContent || "[]");
 
       const countyMetaBySlug = new Map((caIndex ? caIndex.counties : []).map((c) => [c.slug, c]));
@@ -1547,11 +1523,6 @@
       let regionalLabels = null;
       let regionalCluster = null;
       let regionalHubsLayer = null;
-      let corrMap = null;
-      let corrTiles = null;
-      let corrLabels = null;
-      let corrMode = "street";
-      let corrActiveIdx = 0;
 
       function esc(str) {
         return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -1608,7 +1579,7 @@
         if (item.card_thumb) {
           visualHtml =
             '<img src="' + esc(item.card_thumb) + '" alt="' + esc(item.headline) + '" loading="lazy" onerror="this.style.display=\'none\'" />' +
-            '<span class="asset-year-tag">' + esc(item.year) + (item.length_ft ? ' &middot; ' + esc(item.length_ft) + ' ft' : '') + '</span>';
+            '<span class="asset-year-tag">' + esc(item.year || "Undated") + (item.length_ft ? ' &middot; ' + esc(item.length_ft) + ' ft' : '') + '</span>';
         } else {
           const svg = SILHOUETTES[item.struct_type] || SILHOUETTES.bridge;
           const pct = item.length_ft_num ? Math.min(100, Math.max(8, Math.round((item.length_ft_num / 1200) * 100))) : 0;
@@ -1618,7 +1589,7 @@
           visualHtml =
             '<div class="draft-plate">' +
               '<div class="draft-top"><span>' + esc(item.bridge_no ? "CALTRANS #" + item.bridge_no : item.county_name.toUpperCase()) + '</span><span>' + esc((item.zoning_plain || item.sub_label).slice(0, 26)) + '</span></div>' +
-              '<div class="draft-mid">' + svg + '<span class="draft-year">' + esc(item.year) + '</span></div>' +
+              '<div class="draft-mid">' + svg + '<span class="draft-year">' + esc(item.year || "Undated") + '</span></div>' +
               scaleBar +
             '</div>';
         }
@@ -1774,8 +1745,8 @@
         const subCardsHtml = d.sub_buckets.map((sb) => {
           const items = scopedAll.filter((e) => e.sub_key === sb.key);
           if (items.length === 0) return "";
-          const yrs = items.map((i) => i.year_int).sort((a, b) => a - b);
-          const span = yrs.length >= 2 ? (yrs[0] + "–" + yrs[yrs.length - 1]) : String(yrs[0] || "");
+          const yrs = items.map((i) => i.year_int).filter((y) => y != null).sort((a, b) => a - b);
+          const span = yrs.length >= 2 ? (yrs[0] + "–" + yrs[yrs.length - 1]) : (yrs.length === 1 ? String(yrs[0]) : "Undated");
           const hero = (items.find((i) => i.card_thumb) || {}).card_thumb || sb.hero_url;
           const samples = items.filter((i) => i.card_thumb).slice(0, 2).concat(items.slice(0, 2)).slice(0, 2).map((i) => i.headline.split("—")[0].trim());
           const topHtml = hero
@@ -1834,13 +1805,17 @@
             if (e.bucket_key !== state.bucketKey) return false;
             if (state.subKey && e.sub_key !== state.subKey) return false;
             if (state.county && e.county_name !== state.county) return false;
-            if (state.eraFilter === "pre1950" && e.year_int >= 1950) return false;
-            if (state.eraFilter === "1950_1999" && (e.year_int < 1950 || e.year_int > 1999)) return false;
-            if (state.eraFilter === "2000plus" && e.year_int < 2000) return false;
+            if (state.eraFilter === "pre1950" && (e.year_int == null || e.year_int >= 1950)) return false;
+            if (state.eraFilter === "1950_1999" && (e.year_int == null || e.year_int < 1950 || e.year_int > 1999)) return false;
+            if (state.eraFilter === "2000plus" && (e.year_int == null || e.year_int < 2000)) return false;
+            if (state.eraFilter === "undated" && e.year_int != null) return false;
             return true;
           })
           .sort((a, b) => {
             if (state.sort === "length") return (b.length_ft_num || 0) - (a.length_ft_num || 0);
+            const aNull = a.year_int == null;
+            const bNull = b.year_int == null;
+            if (aNull !== bNull) return aNull ? 1 : -1;
             if (state.sort === "desc") return (b.event_date || "").localeCompare(a.event_date || "");
             return (a.event_date || "").localeCompare(b.event_date || "");
           });
@@ -1879,6 +1854,7 @@
                 '<button type="button" class="era-chip" data-era="pre1950">Pre-1950</button>' +
                 '<button type="button" class="era-chip" data-era="1950_1999">1950–1999</button>' +
                 '<button type="button" class="era-chip" data-era="2000plus">2000–2026</button>' +
+                '<button type="button" class="era-chip" data-era="undated">Undated</button>' +
                 '<select id="l3-sort" class="sort-select" aria-label="Sort collection">' +
                   '<option value="asc">Chronological (Oldest First)</option>' +
                   '<option value="desc">Newest First</option>' +
@@ -1918,7 +1894,7 @@
                 const m = L.circleMarker([p.lat, p.lon], {
                   radius: 6.5, fillColor: "#164e38", color: "#ffffff", weight: 2, fillOpacity: 0.92
                 });
-                m.bindTooltip("<strong>" + esc(p.year) + "</strong> · " + esc(p.headline), { direction: "top" });
+                m.bindTooltip("<strong>" + esc(p.year || "Undated") + "</strong> · " + esc(p.headline), { direction: "top" });
                 m.on("click", () => showLevel4(p.id));
                 layer.addLayer(m);
               }
@@ -1978,8 +1954,8 @@
           '<div class="ba-stage" id="ba-stage-' + uid + '">' +
             '<img src="' + esc(comp.after_image_url) + '" alt="' + esc(comp.after_label) + '" />' +
             '<div class="ba-clip" id="ba-clip-' + uid + '"><img id="ba-before-' + uid + '" src="' + esc(comp.before_image_url) + '" alt="' + esc(comp.before_label) + '" /></div>' +
-            '<span class="ba-pill left">BEFORE &middot; ' + esc(comp.before_year) + '</span>' +
-            '<span class="ba-pill right">AFTER &middot; ' + esc(comp.after_year) + '</span>' +
+            '<span class="ba-pill left">BEFORE &middot; ' + esc(comp.before_year || "Archival") + '</span>' +
+            '<span class="ba-pill right">AFTER &middot; ' + esc(comp.after_year || "Contemporary") + '</span>' +
             '<div class="ba-knob" id="ba-knob-' + uid + '">◀▶</div>' +
             '<input type="range" class="ba-range" id="ba-range-' + uid + '" min="0" max="100" value="50" aria-label="Drag to compare before and after photos" />' +
           '</div>'
@@ -2057,7 +2033,7 @@
               near.map((n) =>
                 '<button type="button" class="nearby-card" data-jump-mono="' + esc(n.o.id) + '">' +
                   '<div><div style="font-weight:600;font-size:0.86rem;">' + esc(n.o.headline) + '</div>' +
-                  '<div style="font-family:var(--font-mono);font-size:0.71rem;color:var(--muted);">' + esc(n.o.year) + ' &middot; ' + esc(n.o.sub_label) + '</div></div>' +
+                  '<div style="font-family:var(--font-mono);font-size:0.71rem;color:var(--muted);">' + esc(n.o.year || "Undated") + ' &middot; ' + esc(n.o.sub_label) + '</div></div>' +
                   '<span style="font-family:var(--font-mono);font-size:0.74rem;color:var(--accent);font-weight:600;white-space:nowrap;">' + n.d.toFixed(1) + ' mi</span>' +
                 '</button>'
               ).join("") + '</div>';
@@ -2079,30 +2055,11 @@
           ["Source Dataset", item.body_name, false],
         ].filter(Boolean);
 
-        // Check if this structure belongs to one of our Interactive Multi-Era Highway Evolution Corridors!
-        const matchedCorrIdx = caCorridors.findIndex((c) => {
-          const r = (c.route || "").toLowerCase();
-          if (r.includes("156") && (headLow.includes("156") || headLow.includes("san juan bautista"))) return true;
-          if (r.includes("25") && (headLow.includes("route 25") || headLow.includes("sr 25"))) return true;
-          if (r === "sr 1" && (headLow.includes("devil's slide") || headLow.includes("tom lantos"))) return true;
-          if (r.includes("101") && headLow.includes("prunedale")) return true;
-          if (r.includes("ridge") && headLow.includes("ridge route")) return true;
-          return false;
-        });
-        const corrBannerHtml = matchedCorrIdx >= 0
-          ? '<div style="background:var(--accent-soft);border:1px solid var(--rule-strong);border-radius:10px;padding:0.9rem 1.15rem;margin-bottom:1.5rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">' +
-              '<div><div style="font-family:var(--font-mono);font-size:0.69rem;text-transform:uppercase;color:var(--accent);font-weight:700;">Interactive Old vs. New Alignment Map Available</div>' +
-              '<div style="font-weight:600;font-size:0.94rem;">' + esc(caCorridors[matchedCorrIdx].title) + '</div></div>' +
-              '<button type="button" class="btn-primary" id="mono-open-corr-btn">Open Interactive Alignment Map &rarr;</button>' +
-            '</div>'
-          : "";
-
         const monoEl = document.getElementById("level-4");
         monoEl.innerHTML =
           '<div class="mono-kicker">' + esc(item.bucket_label) + ' &middot; ' + esc(item.sub_label) + '</div>' +
           '<h1>' + esc(item.headline) + '</h1>' +
           '<div class="mono-subtitle">' + esc(item.county_name) + ' &middot; ' + esc(item.corridor) + ' &middot; ' + esc(item.event_date_display) + '</div>' +
-          corrBannerHtml +
           heroHtml +
           '<div class="mono-grid">' +
             '<div>' +
@@ -2152,14 +2109,6 @@
             setTimeout(() => { copyBtn.textContent = "Copy Monograph Link"; }, 1400);
           });
         }
-        const openCorrBtn = document.getElementById("mono-open-corr-btn");
-        if (openCorrBtn && matchedCorrIdx >= 0) {
-          openCorrBtn.addEventListener("click", () => {
-            corrActiveIdx = matchedCorrIdx;
-            switchTab("guides");
-            renderCorridorStudio(matchedCorrIdx);
-          });
-        }
         monoEl.querySelectorAll("[data-jump-mono]").forEach((btn) => {
           btn.addEventListener("click", () => showLevel4(btn.dataset.jumpMono));
         });
@@ -2176,6 +2125,7 @@
       }
 
       function eraColor(yr) {
+        if (yr == null) return "#64748b";
         if (yr < 1900) return "#b45309";
         if (yr < 1950) return "#c2410c";
         if (yr < 1980) return "#15803d";
@@ -2226,7 +2176,9 @@
         const pts = geocodedAll.filter((e) => {
           if (state.rmapBucket && e.bucket_key !== state.rmapBucket) return false;
           if (state.rmapCounty && e.county_name !== state.rmapCounty) return false;
-          if ((e.year_int || 0) > state.rmapMaxYear) return false;
+          if (state.rmapMaxYear < 2026) {
+            if (e.year_int == null || e.year_int > state.rmapMaxYear) return false;
+          }
           return true;
         });
         const markers = pts.map((p) => {
@@ -2237,7 +2189,7 @@
             weight: 1.5,
             fillOpacity: 0.9,
           });
-          m.bindTooltip("<strong>" + esc(p.year) + "</strong> · " + esc(p.headline), { direction: "top" });
+          m.bindTooltip("<strong>" + esc(p.year || "Undated") + "</strong> · " + esc(p.headline), { direction: "top" });
           m.on("click", () => showLevel4(p.id));
           return m;
         });
@@ -2278,7 +2230,7 @@
       }
 
       // =====================================================================
-      // TAB 3: BEFORE & AFTER GALLERY · TAB 4: FIELD GUIDES
+      // TAB 3: BEFORE & AFTER ARCHIVAL GALLERY (VERBATIM WIKIMEDIA COMMONS)
       // =====================================================================
       function renderCompareTab() {
         const el = document.getElementById("compare-gallery");
@@ -2293,7 +2245,10 @@
             '</div>' +
             buildComparisonHtml(c, "gal" + idx) +
             '<p style="color:var(--ink-soft);margin:0.95rem 0 0.5rem;font-size:0.93rem;">' + esc(c.story) + '</p>' +
-            '<div style="font-size:0.74rem;color:var(--muted);">Before: ' + esc(c.before_credit) + ' &middot; After: ' + esc(c.after_credit) + '</div>' +
+            '<div style="font-size:0.76rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:0.5rem 1.25rem;">' +
+              '<span>Before: ' + (c.before_source_url ? '<a href="' + esc(c.before_source_url) + '" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;">' + esc(c.before_credit) + '</a>' : esc(c.before_credit)) + '</span>' +
+              '<span>After: ' + (c.after_source_url ? '<a href="' + esc(c.after_source_url) + '" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;">' + esc(c.after_credit) + '</a>' : esc(c.after_credit)) + '</span>' +
+            '</div>' +
           '</article>'
         ).join("");
         comparisons.forEach((_, idx) => wireComparison("gal" + idx));
@@ -2302,187 +2257,6 @@
             const c = comparisons[Number(btn.dataset.flyComp)];
             switchTab("map");
             setTimeout(() => { if (regionalMap && c.lat != null) regionalMap.flyTo([c.lat, c.lon], 14, { duration: 1.0 }); }, 150);
-          });
-        });
-      }
-
-      const STAGE_STYLE = {
-        original_alignment: { color: "#d97706", dashArray: "9 7", weight: 5, label: "ORIGINAL ALIGNMENT" },
-        bypass: { color: "#164e38", dashArray: null, weight: 5, label: "BYPASS / REALIGNMENT" },
-        widening: { color: "#1d4ed8", dashArray: null, weight: 5.5, label: "WIDENING / FREEWAY" },
-        active_expansion: { color: "#059669", dashArray: null, weight: 6.5, label: "4-LANE EXPANSION" },
-      };
-
-      function renderCorridorStudio(activeIdx) {
-        const studio = document.getElementById("corridor-studio");
-        if (!studio || !caCorridors.length) return;
-        corrActiveIdx = activeIdx;
-        const corr = caCorridors[activeIdx] || caCorridors[0];
-
-        studio.innerHTML =
-          '<div style="display:flex;flex-wrap:wrap;gap:0.45rem;margin-bottom:1.15rem;">' +
-            caCorridors.map((c, i) =>
-              '<button type="button" class="era-chip' + (i === activeIdx ? " active" : "") + '" data-corr-tab="' + i + '" style="padding:0.46rem 0.85rem;font-size:0.82rem;font-weight:600;">' +
-                esc(c.route) + ' &middot; ' + esc(c.counties[0].replace(" County", "")) +
-              '</button>'
-            ).join("") +
-          '</div>' +
-          '<article style="background:var(--surface);border:1px solid var(--rule);border-radius:14px;overflow:hidden;box-shadow:var(--shadow-sm);">' +
-            '<div style="padding:1.25rem 1.4rem;border-bottom:1px solid var(--rule);display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem;">' +
-              '<div style="max-width:740px;">' +
-                '<div class="sec-label">' + esc(corr.route) + ' &middot; ' + esc(corr.counties.join(" & ")) + ' &middot; ' + esc(corr.span) + '</div>' +
-                '<h3 style="font-family:var(--font-serif);font-size:1.55rem;margin:0.25rem 0 0.4rem;">' + esc(corr.title) + '</h3>' +
-                '<p style="color:var(--ink-soft);margin:0;font-size:0.92rem;">' + esc(corr.summary) + '</p>' +
-              '</div>' +
-              '<div style="display:flex;gap:0.4rem;">' +
-                '<button type="button" class="era-chip' + (corrMode === "street" ? " active" : "") + '" data-cmode="street">Street</button>' +
-                '<button type="button" class="era-chip' + (corrMode === "sat" ? " active" : "") + '" data-cmode="sat">Satellite</button>' +
-                '<button type="button" class="era-chip' + (corrMode === "topo" ? " active" : "") + '" data-cmode="topo">USGS Topo</button>' +
-              '</div>' +
-            '</div>' +
-            '<div style="padding:0.7rem 1.4rem;background:var(--surface-alt);border-bottom:1px solid var(--rule);display:flex;flex-wrap:wrap;align-items:center;gap:0.85rem;font-size:0.78rem;">' +
-              '<span style="font-family:var(--font-mono);font-size:0.68rem;text-transform:uppercase;color:var(--muted);font-weight:700;">Toggle Alignment Eras:</span>' +
-              corr.stages.map((st, sIdx) => {
-                const stStyle = STAGE_STYLE[st.stage_type] || STAGE_STYLE.bypass;
-                const lineSample = stStyle.dashArray
-                  ? 'border-top:3px dashed ' + stStyle.color + ';'
-                  : 'border-top:3px solid ' + stStyle.color + ';';
-                return (
-                  '<label style="display:inline-flex;align-items:center;gap:0.4rem;cursor:pointer;font-weight:600;color:var(--ink);">' +
-                    '<input type="checkbox" checked data-stage-toggle="' + sIdx + '" style="accent-color:' + stStyle.color + ';" />' +
-                    '<span style="width:18px;display:inline-block;' + lineSample + '"></span>' +
-                    '<span>' + esc(st.era) + ' (' + esc(stStyle.label.split(" ")[0]) + ')</span>' +
-                  '</label>'
-                );
-              }).join("") +
-            '</div>' +
-            '<div style="height:430px;width:100%;position:relative;"><div id="corridor-evo-map" style="width:100%;height:100%;"></div></div>' +
-            '<div style="padding:1.25rem 1.4rem;display:grid;gap:0.85rem;">' +
-              corr.stages.map((st, sIdx) => {
-                const stStyle = STAGE_STYLE[st.stage_type] || STAGE_STYLE.bypass;
-                return (
-                  '<div class="corr-stage-card" data-focus-stage="' + sIdx + '" style="background:var(--bg);border:1px solid var(--rule);border-left:4px solid ' + stStyle.color + ';border-radius:10px;padding:1rem 1.15rem;cursor:pointer;transition:border-color 0.14s,box-shadow 0.14s;">' +
-                    '<div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.35rem;">' +
-                      '<div style="display:flex;align-items:center;gap:0.55rem;flex-wrap:wrap;">' +
-                        '<span style="font-family:var(--font-mono);font-size:0.7rem;font-weight:700;padding:0.12rem 0.5rem;border-radius:5px;background:' + stStyle.color + ';color:#ffffff;">' + esc(stStyle.label) + '</span>' +
-                        '<span style="font-family:var(--font-mono);font-size:0.78rem;font-weight:700;color:var(--ink);">' + esc(st.era) + '</span>' +
-                        (st.distance_mi ? '<span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--muted);">' + st.distance_mi + ' mi segment</span>' : '') +
-                      '</div>' +
-                      '<span style="font-family:var(--font-mono);font-size:0.73rem;color:var(--accent);font-weight:600;">Zoom to alignment &rarr;</span>' +
-                    '</div>' +
-                    '<h4 style="font-family:var(--font-serif);font-size:1.15rem;margin:0 0 0.35rem;">' + esc(st.title) + '</h4>' +
-                    '<p style="margin:0 0 0.7rem;font-size:0.88rem;color:var(--ink-soft);">' + esc(st.description) + '</p>' +
-                    '<div style="display:flex;flex-wrap:wrap;gap:0.45rem 1.25rem;font-family:var(--font-mono);font-size:0.72rem;color:var(--muted);">' +
-                      (st.lanes ? '<span><strong>Configuration:</strong> ' + esc(st.lanes) + '</span>' : '') +
-                      (st.relinquished_streets ? '<span><strong>Streets / Corridor:</strong> ' + esc(st.relinquished_streets) + '</span>' : '') +
-                      (st.cost_or_scale ? '<span><strong>Scale:</strong> ' + esc(st.cost_or_scale) + '</span>' : '') +
-                    '</div>' +
-                    (st.sources && st.sources.length
-                      ? '<div style="margin-top:0.55rem;">' + st.sources.map((src) => '<a href="' + esc(src.url) + '" target="_blank" rel="noopener" style="font-size:0.76rem;color:var(--accent);font-weight:600;margin-right:1rem;">' + esc(src.label) + ' &rarr;</a>').join("") + '</div>'
-                      : '') +
-                  '</div>'
-                );
-              }).join("") +
-            '</div>' +
-          '</article>';
-
-        studio.querySelectorAll("[data-corr-tab]").forEach((btn) => {
-          btn.addEventListener("click", () => renderCorridorStudio(Number(btn.dataset.corrTab)));
-        });
-
-        // Initialize Interactive Multi-Era Polyline Leaflet Map
-        if (typeof L !== "undefined") {
-          if (corrMap) { corrMap.remove(); corrMap = null; }
-          setTimeout(() => {
-            const mapEl = document.getElementById("corridor-evo-map");
-            if (!mapEl) return;
-            corrMap = L.map(mapEl, { center: corr.center, zoom: corr.zoom });
-            [corrTiles, corrLabels] = addEsriBasemap(corrMap, corrMode, state.theme === "dark");
-
-            const stageLayers = corr.stages.map((st) => {
-              const stStyle = STAGE_STYLE[st.stage_type] || STAGE_STYLE.bypass;
-              const line = L.polyline(st.polyline, {
-                color: stStyle.color,
-                weight: stStyle.weight,
-                opacity: 0.92,
-                dashArray: stStyle.dashArray || undefined,
-              }).addTo(corrMap);
-              line.bindTooltip(
-                "<strong>" + esc(st.era) + " · " + esc(stStyle.label) + "</strong><br/>" + esc(st.title),
-                { sticky: true }
-              );
-              return line;
-            });
-
-            const allGroup = L.featureGroup(stageLayers);
-            if (allGroup.getBounds().isValid()) {
-              corrMap.fitBounds(allGroup.getBounds().pad(0.12));
-            }
-
-            studio.querySelectorAll("[data-stage-toggle]").forEach((cb) => {
-              cb.addEventListener("change", () => {
-                const layer = stageLayers[Number(cb.dataset.stageToggle)];
-                if (!layer) return;
-                if (cb.checked) layer.addTo(corrMap);
-                else corrMap.removeLayer(layer);
-              });
-            });
-
-            studio.querySelectorAll("[data-focus-stage]").forEach((card) => {
-              card.addEventListener("click", (e) => {
-                if (e.target.tagName === "A") return;
-                const idx = Number(card.dataset.focusStage);
-                const layer = stageLayers[idx];
-                if (!layer) return;
-                if (!corrMap.hasLayer(layer)) layer.addTo(corrMap);
-                corrMap.fitBounds(layer.getBounds().pad(0.18), { maxZoom: 15 });
-                stageLayers.forEach((l, j) => l.setStyle({ opacity: j === idx ? 1 : 0.35, weight: j === idx ? 7.5 : 4 }));
-                mapEl.scrollIntoView({ behavior: "smooth", block: "center" });
-              });
-            });
-
-            studio.querySelectorAll("[data-cmode]").forEach((btn) => {
-              btn.addEventListener("click", () => {
-                corrMode = btn.dataset.cmode;
-                studio.querySelectorAll("[data-cmode]").forEach((b) => b.classList.toggle("active", b.dataset.cmode === corrMode));
-                if (corrTiles) corrMap.removeLayer(corrTiles);
-                if (corrLabels) corrMap.removeLayer(corrLabels);
-                [corrTiles, corrLabels] = addEsriBasemap(corrMap, corrMode, state.theme === "dark");
-              });
-            });
-          }, 70);
-        }
-      }
-
-      function renderGuidesTab() {
-        renderCorridorStudio(corrActiveIdx);
-        const el = document.getElementById("guides-gallery");
-        if (!el || el.dataset.ready) return;
-        el.dataset.ready = "1";
-        el.innerHTML = guides.map((g) =>
-          '<article style="background:var(--surface);border:1px solid var(--rule);border-radius:14px;padding:1.5rem;margin-bottom:1.5rem;box-shadow:var(--shadow-sm);">' +
-            '<div class="sec-label">' + esc(g.span) + ' &middot; ' + esc(g.county) + '</div>' +
-            '<h3 style="font-family:var(--font-serif);font-size:1.5rem;margin:0.25rem 0 0.45rem;">' + esc(g.title) + '</h3>' +
-            '<p style="color:var(--ink-soft);margin:0 0 1.25rem;max-width:760px;">' + esc(g.summary) + '</p>' +
-            '<div style="display:grid;gap:0.75rem;">' +
-              g.steps.map((s, idx) =>
-                '<div style="background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:0.9rem 1.1rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">' +
-                  '<div style="flex:1;min-width:240px;">' +
-                    '<div style="font-family:var(--font-mono);font-size:0.72rem;color:var(--accent);font-weight:600;">CHAPTER 0' + (idx + 1) + ' &middot; ' + esc(s.year) + '</div>' +
-                    '<div style="font-weight:600;font-size:0.98rem;margin:0.15rem 0;">' + esc(s.title) + '</div>' +
-                    '<div style="font-size:0.86rem;color:var(--ink-soft);">' + esc(s.note) + '</div>' +
-                  '</div>' +
-                  '<button type="button" class="btn-outline" data-guide-fly="' + s.lat + ',' + s.lon + ',' + s.zoom + '">Fly Map &rarr;</button>' +
-                '</div>'
-              ).join("") +
-            '</div>' +
-          '</article>'
-        ).join("");
-        el.querySelectorAll("[data-guide-fly]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const [lat, lon, zoom] = btn.dataset.guideFly.split(",").map(Number);
-            switchTab("map");
-            setTimeout(() => { if (regionalMap) regionalMap.flyTo([lat, lon], zoom, { duration: 1.0 }); }, 150);
           });
         });
       }
@@ -2553,8 +2327,6 @@
           setTimeout(() => { if (regionalMap) regionalMap.invalidateSize(); }, 80);
         } else if (tabName === "compare") {
           renderCompareTab();
-        } else if (tabName === "guides") {
-          renderGuidesTab();
         }
       }
 
@@ -2697,7 +2469,7 @@
           '<button type="button" class="cmd-item" data-cmd-open="' + esc(m.id) + '">' +
             '<div><div style="font-weight:600;font-size:0.88rem;">' + esc(m.headline) + '</div>' +
             '<div style="font-size:0.74rem;color:var(--muted);">' + esc(m.bucket_label) + ' &rsaquo; ' + esc(m.sub_label) + ' &middot; ' + esc(m.county_name) + '</div></div>' +
-            '<span style="font-family:var(--font-mono);font-size:0.74rem;color:var(--accent);font-weight:600;">' + esc(m.year) + '</span>' +
+            '<span style="font-family:var(--font-mono);font-size:0.74rem;color:var(--accent);font-weight:600;">' + esc(m.year || "Undated") + '</span>' +
           '</button>'
         ).join("") || '<div style="padding:1rem;color:var(--muted);text-align:center;">No matching records.</div>';
         cmdList.querySelectorAll("[data-cmd-open]").forEach((btn) => {

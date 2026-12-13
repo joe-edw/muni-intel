@@ -766,5 +766,46 @@ def test_chronicle_asset_bucket_classification() -> None:
     assert _is_civil_engineering_record(bio) is False
 
 
+def test_primary_source_data_integrity_no_synthetic_corridors_or_fallbacks() -> None:
+    # Unverified hand-authored corridor routes and AI essays must remain removed
+    assert not Path("config/highway_evolutions.yaml").exists()
+    assert not Path("src/ingest/corridor_geometry.py").exists()
+    assert not Path("docs/data/corridors.js").exists()
+
+    # Undated primary records must classify cleanly without needing a synthetic year
+    undated_bridge = SimpleNamespace(
+        headline="Salinas River Local Crossing",
+        summary="Local county crossing without recorded construction year.",
+        body_name="Caltrans Local County/City Bridge Inventory",
+        zoning_change="Concrete Slab",
+    )
+    assert _classify_sub_bucket(undated_bridge, "bridges", None)[0] == "bridges_local"
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp)
+        db_path = tmp_path / "signals.db"
+        html_path = tmp_path / "docs" / "index.html"
+        with SignalStore(db_path) as store:
+            item = _sample_item(event_date="", matter_id=77777)
+            store.save_signal(
+                item,
+                _sample_signal(
+                    category="Public Works / Infrastructure",
+                    signal_score=8,
+                    headline="Undated County Bridge Record",
+                ),
+                compute_content_hash(item),
+                ["Bridge"],
+            )
+        out = generate_public_archive(db_path=db_path, output_path=html_path, tier="free")
+        html = out.read_text(encoding="utf-8")
+        data_js = (tmp_path / "docs" / "data" / "chronicle.js").read_text(encoding="utf-8")
+        for forbidden in ("corridors.js", "caCorridors", "FIELD_GUIDES", "renderCorridorStudio", "renderGuidesTab"):
+            assert forbidden not in html
+        assert "Year Not Recorded" in data_js
+        assert '"year_int": null' in data_js
+
+
+
 
 

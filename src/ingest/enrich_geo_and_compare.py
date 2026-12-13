@@ -40,136 +40,73 @@ OSM_COORD_RE = re.compile(r"mlat=([+-]?\d+(?:\.\d+)?)&mlon=([+-]?\d+(?:\.\d+)?)"
 WIKI_TITLE_RE = re.compile(r"https?://en\.wikipedia\.org/wiki/([^#?]+)")
 HTML_TAG_RE = re.compile(r"<[^>]+>")
 
-# Curated Before/After Civil Engineering Transformations to search on Wikimedia Commons
+# Wikimedia Commons Before/After search queries — all dates, labels & captions are pulled verbatim from Commons extmetadata
 COMPARISON_SPECS: list[dict[str, Any]] = [
     {
         "slug": "01-bixby-creek-bridge",
-        "title": "Bixby Creek Bridge — 1932 Falsework Arch vs. Modern Highway 1 Span",
+        "title": "Bixby Creek Bridge (Wikimedia Commons Archival Comparison)",
         "county_name": "Monterey County",
         "corridor": "Big Sur / Coast",
         "lat": 36.3714,
         "lon": -121.9017,
-        "before_year": "1932",
-        "before_label": "Original 1932 Construction / Historic Span",
         "before_queries": [
             "Bixby Creek Bridge construction 1932",
             "Bixby Creek Bridge HABS HAER",
             "Bixby Bridge historic 1932",
         ],
-        "after_year": "Modern",
-        "after_label": "Modern Highway 1 Reinforced Concrete Arch",
         "after_queries": [
             "Bixby Creek Bridge Big Sur California",
             "Bixby Bridge Highway 1",
         ],
-        "story": (
-            "Completed in November 1932 for $199,861 using 45,000 sacks of cement and 300,000 board feet of "
-            "Douglas fir falsework, Bixby Creek Bridge connected Big Sur to Monterey by year-round highway. "
-            "A $20 million seismic retrofit in 1996 preserved its iconic 320-foot open-spandrel concrete arch."
-        ),
     },
     {
         "slug": "02-san-mateo-hayward-bridge",
-        "title": "San Mateo–Hayward Bridge — 1929 Lift Span vs. Modern 7-Mile Crossing",
+        "title": "San Mateo–Hayward Bridge (Wikimedia Commons Archival Comparison)",
         "county_name": "San Mateo County",
         "corridor": "San Mateo / North County",
         "lat": 37.5844,
         "lon": -122.2519,
-        "before_year": "1929–1967",
-        "before_label": "1929 Original Two-Lane Lift-Span Bridge",
         "before_queries": [
             "San Mateo-Hayward Bridge 1929",
             "San Mateo Hayward Bridge historic lift span",
             "San Mateo Bridge old",
         ],
-        "after_year": "Modern",
-        "after_label": "1967 Orthotropic Steel Girder & 2002 Widened Trestle",
         "after_queries": [
             "San Mateo-Hayward Bridge aerial",
             "San Mateo-Hayward Bridge California",
         ],
-        "story": (
-            "Opened in 1929 as the world's longest bridge (7.1 miles) with a two-lane concrete trestle and "
-            "vertical-lift drawbridge, the crossing was replaced in 1967 by a high-level orthotropic steel box "
-            "girder span and widened to six lanes across the eastern flat trestle in 2002."
-        ),
     },
     {
         "slug": "03-devils-slide-tom-lantos",
-        "title": "Devil's Slide — Cliffside Highway 1 vs. 2013 Tom Lantos Tunnels",
+        "title": "Devil's Slide & Tom Lantos Tunnels (Wikimedia Commons Comparison)",
         "county_name": "San Mateo County",
         "corridor": "Half Moon Bay / Coastside",
         "lat": 37.5754,
         "lon": -122.5152,
-        "before_year": "1937–2006",
-        "before_label": "Slide-Prone Cliffside Highway 1 Alignment",
         "before_queries": [
-            "Devil's Slide Highway 1 landslide",
-            "Devils Slide California Highway 1",
+            "Devil's slide rockfall, which closed Route 1 for 5 months",
+            "Devil's Slide Highway 1 2006",
         ],
-        "after_year": "2013–Present",
-        "after_label": "Twin-Bore Tom Lantos Tunnels & Coastal Trail",
         "after_queries": [
             "Tom Lantos Tunnels Highway 1",
             "Tom Lantos Tunnels Pacifica",
         ],
-        "story": (
-            "For 76 years, winter landslides repeatedly severed Highway 1 along the crumbling cliffs of Devil's Slide. "
-            "In March 2013, Caltrans opened the 4,200-foot twin-bore Tom Lantos Tunnels through San Pedro Mountain, "
-            "converting the old coastal highway into the public Devil's Slide Trail."
-        ),
     },
     {
         "slug": "04-monterey-fishermans-wharf",
-        "title": "Monterey Fisherman's Wharf — Working Sardine Pier vs. Waterfront Landmark",
+        "title": "Monterey Fisherman's Wharf (Wikimedia Commons Comparison)",
         "county_name": "Monterey County",
         "corridor": "Monterey / Pacific Grove",
         "lat": 36.6033,
         "lon": -121.8936,
-        "before_year": "Historic",
-        "before_label": "Historic Monterey Waterfront & Fishing Fleet",
         "before_queries": [
-            "Monterey Fisherman's Wharf historic",
-            "Monterey wharf postcard 1930",
-            "Cannery Row Monterey historic",
+            "The New Wharf from the harbor 1927",
+            "Fisherman's Wharf Monterey historic",
         ],
-        "after_year": "Modern",
-        "after_label": "Preserved Municipal Wharf & Monterey Bay Waterfront",
         "after_queries": [
             "Old Fisherman's Wharf Monterey",
             "Fisherman's Wharf Monterey California",
         ],
-        "story": (
-            "Expanded in 1870 by the Pacific Coast Steamship Company and rebuilt by the City of Monterey in 1926 "
-            "during the peak of the sardine canning era, Old Fisherman's Wharf transitioned after the 1950s fishery "
-            "collapse into a preserved maritime landmark alongside Municipal Wharf No. 2."
-        ),
-    },
-    {
-        "slug": "05-crystal-springs-dam",
-        "title": "Lower Crystal Springs Dam — 1888 Interlocking Concrete Blocks vs. Modern Retrofit",
-        "county_name": "San Mateo County",
-        "corridor": "San Mateo / North County",
-        "lat": 37.5293,
-        "lon": -122.3612,
-        "before_year": "1888–1890",
-        "before_label": "1888–1890 Interlocking Concrete Block Construction",
-        "before_queries": [
-            "Crystal Springs Dam construction",
-            "Lower Crystal Springs Dam historic",
-            "Crystal Springs Dam 1906",
-        ],
-        "after_year": "Modern",
-        "after_label": "Modern Crystal Springs Dam & Skyline Bridge",
-        "after_queries": [
-            "Lower Crystal Springs Dam",
-            "Crystal Springs Reservoir Dam",
-        ],
-        "story": (
-            "Engineered by Hermann Schussler between 1887 and 1890 using interlocking cast-in-place concrete blocks, "
-            "Lower Crystal Springs Dam survived the 1906 San Francisco earthquake just 1,000 feet from the San Andreas "
-            "Fault without a single crack. A major spillway & bridge upgrade completed in 2018 raised its capacity."
-        ),
     },
 ]
 
@@ -271,6 +208,7 @@ def _search_commons_image(
     client: httpx.Client,
     queries: list[str],
     exclude_urls: set[str],
+    prefer_archival: bool = False,
 ) -> dict[str, str] | None:
     """Find a clean horizontal landscape photo on Wikimedia Commons for a query."""
     for query in queries:
@@ -315,9 +253,21 @@ def _search_commons_image(
                 meta = info.get("extmetadata") or {}
                 author = _clean_html((meta.get("Artist") or {}).get("value")) or "Wikimedia Commons"
                 license_name = _clean_html((meta.get("LicenseShortName") or {}).get("value")) or "Public Domain / CC"
+                description = _clean_html((meta.get("ImageDescription") or {}).get("value"))[:240]
+                date_orig = _clean_html((meta.get("DateTimeOriginal") or {}).get("value"))
+                found_years = [int(y) for y in re.findall(r"\b(18\d{2}|19\d{2}|20[0-2]\d)\b", f"{title} {date_orig} {description}")]
+                if found_years:
+                    year_int = min(found_years) if prefer_archival else max(found_years)
+                    year_str = str(year_int)
+                else:
+                    year_int = None
+                    year_str = "Wikimedia Archive"
                 credit = f"{author[:70]} ({license_name})"
                 source_url = str(info.get("descriptionurl") or "")
-                score = width + (500 if "habs" in title.lower() or "19" in title or "18" in title else 0)
+                archival_bonus = 0
+                if prefer_archival and year_int is not None:
+                    archival_bonus = max(0, (2010 - year_int) * 40)
+                score = width + archival_bonus + (500 if "habs" in title.lower() or "nara" in title.lower() else 0)
                 candidates.append(
                     (
                         score,
@@ -325,7 +275,9 @@ def _search_commons_image(
                             "image_url": url,
                             "credit": credit,
                             "source_url": source_url,
-                            "title": title,
+                            "title": title.replace("File:", ""),
+                            "year": year_str,
+                            "description": description,
                         },
                     )
                 )
@@ -340,10 +292,17 @@ def _search_commons_image(
 
 def populate_before_after_comparisons(client: httpx.Client, store: SignalStore) -> int:
     """Fetch and cache Wikimedia Commons Before/After comparison photo pairs."""
+    valid_slugs = [spec["slug"] for spec in COMPARISON_SPECS]
+    placeholders = ",".join("?" for _ in valid_slugs)
+    store._conn.execute(
+        f"DELETE FROM photo_comparisons WHERE slug NOT IN ({placeholders})",
+        valid_slugs,
+    )
+    store._conn.commit()
     stored = 0
     for spec in COMPARISON_SPECS:
         used: set[str] = set()
-        before = _search_commons_image(client, spec["before_queries"], used)
+        before = _search_commons_image(client, spec["before_queries"], used, prefer_archival=True)
         if not before:
             logger.warning("No 'before' photo found for %s", spec["slug"])
             continue
@@ -353,6 +312,10 @@ def populate_before_after_comparisons(client: httpx.Client, store: SignalStore) 
             logger.warning("No 'after' photo found for %s", spec["slug"])
             continue
 
+        verbatim_story = (
+            f"Left image ({before['year']}): {before['description'] or before['title']}  |  "
+            f"Right image ({after['year']}): {after['description'] or after['title']}"
+        )
         store.upsert_photo_comparison(
             slug=spec["slug"],
             title=spec["title"],
@@ -360,17 +323,17 @@ def populate_before_after_comparisons(client: httpx.Client, store: SignalStore) 
             corridor=spec["corridor"],
             lat=spec["lat"],
             lon=spec["lon"],
-            before_year=spec["before_year"],
-            before_label=spec["before_label"],
+            before_year=before["year"],
+            before_label=before["title"],
             before_image_url=before["image_url"],
             before_credit=before["credit"],
             before_source_url=before["source_url"],
-            after_year=spec["after_year"],
-            after_label=spec["after_label"],
+            after_year=after["year"],
+            after_label=after["title"],
             after_image_url=after["image_url"],
             after_credit=after["credit"],
             after_source_url=after["source_url"],
-            story=spec["story"],
+            story=verbatim_story,
         )
         stored += 1
         logger.info("Stored Before/After pair: %s (%s vs %s)", spec["slug"], before["title"], after["title"])

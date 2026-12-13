@@ -558,7 +558,7 @@ def fetch_all_caltrans_bridges(client: httpx.Client) -> list[dict[str, Any]]:
                         "struct_type": _infer_bridge_struct(struct_desc),
                         "lat": lat,
                         "lon": lon,
-                        "decade": _year_to_era(yr),
+                        "decade": _year_to_era(yr) if yr is not None else "Undated",
                         "corridor": city if city and city.lower() not in ("unincorporated", "00000", "0") else county_name.replace(" County", ""),
                         "bucket_key": "bridges",
                         "bucket_label": "Bridges & Crossings",
@@ -621,11 +621,10 @@ def fetch_california_dams(client: httpx.Client) -> list[dict[str, Any]]:
             if not name:
                 continue
             try:
-                yr = int(a.get("YEAR_COMPLETED") or 0)
+                yr_raw = int(a.get("YEAR_COMPLETED") or 0)
             except (TypeError, ValueError):
-                yr = 0
-            if yr < 1850 or yr > 2026:
-                yr = 1950  # Fallback for undated historic dams; flagged in display
+                yr_raw = 0
+            yr: int | None = yr_raw if 1850 <= yr_raw <= 2026 else None
 
             nid_id = str(a.get("NIDID") or "").strip()
             river = _clean_title(a.get("RIVER_OR_STREAM"))
@@ -671,7 +670,7 @@ def fetch_california_dams(client: httpx.Client) -> list[dict[str, Any]]:
             except (TypeError, ValueError):
                 pass
 
-            year_known = bool(a.get("YEAR_COMPLETED")) and 1850 <= int(a.get("YEAR_COMPLETED") or 0) <= 2026
+            year_known = yr is not None
             summary_parts = [
                 f"{name} ({dam_type}) in {county_name}"
                 + (f", completed in {yr}" if year_known else "")
@@ -705,9 +704,9 @@ def fetch_california_dams(client: httpx.Client) -> list[dict[str, Any]]:
                     "county_slug": county_slug,
                     "county_name": county_name,
                     "body_name": "USACE National Inventory of Dams",
-                    "event_date": f"{yr}-01-01",
-                    "event_date_display": str(yr) if year_known else "Historic",
-                    "year": str(yr),
+                    "event_date": f"{yr}-01-01" if yr is not None else "",
+                    "event_date_display": str(yr) if yr is not None else "Year Not Recorded",
+                    "year": str(yr) if yr is not None else "",
                     "year_int": yr,
                     "year_reconstructed": yr_mod[:4] if yr_mod and yr_mod[:4].isdigit() else None,
                     "bridge_no": nid_id or None,
@@ -718,7 +717,7 @@ def fetch_california_dams(client: httpx.Client) -> list[dict[str, Any]]:
                     "struct_type": "dam",
                     "lat": lat,
                     "lon": lon,
-                    "decade": _year_to_era(yr),
+                    "decade": _year_to_era(yr) if yr is not None else "Undated",
                     "corridor": city or (river or county_name.replace(" County", "")),
                     "bucket_key": "wharves_water",
                     "bucket_label": "Dams, Wharves & Coastal Works",
@@ -813,10 +812,10 @@ def fetch_statewide_icons(client: httpx.Client) -> list[dict[str, Any]]:
         extract = info["extract"]
         m = BUILT_YEAR_RE.search(extract)
         if m:
-            yr = int(m.group(1))
+            yr: int | None = int(m.group(1))
         else:
             yrs = [int(y) for y in YEAR_RE.findall(extract)]
-            yr = min(yrs) if yrs else 1930
+            yr = min(yrs) if yrs else None
 
         sentences = re.split(r"(?<=[.!?])\s+", extract)
         summary = " ".join(sentences[:3]).strip()
@@ -841,9 +840,9 @@ def fetch_statewide_icons(client: httpx.Client) -> list[dict[str, Any]]:
                 "county_slug": county_slug,
                 "county_name": county_name,
                 "body_name": "California Civil Engineering Monograph (Wikipedia)",
-                "event_date": f"{yr}-01-01",
-                "event_date_display": str(yr),
-                "year": str(yr),
+                "event_date": f"{yr}-01-01" if yr is not None else "",
+                "event_date_display": str(yr) if yr is not None else "Year Not Recorded",
+                "year": str(yr) if yr is not None else "",
                 "year_int": yr,
                 "year_reconstructed": None,
                 "bridge_no": None,
@@ -854,7 +853,7 @@ def fetch_statewide_icons(client: httpx.Client) -> list[dict[str, Any]]:
                 "struct_type": struct_type,
                 "lat": info["lat"],
                 "lon": info["lon"],
-                "decade": _year_to_era(yr),
+                "decade": _year_to_era(yr) if yr is not None else "Undated",
                 "corridor": county_name.replace(" County", ""),
                 "bucket_key": bucket_key,
                 "bucket_label": bucket_labels[bucket_key],
@@ -952,7 +951,7 @@ def fetch_california_nrhp(client: httpx.Client) -> list[dict[str, Any]]:
 
                 cert_raw = str(a.get("CertDate") or "")
                 ym = re.search(r"(19\d{2}|20[0-2]\d)", cert_raw)
-                yr = int(ym.group(1)) if ym else 1978
+                yr: int | None = int(ym.group(1)) if ym else None
 
                 geom = feat.get("geometry") or {}
                 lat: float | None = None
@@ -984,7 +983,9 @@ def fetch_california_nrhp(client: httpx.Client) -> list[dict[str, Any]]:
                 loc_str = ", ".join(p for p in (addr, city) if p and p.lower() != "address restricted")
                 summary = (
                     f"{name} is a{' National Historic Landmark and' if is_nhl else ''} National Register of Historic Places "
-                    f"{res_type.lower()} in {county_name}, certified {yr} (NRIS #{refnum})."
+                    f"{res_type.lower()} in {county_name}"
+                    + (f", listed {yr}" if yr is not None else "")
+                    + f" (NRIS #{refnum})."
                     + (f" Location: {loc_str}." if loc_str else "")
                 )
 
@@ -994,9 +995,9 @@ def fetch_california_nrhp(client: httpx.Client) -> list[dict[str, Any]]:
                         "county_slug": county_slug,
                         "county_name": county_name,
                         "body_name": "National Register of Historic Places (NPS)",
-                        "event_date": f"{yr}-01-01",
-                        "event_date_display": f"NRHP {yr}",
-                        "year": str(yr),
+                        "event_date": f"{yr}-01-01" if yr is not None else "",
+                        "event_date_display": f"NRHP Listed {yr}" if yr is not None else "NRHP Listed",
+                        "year": str(yr) if yr is not None else "",
                         "year_int": yr,
                         "year_reconstructed": None,
                         "bridge_no": f"NRIS {refnum}",
@@ -1007,7 +1008,7 @@ def fetch_california_nrhp(client: httpx.Client) -> list[dict[str, Any]]:
                         "struct_type": s_type,
                         "lat": lat,
                         "lon": lon,
-                        "decade": _year_to_era(yr),
+                        "decade": _year_to_era(yr) if yr is not None else "Undated",
                         "corridor": city or county_name.replace(" County", ""),
                         "bucket_key": b_key,
                         "bucket_label": b_label,
@@ -1197,7 +1198,7 @@ def fetch_california_historical_landmarks(
             art = (row.get("article") or {}).get("value")
             inc = (row.get("inception") or {}).get("value") or ""
             ym = re.match(r"^(17\d{2}|18\d{2}|19\d{2}|20[0-2]\d)", inc)
-            yr = int(ym.group(1)) if ym else 1900
+            yr: int | None = int(ym.group(1)) if ym else None
 
             b_key, b_label, s_key, s_label, s_type = _classify_nrhp_buckets(label, desc)
             summary = (
@@ -1210,9 +1211,9 @@ def fetch_california_historical_landmarks(
                     "county_slug": cslug,
                     "county_name": cname,
                     "body_name": "California Historical Landmarks Registry (OHP / Wikidata)",
-                    "event_date": f"{yr}-01-01",
-                    "event_date_display": str(yr) if ym else "CA Landmark",
-                    "year": str(yr),
+                    "event_date": f"{yr}-01-01" if yr is not None else "",
+                    "event_date_display": str(yr) if yr is not None else "Year Not Recorded",
+                    "year": str(yr) if yr is not None else "",
                     "year_int": yr,
                     "year_reconstructed": None,
                     "bridge_no": None,
@@ -1223,7 +1224,7 @@ def fetch_california_historical_landmarks(
                     "struct_type": s_type,
                     "lat": lat,
                     "lon": lon,
-                    "decade": _year_to_era(yr),
+                    "decade": _year_to_era(yr) if yr is not None else "Undated",
                     "corridor": cname.replace(" County", ""),
                     "bucket_key": b_key,
                     "bucket_label": b_label,
@@ -1305,10 +1306,10 @@ def fetch_california_airports(
                     "county_slug": cslug,
                     "county_name": cname,
                     "body_name": "FAA / OurAirports California Aviation Registry",
-                    "event_date": "1945-01-01",
-                    "event_date_display": "Aviation Facility",
-                    "year": "1945",
-                    "year_int": 1945,
+                    "event_date": "",
+                    "event_date_display": "Year Not Recorded",
+                    "year": "",
+                    "year_int": None,
                     "year_reconstructed": None,
                     "bridge_no": code_tag or None,
                     "length_ft": None,
@@ -1318,7 +1319,7 @@ def fetch_california_airports(
                     "struct_type": "airport",
                     "lat": lat,
                     "lon": lon,
-                    "decade": "1900–1949",
+                    "decade": "Undated",
                     "corridor": city or cname.replace(" County", ""),
                     "bucket_key": "buildings",
                     "bucket_label": "Airports, Transit & Civic Works",
@@ -1443,7 +1444,7 @@ def fetch_statewide_highway_histories(
                         "struct_type": "tunnel" if "tunnel" in low_s else "highway",
                         "lat": round(clat, 4),
                         "lon": round(clon, 4),
-                        "decade": _year_to_era(yr),
+                        "decade": _year_to_era(yr) if yr is not None else "Undated",
                         "corridor": f"{route_short} · {county_name.replace(' County', '')}",
                         "bucket_key": "highways",
                         "bucket_label": "Highways, Freeways & Tunnels",
@@ -1576,12 +1577,12 @@ def build_california_shards(
         hero = next((r["card_thumb"] for r in recs if r.get("card_thumb")), None)
 
         for r in recs:
-            yr = r.get("year_int") or 1950
-            decade_bin = 1800 if yr < 1900 else (yr // 10) * 10
-            statewide_hist[decade_bin] += 1
-            if r.get("is_icon") or (r.get("card_thumb") and len(featured_icons) < 320):
-                if r.get("is_icon"):
-                    featured_icons.append(r)
+            yr_val = r.get("year_int")
+            if isinstance(yr_val, int):
+                decade_bin = 1800 if yr_val < 1900 else (yr_val // 10) * 10
+                statewide_hist[decade_bin] += 1
+            if r.get("is_icon"):
+                featured_icons.append(r)
 
         total_records += len(recs)
         total_geocoded += len(pts)
