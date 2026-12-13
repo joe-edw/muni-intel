@@ -1,4 +1,4 @@
-"""Static public SEO & interactive civic intelligence explorer (`docs/index.html`)."""
+"""Static public SEO & multi-tier interactive Civic / Newsroom / Commercial Pro explorer."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import json
 import os
 from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from jinja2 import Environment, FileSystemLoader
 
@@ -19,11 +19,46 @@ from src.render.renderer import (
 TEMPLATE_DIR = Path(__file__).resolve().parent
 DEFAULT_UPGRADE_URL = "#subscribe"
 
+ExplorerTier = Literal["free", "newsroom", "pro"]
+
 SECTOR_LABELS = {
     "land_use": "Land Use, Zoning & CEQA",
     "public_works": "Public Works & Infrastructure",
     "major_contracts": "Major Contracts (≥ $2M)",
     "watchlist": "Procurement Watchlist",
+}
+
+TIER_META: dict[ExplorerTier, dict[str, str]] = {
+    "free": {
+        "badge": "FREE · CIVIC EXPLORER",
+        "title": "California Civic Archive & Project Explorer",
+        "subtitle": (
+            "Searchable public archive of California county Planning Commission and Board of Supervisors "
+            "decisions. Upgrade to Newsroom or Commercial Pro to unlock vendor names, Consent Calendar spend "
+            "alerts, APNs, 1-click PDFs, contract expirations, and CSV exports."
+        ),
+        "accent": "#334155",
+    },
+    "newsroom": {
+        "badge": "PRESS · NEWSROOM & BEAT DESK",
+        "title": "County Watchdog & Reporting Intelligence Desk",
+        "subtitle": (
+            "Built for local journalists, assignment desks, and investigative reporters: unlocked vendor and "
+            "applicant names, Consent Calendar Big-Spend flags, verbatim board report quotes, 1-click PDFs, "
+            "matter [UPDATE] tracking, and 1-click copyable story citations."
+        ),
+        "accent": "#b45309",
+    },
+    "pro": {
+        "badge": "COMMERCIAL PRO · ENGINEERING, DEV & GOVCON",
+        "title": "Full Municipal Deal, Parcel & Procurement Terminal",
+        "subtitle": (
+            "Complete commercial intelligence across California counties: real-time upcoming bids and hearings, "
+            "exact APNs and zoning entitlements, full vendor lists, contract expiration pipeline, 1-click "
+            "staff report PDFs, and instant filtered CSV export."
+        ),
+        "accent": "#1d4ed8",
+    },
 }
 
 
@@ -69,6 +104,11 @@ def _build_archive_metrics(signals: list[StoredSignal], report_date_iso: str) ->
     upcoming_count = sum(1 for s in signals if s.event_date >= report_date_iso)
     historical_count = len(signals) - upcoming_count
     consent_count = sum(1 for s in signals if s.is_consent_calendar)
+    consent_big_spend = sum(
+        float(s.contract_value_usd)
+        for s in signals
+        if s.is_consent_calendar and s.contract_value_usd is not None
+    )
     expiring_count = sum(1 for s in signals if s.contract_end_date)
 
     return {
@@ -77,6 +117,7 @@ def _build_archive_metrics(signals: list[StoredSignal], report_date_iso: str) ->
         "upcoming_count": upcoming_count,
         "historical_count": historical_count,
         "consent_count": consent_count,
+        "consent_big_spend_usd": consent_big_spend,
         "expiring_count": expiring_count,
         "zoning_and_ceqa_count": sum(
             1 for s in signals if s.category in ("Zoning / Land Use", "Environmental / CEQA", "Commercial Development")
@@ -90,26 +131,34 @@ def _build_archive_metrics(signals: list[StoredSignal], report_date_iso: str) ->
     }
 
 
-def _to_free_archive_models(
+def _to_tier_models(
     signals: list[StoredSignal],
     report_date_iso: str,
+    tier: ExplorerTier = "free",
 ) -> list[dict[str, Any]]:
-    """Build strictly Free-tier redacted view models (zero APNs, private vendors, or PDF URLs)."""
+    """Build tier-appropriate view models.
+
+    - `free`: Strictly redacted (ZERO APNs, private vendor names, quotes, or PDF URLs).
+    - `newsroom`: Unlocks vendor/applicant names, verbatim quotes, 1-click PDFs, and
+      Consent Calendar / [UPDATE] diffs; keeps Commercial Pro APNs & expiration pipeline locked.
+    - `pro`: Unlocks everything (APNs, zoning details, expiration pipeline, all attachments, CSV export).
+    """
     models: list[dict[str, Any]] = []
     for sig in signals:
         sector_key, sector_label = _classify_sector(sig)
-        free_headline = redact_text_for_free_tier(
-            sig.display_headline,
-            apns=sig.apns,
-            key_entities=sig.key_entities,
-        )
-        free_summary = redact_text_for_free_tier(
-            sig.summary,
-            apns=sig.apns,
-            key_entities=sig.key_entities,
-        )
-        models.append(
-            {
+
+        if tier == "free":
+            headline = redact_text_for_free_tier(
+                sig.display_headline,
+                apns=sig.apns,
+                key_entities=sig.key_entities,
+            )
+            summary = redact_text_for_free_tier(
+                sig.summary,
+                apns=sig.apns,
+                key_entities=sig.key_entities,
+            )
+            model: dict[str, Any] = {
                 "id": sig.id,
                 "county_name": sig.county_name,
                 "body_name": sig.body_name,
@@ -125,16 +174,90 @@ def _to_free_archive_models(
                     if sig.contract_value_usd is not None
                     else None
                 ),
-                "contract_end_date": sig.contract_end_date,
                 "is_consent_calendar": sig.is_consent_calendar,
                 "is_update": sig.is_update,
                 "has_apns": bool(sig.apns),
+                "has_end_date": bool(sig.contract_end_date),
                 "entity_count": len(sig.key_entities),
                 "attachment_count": len(sig.attachments),
-                "free_headline": free_headline,
-                "free_summary": free_summary,
+                "headline": headline,
+                "summary": summary,
             }
-        )
+        elif tier == "newsroom":
+            # Newsrooms get unlocked entities, quotes, PDFs, matter file, and [UPDATE] diffs,
+            # while APNs and contract-renewal sales fields remain Pro Commercial.
+            headline = redact_text_for_free_tier(sig.display_headline, apns=sig.apns, key_entities=[])
+            summary = redact_text_for_free_tier(sig.summary, apns=sig.apns, key_entities=[])
+            model = {
+                "id": sig.id,
+                "county_name": sig.county_name,
+                "body_name": sig.body_name,
+                "event_date": sig.event_date,
+                "matter_file": sig.matter_file,
+                "is_upcoming": sig.event_date >= report_date_iso,
+                "category": sig.category,
+                "sector_key": sector_key,
+                "sector_label": sector_label,
+                "signal_score": sig.signal_score,
+                "contract_value_usd": sig.contract_value_usd,
+                "value_display": (
+                    _format_usd(sig.contract_value_usd)
+                    if sig.contract_value_usd is not None
+                    else None
+                ),
+                "is_consent_calendar": sig.is_consent_calendar,
+                "is_update": sig.is_update,
+                "previous_headline": sig.previous_headline,
+                "key_entities": sig.key_entities,
+                "source_quote": sig.source_quote,
+                "source_url": sig.source_url,
+                "has_apns": bool(sig.apns),
+                "has_end_date": bool(sig.contract_end_date),
+                "entity_count": len(sig.key_entities),
+                "attachment_count": len(sig.attachments),
+                "headline": headline,
+                "summary": summary,
+            }
+        else:
+            # Commercial Pro: everything unlocked
+            model = {
+                "id": sig.id,
+                "county_name": sig.county_name,
+                "body_name": sig.body_name,
+                "event_date": sig.event_date,
+                "hearing_or_bid_date": sig.hearing_or_bid_date,
+                "matter_file": sig.matter_file,
+                "matter_id": sig.matter_id,
+                "is_upcoming": sig.event_date >= report_date_iso,
+                "category": sig.category,
+                "sector_key": sector_key,
+                "sector_label": sector_label,
+                "signal_score": sig.signal_score,
+                "contract_value_usd": sig.contract_value_usd,
+                "value_display": (
+                    _format_usd(sig.contract_value_usd)
+                    if sig.contract_value_usd is not None
+                    else None
+                ),
+                "contract_end_date": sig.contract_end_date,
+                "is_consent_calendar": sig.is_consent_calendar,
+                "is_update": sig.is_update,
+                "previous_headline": sig.previous_headline,
+                "previous_contract_value_usd": sig.previous_contract_value_usd,
+                "apns": sig.apns,
+                "zoning_change": sig.zoning_change,
+                "key_entities": sig.key_entities,
+                "source_quote": sig.source_quote,
+                "source_url": sig.source_url,
+                "attachments": sig.attachments[:10],
+                "has_apns": bool(sig.apns),
+                "has_end_date": bool(sig.contract_end_date),
+                "entity_count": len(sig.key_entities),
+                "attachment_count": len(sig.attachments),
+                "headline": sig.display_headline,
+                "summary": sig.summary,
+            }
+        models.append(model)
     return models
 
 
@@ -142,8 +265,9 @@ def render_archive_html(
     signals: list[StoredSignal],
     upgrade_url: str | None = None,
     report_date: date | None = None,
+    tier: ExplorerTier = "free",
 ) -> str:
-    """Render the interactive Free-gated Civic Archive & Intelligence Explorer HTML page."""
+    """Render the interactive Civic (`free`), `newsroom`, or `pro` Explorer HTML page."""
     env = Environment(
         loader=FileSystemLoader(str(TEMPLATE_DIR)),
         autoescape=True,
@@ -160,28 +284,22 @@ def render_archive_html(
     if not resolved_upgrade:
         resolved_upgrade = DEFAULT_UPGRADE_URL
 
-    free_models = _to_free_archive_models(signals, report_date_iso=report_date_iso)
+    tier_models = _to_tier_models(signals, report_date_iso=report_date_iso, tier=tier)
     counties = sorted({s.county_name for s in signals})
     categories = sorted({s.category for s in signals})
-    sectors = [
-        (key, label)
-        for key, label in SECTOR_LABELS.items()
-        if any(m["sector_key"] == key for m in free_models)
-    ]
     metrics = _build_archive_metrics(signals, report_date_iso=report_date_iso)
-
-    # Safe embedded JSON for the interactive slide-over drawer (contains ONLY redacted Free fields)
-    signals_json_safe = json.dumps(free_models, ensure_ascii=True).replace("</", "<\\/")
+    signals_json_safe = json.dumps(tier_models, ensure_ascii=True).replace("</", "<\\/")
 
     return template.render(
+        tier=tier,
+        tier_meta=TIER_META[tier],
         report_date=report_date_iso,
         issue_id=format_iso_week(effective_date),
         upgrade_url=resolved_upgrade,
-        signals=free_models,
+        signals=tier_models,
         signals_json=signals_json_safe,
         counties=counties,
         categories=categories,
-        sectors=sectors,
         metrics=metrics,
         generated_at_utc=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
     )
@@ -193,8 +311,9 @@ def generate_public_archive(
     min_score: int = 7,
     upgrade_url: str | None = None,
     report_date: date | None = None,
+    tier: ExplorerTier = "free",
 ) -> Path:
-    """Read all high-priority signals (score >= 7, newest first) from SQLite and write docs/index.html."""
+    """Read high-priority signals (score >= min_score, newest first) from SQLite and write HTML."""
     with SignalStore(db_path) as store:
         signals = store.get_archive_signals(min_score=min_score)
 
@@ -202,6 +321,7 @@ def generate_public_archive(
         signals=signals,
         upgrade_url=upgrade_url,
         report_date=report_date,
+        tier=tier,
     )
     out_file = Path(output_path)
     out_file.parent.mkdir(parents=True, exist_ok=True)

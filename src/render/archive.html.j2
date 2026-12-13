@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Muni Intel — Interactive California County Civic Archive &amp; Project Explorer</title>
+  <title>Muni Intel — {{ tier_meta.title }}</title>
   <meta name="description" content="Searchable California county archive and intelligence radar covering land use, rezoning, CEQA, public works infrastructure, and major procurement contracts." />
-  <meta property="og:title" content="Muni Intel — California Municipal Intelligence Explorer" />
+  <meta property="og:title" content="Muni Intel — {{ tier_meta.title }}" />
   <meta property="og:description" content="{{ metrics.total_signals }} high-priority county signals totaling {{ metrics.total_contract_volume_usd | usd }} across {{ counties | join(', ') }}." />
   <meta property="og:type" content="website" />
   <style>
@@ -18,14 +18,13 @@
       --muted: #64748b;
       --border: #e2e8f0;
       --border-strong: #cbd5e1;
-      --accent: #1d4ed8;
-      --accent-dark: #1e40af;
+      --accent: {{ tier_meta.accent }};
+      --blue: #1d4ed8;
+      --blue-dark: #1e40af;
       --emerald: #059669;
       --emerald-bg: #ecfdf5;
       --purple: #6d28d9;
-      --purple-bg: #f5f3ff;
       --sky: #0369a1;
-      --sky-bg: #f0f9ff;
       --amber: #b45309;
       --amber-bg: #fffbeb;
       --crimson: #991b1b;
@@ -46,17 +45,10 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    .container {
-      max-width: 1140px;
-      margin: 0 auto;
-      padding: 0 1.25rem;
-    }
+    .container { max-width: 1140px; margin: 0 auto; padding: 0 1.25rem; }
 
-    /* Sticky App Navbar */
     .navbar {
-      position: sticky;
-      top: 0;
-      z-index: 40;
+      position: sticky; top: 0; z-index: 40;
       background: rgba(15, 23, 42, 0.96);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid rgba(148, 163, 184, 0.16);
@@ -64,597 +56,298 @@
     }
 
     .nav-inner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      height: 60px;
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: 60px;
     }
 
     .brand {
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
-      text-decoration: none;
-      color: #ffffff;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      font-size: 1.05rem;
+      display: flex; align-items: center; gap: 0.6rem;
+      text-decoration: none; color: #ffffff; font-weight: 800; font-size: 1.05rem;
     }
 
     .brand-mark {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 28px;
-      height: 28px;
-      border-radius: 7px;
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 28px; height: 28px; border-radius: 7px;
       background: linear-gradient(135deg, #2563eb, #0ea5e9);
-      font-size: 0.8rem;
-      font-weight: 900;
+      font-size: 0.8rem; font-weight: 900;
     }
 
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 1.25rem;
+    .tier-chip {
+      font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+      padding: 0.22rem 0.6rem; border-radius: 5px;
+      background: var(--accent); color: #ffffff;
     }
 
-    .nav-links a {
-      color: #cbd5e1;
-      text-decoration: none;
-      font-size: 0.88rem;
-      font-weight: 600;
-    }
-
+    .nav-links { display: flex; align-items: center; gap: 1.2rem; }
+    .nav-links a { color: #cbd5e1; text-decoration: none; font-size: 0.86rem; font-weight: 600; }
     .nav-links a:hover { color: #ffffff; }
 
     .cta-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.4rem;
-      background: var(--accent);
-      color: #ffffff !important;
-      text-decoration: none;
-      font-weight: 700;
-      font-size: 0.86rem;
-      padding: 0.55rem 1.05rem;
-      border-radius: 8px;
-      border: 1px solid transparent;
-      cursor: pointer;
-      transition: background 0.15s ease;
-      white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+      background: var(--blue); color: #ffffff !important; text-decoration: none;
+      font-weight: 700; font-size: 0.85rem; padding: 0.55rem 1.05rem;
+      border-radius: 8px; border: 1px solid transparent; cursor: pointer; white-space: nowrap;
     }
+    .cta-btn:hover { background: var(--blue-dark); }
 
-    .cta-btn:hover { background: var(--accent-dark); }
+    .cta-emerald { background: var(--emerald); }
+    .cta-emerald:hover { background: #047857; }
+    .cta-amber { background: var(--amber); }
+    .cta-amber:hover { background: #92400e; }
+    .cta-slate { background: #334155; }
+    .cta-slate:hover { background: #1e293b; }
 
-    .cta-btn-outline {
-      background: transparent;
-      color: #f8fafc !important;
-      border-color: rgba(148, 163, 184, 0.4);
-    }
-
-    .cta-btn-outline:hover { background: rgba(255, 255, 255, 0.08); }
-
-    /* Hero */
     .hero {
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 58%, #1e3a8a 100%);
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 58%, {{ '#78350f' if tier == 'newsroom' else ('#1e3a8a' if tier == 'pro' else '#1e293b') }} 100%);
       color: #f8fafc;
-      padding: 2.5rem 0 3.25rem;
+      padding: 2.35rem 0 3.2rem;
     }
 
     .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      font-size: 0.74rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: #93c5fd;
-      margin-bottom: 0.65rem;
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      font-size: 0.74rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+      color: {{ '#fde68a' if tier == 'newsroom' else '#93c5fd' }}; margin-bottom: 0.6rem;
     }
 
-    .live-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 999px;
-      background: #34d399;
-      display: inline-block;
-    }
+    .live-dot { width: 7px; height: 7px; border-radius: 999px; background: #34d399; display: inline-block; }
 
     .hero h1 {
-      margin: 0 0 0.6rem;
-      font-size: clamp(1.65rem, 3.2vw, 2.4rem);
-      line-height: 1.18;
-      letter-spacing: -0.025em;
-      max-width: 780px;
+      margin: 0 0 0.55rem; font-size: clamp(1.6rem, 3.1vw, 2.35rem);
+      line-height: 1.18; letter-spacing: -0.025em; max-width: 820px;
     }
 
-    .hero p {
-      margin: 0;
-      color: #cbd5e1;
-      max-width: 720px;
-      font-size: 0.98rem;
-    }
+    .hero p { margin: 0; color: #cbd5e1; max-width: 740px; font-size: 0.96rem; }
 
-    /* KPI Strip */
     .metrics-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
-      gap: 0.85rem;
-      margin: -2rem auto 1.5rem;
-      position: relative;
-      z-index: 2;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 0.85rem; margin: -2rem auto 1.4rem; position: relative; z-index: 2;
     }
 
     .metric-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 1rem 1.1rem;
-      box-shadow: var(--shadow-sm);
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1rem 1.1rem; box-shadow: var(--shadow-sm);
     }
 
-    .metric-label {
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
+    .metric-label { font-size: 0.71rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .metric-value { font-size: 1.42rem; font-weight: 800; margin-top: 0.2rem; letter-spacing: -0.02em; }
+    .metric-sub { font-size: 0.75rem; color: var(--muted); margin-top: 0.15rem; }
+
+    /* Newsroom Watchdog Callout */
+    .watchdog-banner {
+      background: var(--amber-bg); border: 1px solid #fde68a; border-left: 4px solid var(--amber);
+      border-radius: var(--radius); padding: 1rem 1.2rem; margin-bottom: 1.25rem;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem;
     }
 
-    .metric-value {
-      font-size: 1.45rem;
-      font-weight: 800;
-      margin-top: 0.2rem;
-      letter-spacing: -0.02em;
-    }
-
-    .metric-sub {
-      font-size: 0.76rem;
-      color: var(--muted);
-      margin-top: 0.15rem;
-    }
-
-    /* View Tabs */
-    .tabs-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-bottom: 1rem;
-    }
+    .tabs-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; align-items: center; }
 
     .tab-btn {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--ink-secondary);
-      border-radius: 999px;
-      padding: 0.45rem 0.95rem;
-      font-size: 0.84rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      transition: all 0.15s ease;
+      background: var(--surface); border: 1px solid var(--border); color: var(--ink-secondary);
+      border-radius: 999px; padding: 0.45rem 0.95rem; font-size: 0.83rem; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;
     }
-
     .tab-btn:hover { border-color: var(--border-strong); color: var(--ink); }
-
-    .tab-btn.active {
-      background: var(--ink);
-      color: #ffffff;
-      border-color: var(--ink);
-    }
+    .tab-btn.active { background: var(--ink); color: #ffffff; border-color: var(--ink); }
 
     .tab-count {
-      font-size: 0.74rem;
-      padding: 0.08rem 0.42rem;
-      border-radius: 999px;
+      font-size: 0.73rem; padding: 0.08rem 0.42rem; border-radius: 999px;
       background: rgba(148, 163, 184, 0.22);
     }
+    .tab-btn.active .tab-count { background: rgba(255, 255, 255, 0.2); color: #ffffff; }
 
-    .tab-btn.active .tab-count {
-      background: rgba(255, 255, 255, 0.2);
-      color: #ffffff;
+    .tab-lock {
+      font-size: 0.68rem; font-weight: 800; text-transform: uppercase;
+      color: var(--amber); background: var(--amber-bg); border: 1px solid #fde68a;
+      padding: 0.05rem 0.38rem; border-radius: 4px;
     }
 
-    /* Filter Toolbar */
     .filter-bar {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 0.95rem 1.1rem;
-      margin-bottom: 1.25rem;
-      display: grid;
-      grid-template-columns: 1.5fr 1fr 1.1fr 0.9fr auto;
-      gap: 0.75rem;
-      align-items: end;
-      box-shadow: var(--shadow-sm);
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 0.95rem 1.1rem; margin-bottom: 1.15rem;
+      display: grid; grid-template-columns: 1.5fr 1fr 1.1fr 0.9fr auto; gap: 0.75rem;
+      align-items: end; box-shadow: var(--shadow-sm);
     }
 
-    .filter-group {
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
-    }
-
-    .filter-group label {
-      font-size: 0.71rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
-    }
-
-    .filter-group input,
-    .filter-group select {
-      background: var(--surface-soft);
-      border: 1px solid var(--border-strong);
-      border-radius: 8px;
-      padding: 0.52rem 0.72rem;
-      font-size: 0.88rem;
-      color: var(--ink);
-      width: 100%;
-    }
-
-    .filter-group input:focus,
-    .filter-group select:focus {
-      outline: 2px solid rgba(29, 78, 216, 0.25);
-      border-color: var(--accent);
+    .filter-group { display: flex; flex-direction: column; gap: 0.25rem; }
+    .filter-group label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .filter-group input, .filter-group select {
+      background: var(--surface-soft); border: 1px solid var(--border-strong);
+      border-radius: 8px; padding: 0.52rem 0.72rem; font-size: 0.88rem; color: var(--ink); width: 100%;
     }
 
     .reset-btn {
-      background: var(--surface-soft);
-      border: 1px solid var(--border-strong);
-      border-radius: 8px;
-      padding: 0.52rem 0.85rem;
-      font-size: 0.84rem;
-      font-weight: 600;
-      color: var(--ink-secondary);
-      cursor: pointer;
+      background: var(--surface-soft); border: 1px solid var(--border-strong); border-radius: 8px;
+      padding: 0.52rem 0.85rem; font-size: 0.84rem; font-weight: 600; color: var(--ink-secondary); cursor: pointer;
     }
-
-    .reset-btn:hover { background: #e2e8f0; color: var(--ink); }
 
     .results-meta {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 0.85rem;
-      font-size: 0.84rem;
-      color: var(--muted);
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 0.75rem; margin-bottom: 0.85rem; font-size: 0.84rem; color: var(--muted);
     }
 
-    /* Signal Feed Cards */
-    .signal-list {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 0.75rem;
-      margin-bottom: 2.5rem;
-    }
+    .signal-list { display: grid; grid-template-columns: 1fr; gap: 0.75rem; margin-bottom: 2.5rem; }
 
     .signal-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-left: 4px solid var(--accent);
-      border-radius: var(--radius);
-      padding: 1.05rem 1.25rem;
-      box-shadow: var(--shadow-sm);
-      cursor: pointer;
-      transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--blue);
+      border-radius: var(--radius); padding: 1.05rem 1.25rem; box-shadow: var(--shadow-sm);
+      cursor: pointer; transition: transform 0.12s ease, box-shadow 0.15s ease;
     }
-
-    .signal-card:hover {
-      transform: translateY(-1px);
-      box-shadow: var(--shadow-md);
-      border-color: var(--border-strong);
-    }
-
+    .signal-card:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); border-color: var(--border-strong); }
     .signal-card[data-sector="land_use"] { border-left-color: var(--purple); }
     .signal-card[data-sector="public_works"] { border-left-color: var(--sky); }
     .signal-card[data-sector="major_contracts"] { border-left-color: var(--emerald); }
     .signal-card[data-sector="watchlist"] { border-left-color: var(--muted); }
 
-    .card-top {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.45rem;
-      margin-bottom: 0.5rem;
-      font-size: 0.77rem;
-    }
+    .card-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin-bottom: 0.5rem; font-size: 0.77rem; }
 
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      padding: 0.15rem 0.55rem;
-      border-radius: 999px;
-      font-weight: 700;
-      font-size: 0.74rem;
-    }
-
+    .pill { display: inline-flex; align-items: center; padding: 0.15rem 0.55rem; border-radius: 999px; font-weight: 700; font-size: 0.74rem; }
     .pill-critical { background: var(--crimson-bg); color: var(--crimson); border: 1px solid #fecaca; }
-    .pill-high { background: #eff6ff; color: var(--accent); border: 1px solid #bfdbfe; }
+    .pill-high { background: #eff6ff; color: var(--blue); border: 1px solid #bfdbfe; }
     .pill-county { background: #f1f5f9; color: var(--ink-secondary); border-radius: 6px; }
     .pill-sector { background: var(--surface-soft); color: var(--muted); border: 1px solid var(--border); border-radius: 6px; }
     .pill-value { background: var(--emerald-bg); color: #065f46; border: 1px solid #a7f3d0; border-radius: 6px; }
     .pill-upcoming { background: #dbeafe; color: #1e40af; border-radius: 6px; }
     .pill-historical { background: #f1f5f9; color: #475569; border-radius: 6px; }
-    .pill-consent { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; border-radius: 6px; }
+    .pill-consent { background: var(--amber-bg); color: #92400e; border: 1px solid #fde68a; border-radius: 6px; }
     .pill-update { background: #fce7f3; color: #9d174d; border-radius: 6px; }
 
-    .card-date {
-      margin-left: auto;
-      color: var(--muted);
-      font-weight: 600;
-      font-size: 0.8rem;
-    }
-
-    .signal-card h2 {
-      margin: 0 0 0.4rem;
-      font-size: 1.06rem;
-      line-height: 1.35;
-      color: var(--ink);
-    }
+    .card-date { margin-left: auto; color: var(--muted); font-weight: 600; font-size: 0.8rem; }
+    .signal-card h2 { margin: 0 0 0.4rem; font-size: 1.06rem; line-height: 1.35; color: var(--ink); }
 
     .card-summary {
-      margin: 0 0 0.75rem;
-      font-size: 0.9rem;
-      color: var(--ink-secondary);
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
+      margin: 0 0 0.75rem; font-size: 0.9rem; color: var(--ink-secondary);
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
     }
 
     .card-footer {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.65rem;
-      padding-top: 0.65rem;
-      border-top: 1px solid #f1f5f9;
-      font-size: 0.8rem;
-      color: var(--muted);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 0.65rem; padding-top: 0.65rem; border-top: 1px solid #f1f5f9;
+      font-size: 0.8rem; color: var(--muted);
     }
-
-    .lock-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem 0.9rem;
-    }
-
-    .inspect-link {
-      color: var(--accent);
-      font-weight: 700;
-      font-size: 0.82rem;
-    }
+    .lock-chips { display: flex; flex-wrap: wrap; gap: 0.45rem 0.9rem; }
+    .inspect-link { color: var(--blue); font-weight: 700; font-size: 0.82rem; }
 
     .empty-state {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 2.5rem 1.5rem;
-      text-align: center;
-      color: var(--muted);
-      display: none;
-      margin-bottom: 2rem;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 2.5rem 1.5rem; text-align: center; color: var(--muted); display: none; margin-bottom: 2rem;
     }
 
-    /* Slide-Over Detail Drawer */
-    .drawer-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.48);
-      z-index: 60;
-      display: none;
+    /* Interactive 3-Tier Visual Demo Switcher (Free Public Page) */
+    .showcase-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 1.5rem; margin: 2.5rem 0 2rem; box-shadow: var(--shadow-sm);
     }
 
+    .showcase-tabs {
+      display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0 1.25rem;
+    }
+
+    .showcase-tab {
+      background: var(--surface-soft); border: 1px solid var(--border-strong); color: var(--ink-secondary);
+      border-radius: 8px; padding: 0.55rem 1rem; font-size: 0.85rem; font-weight: 700; cursor: pointer;
+    }
+    .showcase-tab.active[data-demo="free"] { background: #334155; color: #fff; border-color: #334155; }
+    .showcase-tab.active[data-demo="newsroom"] { background: #b45309; color: #fff; border-color: #b45309; }
+    .showcase-tab.active[data-demo="pro"] { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+
+    .demo-panel { display: none; border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; background: var(--surface-soft); }
+    .demo-panel.active { display: block; }
+
+    /* Pricing & Feature Matrix */
+    .tiers-section { margin: 2rem 0 3rem; }
+    .section-heading { text-align: center; margin-bottom: 1.5rem; }
+    .section-heading h2 { margin: 0 0 0.4rem; font-size: 1.65rem; letter-spacing: -0.02em; }
+    .section-heading p { margin: 0 auto; max-width: 680px; color: var(--muted); font-size: 0.95rem; }
+
+    .tiers-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1.1rem; margin-bottom: 1.75rem; }
+
+    .tier-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 1.5rem; display: flex; flex-direction: column; box-shadow: var(--shadow-sm);
+    }
+    .tier-card.press { border-top: 4px solid var(--amber); }
+    .tier-card.featured { border: 2px solid var(--blue); box-shadow: var(--shadow-md); }
+
+    .tier-badge {
+      display: inline-block; font-size: 0.71rem; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.06em; padding: 0.22rem 0.58rem; border-radius: 5px; margin-bottom: 0.65rem; width: fit-content;
+    }
+
+    .tier-price { font-size: 1.85rem; font-weight: 800; margin: 0.35rem 0 0.15rem; letter-spacing: -0.02em; }
+    .tier-price span { font-size: 0.86rem; font-weight: 500; color: var(--muted); }
+    .tier-card h3 { margin: 0; font-size: 1.2rem; }
+    .tier-audience { font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
+
+    .tier-features { list-style: none; padding: 0; margin: 0 0 1.35rem; font-size: 0.87rem; color: var(--ink-secondary); flex: 1; }
+    .tier-features li { padding: 0.35rem 0; border-bottom: 1px solid #f1f5f9; }
+    .tier-features li:last-child { border-bottom: none; }
+
+    .matrix-wrap {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      overflow-x: auto; box-shadow: var(--shadow-sm);
+    }
+    .matrix-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    .matrix-table th, .matrix-table td { padding: 0.72rem 1rem; border-bottom: 1px solid var(--border); text-align: left; }
+    .matrix-table th { background: var(--surface-soft); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .matrix-table td.center, .matrix-table th.center { text-align: center; }
+    .chk { color: var(--emerald); font-weight: 800; }
+    .dash { color: #cbd5e1; font-weight: 700; }
+
+    /* Drawer */
+    .drawer-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.48); z-index: 60; display: none; }
     .drawer-backdrop.open { display: block; }
 
     .drawer {
-      position: fixed;
-      top: 0;
-      right: 0;
-      height: 100vh;
-      width: min(540px, 100vw);
-      background: var(--surface);
-      z-index: 70;
-      box-shadow: -8px 0 32px rgba(15, 23, 42, 0.18);
-      transform: translateX(100%);
-      transition: transform 0.2s ease;
-      display: flex;
-      flex-direction: column;
+      position: fixed; top: 0; right: 0; height: 100vh; width: min(560px, 100vw);
+      background: var(--surface); z-index: 70; box-shadow: -8px 0 32px rgba(15, 23, 42, 0.18);
+      transform: translateX(100%); transition: transform 0.2s ease; display: flex; flex-direction: column;
     }
-
     .drawer.open { transform: translateX(0); }
 
     .drawer-header {
-      padding: 1.15rem 1.35rem;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      background: var(--surface-soft);
+      padding: 1.1rem 1.35rem; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem; background: var(--surface-soft);
     }
-
     .drawer-close {
-      background: #ffffff;
-      border: 1px solid var(--border-strong);
-      border-radius: 8px;
-      padding: 0.35rem 0.7rem;
-      font-size: 0.85rem;
-      font-weight: 700;
-      cursor: pointer;
-      color: var(--ink);
+      background: #ffffff; border: 1px solid var(--border-strong); border-radius: 8px;
+      padding: 0.35rem 0.7rem; font-size: 0.85rem; font-weight: 700; cursor: pointer; color: var(--ink);
     }
-
-    .drawer-body {
-      padding: 1.35rem;
-      overflow-y: auto;
-      flex: 1;
-    }
-
-    .drawer-title {
-      margin: 0.6rem 0 0.75rem;
-      font-size: 1.22rem;
-      line-height: 1.32;
-    }
+    .drawer-body { padding: 1.35rem; overflow-y: auto; flex: 1; }
+    .drawer-title { margin: 0.6rem 0 0.75rem; font-size: 1.2rem; line-height: 1.32; }
 
     .drawer-meta-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.65rem;
-      margin: 1rem 0;
-      padding: 0.9rem;
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      font-size: 0.83rem;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem;
+      margin: 1rem 0; padding: 0.9rem; background: var(--surface-soft);
+      border: 1px solid var(--border); border-radius: 10px; font-size: 0.83rem;
     }
+    .drawer-meta-item strong { display: block; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
 
-    .drawer-meta-item strong {
-      display: block;
-      font-size: 0.7rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
+    .quote-box {
+      border-left: 3px solid var(--blue); background: var(--surface-soft);
+      padding: 0.75rem 1rem; margin: 1rem 0; font-style: italic; font-size: 0.88rem; color: var(--ink-secondary);
     }
 
     .pro-vault {
-      margin-top: 1.25rem;
-      background: #0f172a;
-      color: #f8fafc;
-      border-radius: 12px;
-      padding: 1.15rem 1.2rem;
+      margin-top: 1.2rem; background: #0f172a; color: #f8fafc; border-radius: 12px; padding: 1.15rem 1.2rem;
     }
-
-    .pro-vault h4 {
-      margin: 0 0 0.65rem;
-      font-size: 0.95rem;
-      color: #93c5fd;
-    }
-
+    .pro-vault h4 { margin: 0 0 0.65rem; font-size: 0.94rem; color: #93c5fd; }
     .vault-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 0.45rem 0;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
-      font-size: 0.83rem;
+      display: flex; justify-content: space-between; align-items: center; padding: 0.45rem 0;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18); font-size: 0.83rem;
     }
-
     .vault-row:last-of-type { border-bottom: none; margin-bottom: 0.9rem; }
-
     .vault-lock {
-      font-size: 0.74rem;
-      font-weight: 700;
-      background: rgba(59, 130, 246, 0.22);
-      color: #bfdbfe;
-      padding: 0.15rem 0.5rem;
-      border-radius: 4px;
+      font-size: 0.72rem; font-weight: 700; background: rgba(59, 130, 246, 0.22);
+      color: #bfdbfe; padding: 0.15rem 0.5rem; border-radius: 4px;
     }
 
-    /* 3-Tier Audience & Pricing Section */
-    .tiers-section {
-      margin: 2.5rem 0 3rem;
-    }
-
-    .section-heading {
-      text-align: center;
-      margin-bottom: 1.5rem;
-    }
-
-    .section-heading h2 {
-      margin: 0 0 0.4rem;
-      font-size: 1.65rem;
-      letter-spacing: -0.02em;
-    }
-
-    .section-heading p {
-      margin: 0 auto;
-      max-width: 660px;
-      color: var(--muted);
-      font-size: 0.95rem;
-    }
-
-    .tiers-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 1.1rem;
-    }
-
-    .tier-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 1.5rem;
-      display: flex;
-      flex-direction: column;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .tier-card.featured {
-      border: 2px solid var(--accent);
-      box-shadow: var(--shadow-md);
-      position: relative;
-    }
-
-    .tier-badge {
-      display: inline-block;
-      font-size: 0.72rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      padding: 0.2rem 0.55rem;
-      border-radius: 5px;
-      margin-bottom: 0.65rem;
-      width: fit-content;
-    }
-
-    .tier-card h3 { margin: 0 0 0.25rem; font-size: 1.2rem; }
-    .tier-audience { font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
-
-    .tier-features {
-      list-style: none;
-      padding: 0;
-      margin: 0 0 1.35rem;
-      font-size: 0.88rem;
-      color: var(--ink-secondary);
-      flex: 1;
-    }
-
-    .tier-features li {
-      padding: 0.35rem 0;
-      border-bottom: 1px solid #f1f5f9;
-    }
-
-    .tier-features li:last-child { border-bottom: none; }
-
-    footer {
-      border-top: 1px solid var(--border);
-      padding: 1.5rem 0 2.5rem;
-      color: var(--muted);
-      font-size: 0.82rem;
-      text-align: center;
-    }
+    footer { border-top: 1px solid var(--border); padding: 1.5rem 0 2.5rem; color: var(--muted); font-size: 0.82rem; text-align: center; }
 
     @media (max-width: 860px) {
-      .filter-bar {
-        grid-template-columns: 1fr 1fr;
-      }
+      .filter-bar { grid-template-columns: 1fr 1fr; }
       .nav-links a:not(.cta-btn) { display: none; }
     }
-
     @media (max-width: 540px) {
-      .filter-bar {
-        grid-template-columns: 1fr;
-      }
+      .filter-bar { grid-template-columns: 1fr; }
       .card-date { margin-left: 0; }
     }
   </style>
@@ -662,15 +355,22 @@
 <body>
   <nav class="navbar">
     <div class="container nav-inner">
-      <a href="#top" class="brand">
-        <span class="brand-mark">MI</span>
-        <span>Muni Intel</span>
-      </a>
+      <div style="display:flex;align-items:center;gap:0.7rem;">
+        <a href="#top" class="brand">
+          <span class="brand-mark">MI</span>
+          <span>Muni Intel</span>
+        </a>
+        <span class="tier-chip">{{ tier_meta.badge }}</span>
+      </div>
       <div class="nav-links">
         <a href="#explorer">Explorer</a>
-        <a href="#newsrooms">For Newsrooms</a>
+        {% if tier == 'free' %}
+        <a href="#compare-tiers">Compare Tiers</a>
         <a href="#subscribe">Plans &amp; Pricing</a>
         <a href="{{ upgrade_url }}" class="cta-btn">Unlock Pro Data</a>
+        {% elif tier == 'pro' %}
+        <button type="button" id="export-csv-btn" class="cta-btn cta-emerald">Export Filtered CSV &darr;</button>
+        {% endif %}
       </div>
     </div>
   </nav>
@@ -679,19 +379,15 @@
     <div class="container">
       <div class="eyebrow">
         <span class="live-dot"></span>
-        California Civic Archive &amp; Deal Radar &middot; Issue {{ issue_id }} &middot; Updated {{ report_date }}
+        {{ tier_meta.badge }} &middot; Issue {{ issue_id }} &middot; Updated {{ report_date }}
       </div>
-      <h1>Search County Land Use, Public Works &amp; Contract Intelligence</h1>
-      <p>
-        Explore our interactive public archive of California county Planning Commission and Board of Supervisors
-        decisions. Civil engineers, developers, contractors, and newsrooms unlock real-time upcoming bids, APNs,
-        vendor tracking, Consent Calendar spend alerts, and weekly CSV exports.
-      </p>
+      <h1>{{ tier_meta.title }}</h1>
+      <p>{{ tier_meta.subtitle }}</p>
     </div>
   </header>
 
   <main class="container" id="explorer">
-    <!-- Executive KPI Strip -->
+    <!-- KPI Strip -->
     <section class="metrics-grid" aria-label="Platform Metrics">
       <div class="metric-card">
         <div class="metric-label">Tracked Volume</div>
@@ -704,9 +400,9 @@
         <div class="metric-sub">Scored &ge; 7/10</div>
       </div>
       <div class="metric-card">
-        <div class="metric-label">Upcoming / Historical</div>
-        <div class="metric-value" style="color:var(--accent);">{{ metrics.upcoming_count }} / {{ metrics.historical_count }}</div>
-        <div class="metric-sub">Active hearings vs archive</div>
+        <div class="metric-label">Upcoming / Archive</div>
+        <div class="metric-value" style="color:var(--blue);">{{ metrics.upcoming_count }} / {{ metrics.historical_count }}</div>
+        <div class="metric-sub">Active hearings vs past</div>
       </div>
       <div class="metric-card">
         <div class="metric-label">Land Use &amp; PW</div>
@@ -714,41 +410,57 @@
         <div class="metric-sub">Zoning/CEQA &amp; Infrastructure</div>
       </div>
       <div class="metric-card">
-        <div class="metric-label">Consent Spend Watch</div>
-        <div class="metric-value" style="color:var(--amber);">{{ metrics.consent_count }}</div>
-        <div class="metric-sub">Consent calendar items</div>
+        <div class="metric-label">Consent Calendar Spend</div>
+        <div class="metric-value" style="color:var(--amber);">{{ metrics.consent_big_spend_usd | usd_compact }}</div>
+        <div class="metric-sub">{{ metrics.consent_count }} consent items</div>
       </div>
       <div class="metric-card">
         <div class="metric-label">Renewal Dates Tracked</div>
         <div class="metric-value">{{ metrics.expiring_count }}</div>
-        <div class="metric-sub">Known contract expirations</div>
+        <div class="metric-sub">{{ 'Unlocked in Commercial Pro' if tier != 'pro' else 'Active renewal pipeline' }}</div>
       </div>
     </section>
+
+    {% if tier == 'newsroom' %}
+    <div class="watchdog-banner">
+      <div>
+        <strong style="color:#92400e;">Newsroom Consent Calendar Watchdog:</strong>
+        <span style="color:#78350f;font-size:0.9rem;">
+          {{ metrics.consent_count }} high-priority items totaling <strong>{{ metrics.consent_big_spend_usd | usd_compact }}</strong>
+          were placed on Consent Calendars (batch-approved without public debate). Click any card for verbatim quotes, 1-click PDFs &amp; copyable attribution.
+        </span>
+      </div>
+      <button type="button" class="cta-btn cta-amber" onclick="document.querySelector('[data-tab=consent]').click()">Filter Consent Spend &rarr;</button>
+    </div>
+    {% endif %}
 
     <!-- View Mode Tabs -->
     <div class="tabs-bar" role="tablist" aria-label="Archive Views">
       <button type="button" class="tab-btn active" data-tab="all">
         All High-Priority <span class="tab-count">{{ metrics.total_signals }}</span>
       </button>
-      <button type="button" class="tab-btn" data-tab="upcoming">
-        Upcoming &amp; Active <span class="tab-count">{{ metrics.upcoming_count }}</span>
-      </button>
       <button type="button" class="tab-btn" data-tab="historical">
         Historical Archive <span class="tab-count">{{ metrics.historical_count }}</span>
       </button>
+      <button type="button" class="tab-btn" data-tab="upcoming">
+        Upcoming &amp; Active <span class="tab-count">{{ metrics.upcoming_count }}</span>
+        {% if tier == 'free' %}<span class="tab-lock">Preview</span>{% endif %}
+      </button>
       <button type="button" class="tab-btn" data-tab="consent">
         Consent Calendar Watch <span class="tab-count">{{ metrics.consent_count }}</span>
+        {% if tier == 'free' %}<span class="tab-lock">Press</span>{% endif %}
       </button>
       <button type="button" class="tab-btn" data-tab="expiring">
-        Expiring Contracts <span class="tab-count">{{ metrics.expiring_count }}</span>
+        Contract Expirations <span class="tab-count">{{ metrics.expiring_count }}</span>
+        {% if tier != 'pro' %}<span class="tab-lock">Pro</span>{% endif %}
       </button>
     </div>
 
     <!-- Search & Filter Bar -->
     <section class="filter-bar" aria-label="Search and Filter Signals">
       <div class="filter-group">
-        <label for="search-input">Search Projects, Roads, Ordinances</label>
-        <input type="search" id="search-input" placeholder="e.g., Prunedale, SB 9, roundabout, hospital, solar..." />
+        <label for="search-input">Search {{ 'Projects, Vendors, APNs, Quotes' if tier == 'pro' else ('Projects, Vendors, Quotes' if tier == 'newsroom' else 'Projects, Roads, Ordinances') }}</label>
+        <input type="search" id="search-input" placeholder="{{ 'e.g., Axon, Granite Rock, Prunedale, SB 9, 2029...' if tier != 'free' else 'e.g., Prunedale, SB 9, roundabout, hospital, solar...' }}" />
       </div>
       <div class="filter-group">
         <label for="county-filter">County</label>
@@ -781,7 +493,7 @@
 
     <div class="results-meta">
       <span id="visible-count">Showing {{ signals | length }} of {{ signals | length }} signals</span>
-      <span>Click any signal to open the Intelligence Drawer &rarr;</span>
+      <span>Click any card to open the {{ 'Full Commercial Dossier' if tier == 'pro' else ('Reporter Dossier & Citation Tool' if tier == 'newsroom' else 'Civic Summary Drawer') }} &rarr;</span>
     </div>
 
     <!-- Signal Feed -->
@@ -797,16 +509,14 @@
         data-sector="{{ sig.sector_key }}"
         data-upcoming="{{ 'true' if sig.is_upcoming else 'false' }}"
         data-consent="{{ 'true' if sig.is_consent_calendar else 'false' }}"
-        data-expiring="{{ 'true' if sig.contract_end_date else 'false' }}"
+        data-expiring="{{ 'true' if sig.has_end_date else 'false' }}"
         data-date="{{ sig.event_date }}"
         data-score="{{ sig.signal_score }}"
         data-value="{{ sig.contract_value_usd if sig.contract_value_usd is not none else -1 }}"
-        data-search="{{ (sig.free_headline ~ ' ' ~ sig.free_summary ~ ' ' ~ sig.county_name ~ ' ' ~ sig.category ~ ' ' ~ sig.sector_label) | lower }}"
+        data-search="{{ (sig.headline ~ ' ' ~ sig.summary ~ ' ' ~ sig.county_name ~ ' ' ~ sig.category ~ ' ' ~ sig.sector_label ~ ' ' ~ (sig.key_entities | join(' ') if sig.key_entities is defined else '') ~ ' ' ~ (sig.apns | join(' ') if sig.apns is defined else '') ~ ' ' ~ (sig.contract_end_date or '' if sig.contract_end_date is defined else '')) | lower }}"
       >
         <div class="card-top">
-          <span class="pill {{ 'pill-critical' if sig.signal_score >= 9 else 'pill-high' }}">
-            {{ sig.signal_score }}/10
-          </span>
+          <span class="pill {{ 'pill-critical' if sig.signal_score >= 9 else 'pill-high' }}">{{ sig.signal_score }}/10</span>
           <span class="pill pill-county">{{ sig.county_name }}</span>
           <span class="pill pill-sector">{{ sig.sector_label }}</span>
           {% if sig.is_upcoming %}
@@ -826,89 +536,240 @@
           <time class="card-date" datetime="{{ sig.event_date }}">{{ sig.event_date }}</time>
         </div>
 
-        <h2>{{ sig.free_headline }}</h2>
-        <p class="card-summary">{{ sig.free_summary }}</p>
+        <h2>{{ sig.headline }}</h2>
+        <p class="card-summary">{{ sig.summary }}</p>
 
         <div class="card-footer">
+          {% if tier == 'free' %}
           <div class="lock-chips">
-            <span><strong>APNs:</strong> [Pro Tier]</span>
-            <span><strong>Vendors:</strong> [Pro Tier]</span>
-            <span><strong>PDFs ({{ sig.attachment_count }}):</strong> [Pro Tier]</span>
-            {% if sig.contract_end_date %}
-            <span><strong>Contract Ends:</strong> {{ sig.contract_end_date }}</span>
-            {% endif %}
+            <span><strong>APNs:</strong> [Pro Commercial]</span>
+            <span><strong>Vendors:</strong> [Newsroom / Pro]</span>
+            <span><strong>PDFs ({{ sig.attachment_count }}):</strong> [Newsroom / Pro]</span>
           </div>
-          <span class="inspect-link">Inspect Deal &rarr;</span>
+          <span class="inspect-link">View Summary &rarr;</span>
+          {% elif tier == 'newsroom' %}
+          <div class="lock-chips">
+            {% if sig.matter_file %}<span><strong>File:</strong> {{ sig.matter_file }}</span>{% endif %}
+            {% if sig.key_entities %}<span><strong>Entities:</strong> {{ sig.key_entities[:2] | join(', ') }}{% if sig.key_entities | length > 2 %} +{{ sig.key_entities | length - 2 }}{% endif %}</span>{% endif %}
+            <span><strong>APNs &amp; Renewals:</strong> [Commercial Pro]</span>
+          </div>
+          <span class="inspect-link" style="color:var(--amber);">Open Quote, PDF &amp; Citation &rarr;</span>
+          {% else %}
+          <div class="lock-chips">
+            {% if sig.matter_file %}<span><strong>File:</strong> {{ sig.matter_file }}</span>{% endif %}
+            {% if sig.apns %}<span><strong>APNs:</strong> {{ sig.apns[:2] | join(', ') }}</span>{% endif %}
+            {% if sig.key_entities %}<span><strong>Entities:</strong> {{ sig.key_entities[:2] | join(', ') }}{% if sig.key_entities | length > 2 %} +{{ sig.key_entities | length - 2 }}{% endif %}</span>{% endif %}
+            {% if sig.contract_end_date %}<span><strong>Expires:</strong> {{ sig.contract_end_date }}</span>{% endif %}
+          </div>
+          <span class="inspect-link">Open Full Dossier &amp; PDFs &rarr;</span>
+          {% endif %}
         </div>
       </article>
       {% endfor %}
     </section>
 
     <div class="empty-state" id="empty-state">
-      No signals match your current search and filter selection. Click <strong>Reset</strong> to view all signals.
+      No signals match your current filter selection. Click <strong>Reset</strong> to view all signals.
     </div>
 
-    <!-- 3-Tier Plans Section -->
+    {% if tier == 'free' %}
+    <!-- INTERACTIVE 3-TIER DIFFERENCE SHOWCASE -->
+    <section class="showcase-box" id="compare-tiers" aria-label="Interactive Tier Comparison Preview">
+      <div style="font-size:0.74rem;font-weight:800;text-transform:uppercase;letter-spacing:0.07em;color:var(--blue);">
+        Interactive Tier Preview
+      </div>
+      <h2 style="margin:0.25rem 0 0.35rem;font-size:1.35rem;">See the Exact Difference Between Free, Newsroom &amp; Commercial Pro</h2>
+      <p style="margin:0;color:var(--muted);font-size:0.9rem;">
+        Switch tabs below to inspect how the <strong>same sample county agenda item</strong> is delivered across each tier:
+      </p>
+
+      <div class="showcase-tabs">
+        <button type="button" class="showcase-tab active" data-demo="free">1. Civic Explorer (Free)</button>
+        <button type="button" class="showcase-tab" data-demo="newsroom">2. Newsroom &amp; Beat Desk ($29/mo)</button>
+        <button type="button" class="showcase-tab" data-demo="pro">3. Commercial Pro ($99/mo)</button>
+      </div>
+
+      <!-- Demo 1: Free -->
+      <div class="demo-panel active" data-demo-panel="free">
+        <div style="display:flex;gap:0.45rem;flex-wrap:wrap;margin-bottom:0.5rem;">
+          <span class="pill pill-high">8/10</span>
+          <span class="pill pill-county">Sample County</span>
+          <span class="pill pill-historical">Historical Archive Only</span>
+        </div>
+        <h3 style="margin:0 0 0.4rem;">Award $3.83M Contract to [Pro Tier] for Corridor Roundabout Project</h3>
+        <p style="margin:0 0 0.85rem;font-size:0.9rem;color:var(--ink-secondary);">
+          County Board of Supervisors considers awarding a $3.83M roadway construction contract for intersection roundabout improvements, lighting, and bike/pedestrian safety upgrades.
+        </p>
+        <div style="font-size:0.82rem;color:var(--muted);padding-top:0.65rem;border-top:1px dashed var(--border-strong);">
+          <strong>Included in Free:</strong> Historical summary &amp; top-line dollar figure. &nbsp;|&nbsp;
+          <strong>Locked:</strong> Contractor name, Consent Calendar flag, verbatim quote, APNs, renewal date, source PDF &amp; CSV.
+        </div>
+      </div>
+
+      <!-- Demo 2: Newsroom -->
+      <div class="demo-panel" data-demo-panel="newsroom" style="border-left:4px solid var(--amber);background:#fffbeb;">
+        <div style="display:flex;gap:0.45rem;flex-wrap:wrap;margin-bottom:0.5rem;">
+          <span class="pill pill-high">8/10</span>
+          <span class="pill pill-county">Sample County</span>
+          <span class="pill pill-consent">Consent Calendar ($3.83M — No Debate)</span>
+          <span class="pill pill-update">[UPDATE] 2nd Continuance</span>
+        </div>
+        <h3 style="margin:0 0 0.4rem;">Award $3,829,118 Contract to Pacific Valley Paving Co. (Sample) for Corridor Roundabout</h3>
+        <p style="margin:0 0 0.6rem;font-size:0.9rem;color:var(--ink-secondary);">
+          Placed on the Consent Calendar for batch approval without debate. <strong>Named Entities Unlocked:</strong> Pacific Valley Paving Co. (Sample), County Public Works Dept.
+        </p>
+        <div class="quote-box" style="margin:0.6rem 0;border-left-color:var(--amber);">
+          &ldquo;Recommend awarding construction contract to lowest responsive bidder in the amount of $3,829,118 with 10% contingency.&rdquo; &mdash; <strong>Staff Report, Page 2</strong>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:0.6rem;align-items:center;font-size:0.82rem;">
+          <a href="{{ upgrade_url }}" class="cta-btn cta-amber" style="padding:0.4rem 0.8rem;font-size:0.8rem;">1-Click Source PDF</a>
+          <span style="background:#ffffff;border:1px solid #fde68a;padding:0.35rem 0.7rem;border-radius:6px;color:#92400e;font-weight:600;">&#128203; 1-Click Copy Attribution Citation</span>
+          <span style="color:var(--muted);"><em>APNs, renewal pipeline &amp; CRM CSV reserved for Commercial Pro</em></span>
+        </div>
+      </div>
+
+      <!-- Demo 3: Commercial Pro -->
+      <div class="demo-panel" data-demo-panel="pro" style="border-left:4px solid var(--blue);background:#eff6ff;">
+        <div style="display:flex;gap:0.45rem;flex-wrap:wrap;margin-bottom:0.5rem;">
+          <span class="pill pill-high">8/10</span>
+          <span class="pill pill-county">Sample County</span>
+          <span class="pill pill-upcoming">Upcoming Hearing: 7 Days Early</span>
+          <span class="pill pill-value">$3,829,118</span>
+        </div>
+        <h3 style="margin:0 0 0.4rem;">Award $3,829,118 Contract to Pacific Valley Paving Co. (Sample) for Corridor Roundabout</h3>
+        <div class="drawer-meta-grid" style="background:#ffffff;margin:0.65rem 0;">
+          <div class="drawer-meta-item"><strong>Assessor Parcel Numbers (APNs)</strong>Parcel #12-345, Parcel #12-346 (Sample)</div>
+          <div class="drawer-meta-item"><strong>Zoning / CEQA Status</strong>IS/MND Adopted (CEQA Guidelines 15162)</div>
+          <div class="drawer-meta-item"><strong>Prime Contractor &amp; Sub-Bid Lead</strong>Pacific Valley Paving Co. (Sample)</div>
+          <div class="drawer-meta-item"><strong>Contract Expiration / Renewal</strong>2028-12-31 (Track 6-mo RFP Window)</div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:0.6rem;align-items:center;">
+          <a href="{{ upgrade_url }}" class="cta-btn" style="padding:0.42rem 0.85rem;font-size:0.8rem;">All 6 Packet PDFs Unlocked</a>
+          <span style="background:#059669;color:#ffffff;padding:0.4rem 0.8rem;border-radius:6px;font-size:0.8rem;font-weight:700;">&#8595; Weekly 62-Row CSV + Filtered Export</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3-TIER PLANS & FEATURE COMPARISON MATRIX -->
     <section class="tiers-section" id="subscribe" aria-label="Plans and Pricing">
       <div class="section-heading" id="newsrooms">
-        <h2>Built for Civic Readers, Local Newsrooms &amp; Commercial Teams</h2>
-        <p>
-          Browse our public historical archive for free, or upgrade to unlock real-time upcoming agendas,
-          APNs, vendor tracking, Consent Calendar spend alerts, verbatim citations, and weekly CSV exports.
-        </p>
+        <h2>Choose the Right Intelligence Tier</h2>
+        <p>Three distinct products built on the same live California county database — tailored to how each audience actually works.</p>
       </div>
 
       <div class="tiers-grid">
         <div class="tier-card">
           <span class="tier-badge" style="background:#f1f5f9;color:#334155;">Free · Public Archive</span>
           <h3>Civic Explorer</h3>
+          <div class="tier-price">$0 <span>/ forever</span></div>
           <div class="tier-audience">For residents, local historians &amp; curious citizens</div>
           <ul class="tier-features">
-            <li>Interactive historical county project archive</li>
-            <li>Search by county, sector &amp; keywords</li>
-            <li>Top-line weekly spending &amp; zoning metrics</li>
+            <li>Searchable historical archive of past county decisions</li>
+            <li>County, sector &amp; basic keyword filters</li>
             <li>Redacted preview of major upcoming items</li>
             <li>Weekly Top-5 Free Radar email</li>
           </ul>
-          <a href="#explorer" class="cta-btn" style="background:#334155;">Browse Free Archive</a>
+          <a href="#explorer" class="cta-btn cta-slate">You Are Viewing Free Edition</a>
         </div>
 
-        <div class="tier-card">
-          <span class="tier-badge" style="background:#fef3c7;color:#92400e;">Press · Watchdog Tier</span>
+        <div class="tier-card press">
+          <span class="tier-badge" style="background:var(--amber-bg);color:#92400e;">Press · Watchdog Desk</span>
           <h3>Newsroom &amp; Beat Desk</h3>
-          <div class="tier-audience">For local newspapers, public radio &amp; civic reporters</div>
+          <div class="tier-price">$29 <span>/ mo per desk (or attribution partner)</span></div>
+          <div class="tier-audience">For newspapers, NPR affiliates &amp; investigative reporters</div>
           <ul class="tier-features">
-            <li>Unlocked vendor, developer &amp; applicant names</li>
-            <li><strong>Consent Calendar Big-Spend</strong> watchdog flags</li>
-            <li>Verbatim board report quotes &amp; 1-click PDFs</li>
-            <li>Matter <code>[UPDATE]</code> &amp; appeal history tracking</li>
-            <li>Attribution-friendly source data for reporting</li>
+            <li><strong>Unlocked vendor, developer &amp; applicant names</strong></li>
+            <li><strong>Consent Calendar Big-Spend Watchdog</strong> (&ge; $500K)</li>
+            <li>Verbatim quotes with Board Report citations</li>
+            <li>1-click source PDFs &amp; matter <code>[UPDATE]</code> diff tracking</li>
+            <li>1-click copyable press attribution snippets</li>
           </ul>
-          <a href="{{ upgrade_url }}" class="cta-btn" style="background:#0f172a;">Unlock Pro Data</a>
+          <a href="{{ upgrade_url }}" class="cta-btn cta-amber">Request Newsroom Access &rarr;</a>
         </div>
 
         <div class="tier-card featured">
           <span class="tier-badge" style="background:#eff6ff;color:#1d4ed8;">Commercial Pro</span>
           <h3>Engineering, Dev &amp; GovCon</h3>
-          <div class="tier-audience">For civil engineers, GCs, developers &amp; CRE teams</div>
+          <div class="tier-price">$99 <span>/ mo per seat</span></div>
+          <div class="tier-audience">For civil engineers, GCs, CRE developers &amp; consultants</div>
           <ul class="tier-features">
-            <li>Real-time upcoming hearings, RFPs &amp; bid awards</li>
-            <li>Exact <strong>APNs</strong>, zoning changes &amp; CEQA actions</li>
-            <li><strong>Contract expiration</strong> &amp; renewal date pipeline</li>
-            <li>Full vendor lists &amp; 1-click Staff Report PDFs</li>
-            <li>Weekly <code>signals_pro.csv</code> export (Score &ge; 5)</li>
+            <li>Everything in Newsroom, plus:</li>
+            <li><strong>Real-time upcoming bids, RFPs &amp; hearing alerts</strong></li>
+            <li><strong>Exact APNs</strong>, zoning changes &amp; CEQA/EIR status</li>
+            <li><strong>Contract Expiration &amp; Renewal Pipeline</strong></li>
+            <li>Weekly <code>signals_pro.csv</code> (Score &ge; 5) + live CSV export</li>
           </ul>
-          <a href="{{ upgrade_url }}" class="cta-btn">Unlock Pro Data</a>
+          <a href="{{ upgrade_url }}" class="cta-btn">Unlock Pro Data &rarr;</a>
         </div>
       </div>
+
+      <div class="matrix-wrap">
+        <table class="matrix-table">
+          <thead>
+            <tr>
+              <th>Capability</th>
+              <th class="center">Civic Explorer (Free)</th>
+              <th class="center">Newsroom ($29/mo)</th>
+              <th class="center">Commercial Pro ($99/mo)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Searchable Historical County Project Archive</td>
+              <td class="center"><span class="chk">&#10003;</span></td>
+              <td class="center"><span class="chk">&#10003;</span></td>
+              <td class="center"><span class="chk">&#10003;</span></td>
+            </tr>
+            <tr>
+              <td>Unlocked Vendor, Developer &amp; Applicant Names</td>
+              <td class="center"><span class="dash">&mdash;</span></td>
+              <td class="center"><span class="chk">&#10003;</span></td>
+              <td class="center"><span class="chk">&#10003;</span></td>
+            </tr>
+            <tr>
+              <td>Consent Calendar Big-Spend Watchdog &amp; Verbatim Quotes</td>
+              <td class="center"><span class="dash">&mdash;</span></td>
+              <td class="center"><span class="chk">&#10003;</span></td>
+              <td class="center"><span class="chk">&#10003;</span></td>
+            </tr>
+            <tr>
+              <td>1-Click Staff Report PDFs &amp; Copyable Press Citations</td>
+              <td class="center"><span class="dash">&mdash;</span></td>
+              <td class="center"><span class="chk">&#10003;</span></td>
+              <td class="center"><span class="chk">&#10003;</span></td>
+            </tr>
+            <tr>
+              <td>Assessor Parcel Numbers (APNs) &amp; Zoning Entitlements</td>
+              <td class="center"><span class="dash">&mdash;</span></td>
+              <td class="center"><span class="dash">&mdash;</span></td>
+              <td class="center"><span class="chk">&#10003;</span></td>
+            </tr>
+            <tr>
+              <td>Contract Expiration &amp; Renewal Hunting Pipeline</td>
+              <td class="center"><span class="dash">&mdash;</span></td>
+              <td class="center"><span class="dash">&mdash;</span></td>
+              <td class="center"><span class="chk">&#10003;</span></td>
+            </tr>
+            <tr>
+              <td>Full Weekly Pro CSV Export (Score &ge; 5) + Live Filtering</td>
+              <td class="center"><span class="dash">&mdash;</span></td>
+              <td class="center"><span class="dash">&mdash;</span></td>
+              <td class="center"><span class="chk">&#10003;</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
+    {% endif %}
   </main>
 
   <!-- Slide-Over Detail Drawer -->
   <div class="drawer-backdrop" id="drawer-backdrop"></div>
   <aside class="drawer" id="detail-drawer" aria-hidden="true">
     <div class="drawer-header">
-      <strong style="font-size:0.9rem;color:var(--ink);">Signal Intelligence Dossier</strong>
+      <strong style="font-size:0.9rem;color:var(--ink);">
+        {{ 'Full Commercial Intelligence Dossier' if tier == 'pro' else ('Newsroom Beat Dossier & Citation' if tier == 'newsroom' else 'Civic Archive Summary') }}
+      </strong>
       <button type="button" class="drawer-close" id="drawer-close">Close &times;</button>
     </div>
     <div class="drawer-body" id="drawer-body"></div>
@@ -916,13 +777,14 @@
 
   <footer>
     <div class="container">
-      Muni Intel &middot; California County Civic Archive &amp; Intelligence Explorer &middot; Generated {{ generated_at_utc }} UTC
+      Muni Intel &middot; {{ tier_meta.badge }} &middot; Generated {{ generated_at_utc }} UTC
     </div>
   </footer>
 
   <script id="signals-data" type="application/json">{{ signals_json | safe }}</script>
   <script>
     (function () {
+      const currentTier = {{ tier | tojson }};
       const upgradeUrl = {{ upgrade_url | tojson }};
       const rawSignals = JSON.parse(document.getElementById("signals-data").textContent || "[]");
       const signalMap = new Map(rawSignals.map((s) => [String(s.id), s]));
@@ -937,6 +799,7 @@
       const resetBtn = document.getElementById("reset-filters");
       const countEl = document.getElementById("visible-count");
       const emptyEl = document.getElementById("empty-state");
+      const exportCsvBtn = document.getElementById("export-csv-btn");
 
       const drawer = document.getElementById("detail-drawer");
       const backdrop = document.getElementById("drawer-backdrop");
@@ -952,6 +815,21 @@
           .replace(/</g, "&lt;")
           .replace(/>/g, "&gt;")
           .replace(/"/g, "&quot;");
+      }
+
+      // Interactive 3-tier demo switcher on Free page
+      const demoTabs = Array.from(document.querySelectorAll(".showcase-tab"));
+      const demoPanels = Array.from(document.querySelectorAll(".demo-panel"));
+      for (const dt of demoTabs) {
+        dt.addEventListener("click", function () {
+          const target = dt.dataset.demo;
+          demoTabs.forEach((b) => b.classList.toggle("active", b.dataset.demo === target));
+          demoPanels.forEach((p) => p.classList.toggle("active", p.dataset.demoPanel === target));
+        });
+      }
+
+      function getVisibleSignalIds() {
+        return cards.filter((c) => c.style.display !== "none").map((c) => c.dataset.id);
       }
 
       function applyFiltersAndSort() {
@@ -1005,33 +883,91 @@
           ? '<span class="pill pill-consent">Consent Calendar</span>'
           : "";
         const valDisplay = sig.value_display || "Not stated";
-        const expDisplay = sig.contract_end_date || "Not stated";
 
-        drawerBody.innerHTML =
+        let html =
           '<div style="display:flex;flex-wrap:wrap;gap:0.45rem;align-items:center;">' +
             '<span class="pill ' + (sig.signal_score >= 9 ? 'pill-critical' : 'pill-high') + '">Score ' + sig.signal_score + '/10</span>' +
             '<span class="pill pill-county">' + escapeHtml(sig.county_name) + '</span>' +
             statusBadge + consentBadge +
           '</div>' +
-          '<h3 class="drawer-title">' + escapeHtml(sig.free_headline) + '</h3>' +
-          '<p style="color:var(--ink-secondary);font-size:0.94rem;line-height:1.6;">' + escapeHtml(sig.free_summary) + '</p>' +
-          '<div class="drawer-meta-grid">' +
-            '<div class="drawer-meta-item"><strong>Meeting Date</strong>' + escapeHtml(sig.event_date) + '</div>' +
-            '<div class="drawer-meta-item"><strong>Sector</strong>' + escapeHtml(sig.sector_label) + '</div>' +
-            '<div class="drawer-meta-item"><strong>Body</strong>' + escapeHtml(sig.body_name) + '</div>' +
-            '<div class="drawer-meta-item"><strong>Est. Value</strong>' + escapeHtml(valDisplay) + '</div>' +
-            '<div class="drawer-meta-item"><strong>Contract Expiration</strong>' + escapeHtml(expDisplay) + '</div>' +
-            '<div class="drawer-meta-item"><strong>Source Packet</strong>' + sig.attachment_count + ' document(s)</div>' +
-          '</div>' +
-          '<div class="pro-vault">' +
-            '<h4>Pro Commercial &amp; Newsroom Intelligence</h4>' +
-            '<div class="vault-row"><span>Assessor Parcel Numbers (APNs)</span><span class="vault-lock">Unlock Pro Data</span></div>' +
-            '<div class="vault-row"><span>Vendors / Developers (' + sig.entity_count + ' named)</span><span class="vault-lock">Unlock Pro Data</span></div>' +
-            '<div class="vault-row"><span>Verbatim Quote &amp; Board Citation</span><span class="vault-lock">Unlock Pro Data</span></div>' +
-            '<div class="vault-row"><span>1-Click Staff Report PDFs (' + sig.attachment_count + ')</span><span class="vault-lock">Unlock Pro Data</span></div>' +
-            '<a href="' + escapeHtml(upgradeUrl) + '" class="cta-btn" style="width:100%;">Unlock Pro Data &rarr;</a>' +
-          '</div>';
+          '<h3 class="drawer-title">' + escapeHtml(sig.headline) + '</h3>' +
+          '<p style="color:var(--ink-secondary);font-size:0.93rem;line-height:1.6;">' + escapeHtml(sig.summary) + '</p>';
 
+        if (currentTier === "free") {
+          html +=
+            '<div class="drawer-meta-grid">' +
+              '<div class="drawer-meta-item"><strong>Meeting Date</strong>' + escapeHtml(sig.event_date) + '</div>' +
+              '<div class="drawer-meta-item"><strong>Sector</strong>' + escapeHtml(sig.sector_label) + '</div>' +
+              '<div class="drawer-meta-item"><strong>Body</strong>' + escapeHtml(sig.body_name) + '</div>' +
+              '<div class="drawer-meta-item"><strong>Est. Value</strong>' + escapeHtml(valDisplay) + '</div>' +
+            '</div>' +
+            '<div class="pro-vault">' +
+              '<h4>Unlock Deeper Intelligence</h4>' +
+              '<div class="vault-row"><span>Vendors / Developers (' + sig.entity_count + ' named)</span><span class="vault-lock">Newsroom &amp; Pro</span></div>' +
+              '<div class="vault-row"><span>Verbatim Quote &amp; 1-Click PDFs (' + sig.attachment_count + ')</span><span class="vault-lock">Newsroom &amp; Pro</span></div>' +
+              '<div class="vault-row"><span>Assessor Parcel Numbers (APNs)</span><span class="vault-lock">Commercial Pro</span></div>' +
+              '<div class="vault-row"><span>Contract Expiration &amp; CSV Export</span><span class="vault-lock">Commercial Pro</span></div>' +
+              '<a href="' + escapeHtml(upgradeUrl) + '" class="cta-btn" style="width:100%;">Unlock Pro Data &rarr;</a>' +
+            '</div>';
+        } else if (currentTier === "newsroom") {
+          const entitiesText = (sig.key_entities && sig.key_entities.length) ? sig.key_entities.join(", ") : "None named";
+          const citation = "Source: " + sig.county_name + " " + sig.body_name + (sig.matter_file ? ", File " + sig.matter_file : "") + " (" + sig.event_date + ") via Muni Intel";
+          html +=
+            '<div class="drawer-meta-grid">' +
+              '<div class="drawer-meta-item"><strong>Meeting Date</strong>' + escapeHtml(sig.event_date) + '</div>' +
+              '<div class="drawer-meta-item"><strong>Matter File</strong>' + escapeHtml(sig.matter_file || "N/A") + '</div>' +
+              '<div class="drawer-meta-item"><strong>Body</strong>' + escapeHtml(sig.body_name) + '</div>' +
+              '<div class="drawer-meta-item"><strong>Exact Value</strong>' + escapeHtml(valDisplay) + '</div>' +
+              '<div class="drawer-meta-item" style="grid-column:span 2;"><strong>Named Entities / Vendors</strong>' + escapeHtml(entitiesText) + '</div>' +
+            '</div>' +
+            (sig.source_quote ? '<div class="quote-box" style="border-left-color:var(--amber);">&ldquo;' + escapeHtml(sig.source_quote) + '&rdquo;</div>' : '') +
+            '<div style="display:flex;flex-wrap:wrap;gap:0.6rem;margin:1rem 0;">' +
+              (sig.source_url ? '<a href="' + escapeHtml(sig.source_url) + '" target="_blank" rel="noopener" class="cta-btn cta-amber">Open Source PDF &rarr;</a>' : '') +
+              '<button type="button" id="copy-citation-btn" class="cta-btn cta-slate">Copy Story Citation</button>' +
+            '</div>' +
+            '<div class="pro-vault" style="background:#1e293b;">' +
+              '<h4>Commercial Pro Add-Ons</h4>' +
+              '<div class="vault-row"><span>Assessor Parcel Numbers (APNs)</span><span class="vault-lock">Commercial Pro</span></div>' +
+              '<div class="vault-row"><span>Contract Expiration Pipeline &amp; CSV</span><span class="vault-lock">Commercial Pro</span></div>' +
+            '</div>';
+          drawerBody.innerHTML = html;
+          const copyBtn = document.getElementById("copy-citation-btn");
+          if (copyBtn) {
+            copyBtn.addEventListener("click", function () {
+              navigator.clipboard && navigator.clipboard.writeText(citation);
+              copyBtn.textContent = "Copied Citation!";
+              setTimeout(() => { copyBtn.textContent = "Copy Story Citation"; }, 1800);
+            });
+          }
+          drawer.classList.add("open");
+          backdrop.classList.add("open");
+          drawer.setAttribute("aria-hidden", "false");
+          return;
+        } else {
+          // Commercial Pro
+          const entitiesText = (sig.key_entities && sig.key_entities.length) ? sig.key_entities.join(", ") : "None named";
+          const apnsText = (sig.apns && sig.apns.length) ? sig.apns.join(", ") : "None stated";
+          const attsHtml = (sig.attachments || []).map((a) =>
+            a.hyperlink
+              ? '<li style="padding:0.25rem 0;"><a href="' + escapeHtml(a.hyperlink) + '" target="_blank" rel="noopener" style="color:var(--blue);font-weight:600;">' + escapeHtml(a.name || a.filename || "Attachment") + '</a></li>'
+              : '<li style="padding:0.25rem 0;">' + escapeHtml(a.name || a.filename || "Attachment") + '</li>'
+          ).join("");
+          html +=
+            '<div class="drawer-meta-grid">' +
+              '<div class="drawer-meta-item"><strong>Hearing / Bid Date</strong>' + escapeHtml(sig.hearing_or_bid_date || sig.event_date) + '</div>' +
+              '<div class="drawer-meta-item"><strong>Exact Value (USD)</strong>' + escapeHtml(valDisplay) + '</div>' +
+              '<div class="drawer-meta-item"><strong>Contract Expiration</strong>' + escapeHtml(sig.contract_end_date || "Not stated") + '</div>' +
+              '<div class="drawer-meta-item"><strong>Matter File</strong>' + escapeHtml(sig.matter_file || "N/A") + '</div>' +
+              '<div class="drawer-meta-item" style="grid-column:span 2;"><strong>Assessor Parcel Numbers (APNs)</strong>' + escapeHtml(apnsText) + '</div>' +
+              (sig.zoning_change ? '<div class="drawer-meta-item" style="grid-column:span 2;"><strong>Zoning / Entitlement</strong>' + escapeHtml(sig.zoning_change) + '</div>' : '') +
+              '<div class="drawer-meta-item" style="grid-column:span 2;"><strong>Key Entities / Vendors</strong>' + escapeHtml(entitiesText) + '</div>' +
+            '</div>' +
+            (sig.source_quote ? '<div class="quote-box">&ldquo;' + escapeHtml(sig.source_quote) + '&rdquo;</div>' : '') +
+            (sig.source_url ? '<div style="margin:0.85rem 0;"><a href="' + escapeHtml(sig.source_url) + '" target="_blank" rel="noopener" class="cta-btn">Open Primary Source PDF &rarr;</a></div>' : '') +
+            (attsHtml ? '<div style="margin-top:1rem;"><strong style="font-size:0.78rem;text-transform:uppercase;color:var(--muted);">Packet Attachments (' + sig.attachment_count + ')</strong><ul style="margin:0.4rem 0 0;padding-left:1.1rem;font-size:0.84rem;">' + attsHtml + '</ul></div>' : '');
+        }
+
+        drawerBody.innerHTML = html;
         drawer.classList.add("open");
         backdrop.classList.add("open");
         drawer.setAttribute("aria-hidden", "false");
@@ -1041,6 +977,21 @@
         drawer.classList.remove("open");
         backdrop.classList.remove("open");
         drawer.setAttribute("aria-hidden", "true");
+      }
+
+      if (exportCsvBtn && currentTier === "pro") {
+        exportCsvBtn.addEventListener("click", function () {
+          const ids = new Set(getVisibleSignalIds());
+          const rows = rawSignals.filter((s) => ids.has(String(s.id)));
+          const cols = ["id", "county_name", "event_date", "category", "signal_score", "headline", "contract_value_usd", "contract_end_date", "is_consent_calendar", "apns", "key_entities", "source_url"];
+          const esc = (v) => '"' + String(v == null ? "" : Array.isArray(v) ? v.join("; ") : v).replace(/"/g, '""') + '"';
+          const csv = [cols.join(",")].concat(rows.map((r) => cols.map((c) => esc(r[c])).join(","))).join("\r\n");
+          const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "muni_intel_pro_filtered.csv";
+          a.click();
+        });
       }
 
       for (const btn of tabBtns) {
@@ -1078,9 +1029,7 @@
 
       drawerClose.addEventListener("click", closeDrawer);
       backdrop.addEventListener("click", closeDrawer);
-      document.addEventListener("keydown", function (e) {
-        if (e.key === "Escape") closeDrawer();
-      });
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeDrawer(); });
     })();
   </script>
 </body>
