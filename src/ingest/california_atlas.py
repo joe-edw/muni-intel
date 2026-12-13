@@ -100,9 +100,19 @@ STATEWIDE_HIGHWAYS: list[tuple[str, str, list[str]]] = [
     ("California State Route 92", "SR 92", ["SM", "ALA"]),
     ("California State Route 99", "SR 99", ["KER", "TUL", "FRE", "MAD", "MER", "STA", "SJ", "SAC", "SUT", "YUB", "BUT", "TEH"]),
     ("California State Route 120", "SR 120", ["SJ", "STA", "TUO", "MPA", "MNO"]),
-    ("California State Route 152", "SR 152", ["SCR", "SCL", "MER", "MAD"]),
+    ("California State Route 129", "SR 129", ["SCR", "SBT"]),
+    ("California State Route 146", "SR 146", ["MON", "SBT"]),
+    ("California State Route 152", "SR 152", ["SCR", "SCL", "MER", "MAD", "SBT"]),
+    ("California State Route 156", "SR 156", ["MON", "SBT"]),
+    ("California State Route 25", "SR 25", ["MON", "SBT", "SCL"]),
     ("California State Route 299", "SR 299", ["HUM", "TRI", "SHA", "LAS", "MOD"]),
 ]
+
+HWY1_COUNTIES: set[str] = {"ORA", "LA", "VEN", "SB", "SLO", "MON", "SCR", "SM", "SF", "MRN", "SON", "MEN"}
+HWY1_EXACT_RE = re.compile(
+    r"\b(?:state\s+route|highway|sr|route)\s+0*1\b(?![\d-])|\bcabrillo\s+highway\b|\bpacific\s+coast\s+highway\b|\bbixby\b",
+    re.IGNORECASE,
+)
 
 HWY_ACTION_RE = re.compile(
     r"\b(widened|expanded|upgraded|converted|freeway|expressway|four-lane|six-lane|eight-lane|"
@@ -294,6 +304,29 @@ STATEWIDE_ICONS: list[tuple[str, str, str, str]] = [
     ("Mission San Diego de Alcalá", "SD", "buildings", "civic_heritage"),
     ("Mission San Francisco de Asís", "SF", "buildings", "civic_heritage"),
     ("Mission San Luis Rey de Francia", "SD", "buildings", "civic_heritage"),
+    # San Benito County & Rural California Civil, Park, Highway & Water Landmarks
+    ("Mission San Juan Bautista", "SBT", "buildings", "civic_heritage"),
+    ("San Juan Bautista State Historic Park", "SBT", "buildings", "civic_heritage"),
+    ("Hollister Carnegie Library", "SBT", "buildings", "civic_public"),
+    ("Pinnacles National Park", "SBT", "wharves_water", "water_coast"),
+    ("Fremont Peak State Park", "SBT", "wharves_water", "water_coast"),
+    ("San Justo Reservoir", "SBT", "wharves_water", "water_dams"),
+    ("San Felipe Division", "SBT", "wharves_water", "water_dams"),
+    ("New Idria Mercury Mine", "SBT", "buildings", "civic_heritage"),
+    ("Panoche Valley Solar Farm", "SBT", "buildings", "civic_aviation"),
+    ("Pacheco Pass", "SBT", "highways", "hwy_monterey"),
+    ("California State Route 25", "SBT", "highways", "hwy_monterey"),
+    ("California State Route 156", "SBT", "highways", "hwy_monterey"),
+    ("California State Route 129", "SBT", "highways", "hwy_monterey"),
+    ("California State Route 146", "SBT", "highways", "hwy_monterey"),
+    ("Yosemite National Park", "MPA", "wharves_water", "water_coast"),
+    ("Sequoia National Park", "TUL", "wharves_water", "water_coast"),
+    ("Lassen Volcanic National Park", "SHA", "wharves_water", "water_coast"),
+    ("Redwood National and State Parks", "DN", "wharves_water", "water_coast"),
+    ("Death Valley National Park", "INY", "wharves_water", "water_coast"),
+    ("Joshua Tree National Park", "RIV", "wharves_water", "water_coast"),
+    ("Hoover Dam", "SBD", "wharves_water", "water_dams"),
+    ("Parker Dam", "SBD", "wharves_water", "water_dams"),
 ]
 
 YEAR_RE = re.compile(r"\b(17\d{2}|18\d{2}|19\d{2}|20[0-2]\d)\b")
@@ -347,11 +380,11 @@ def _year_to_era(yr: int) -> str:
     return "2020s"
 
 
-def _classify_bridge_sub(name: str, fac: str, feat: str, yr: int, is_state: bool) -> str:
+def _classify_bridge_sub(name: str, fac: str, feat: str, yr: int, is_state: bool, co: str = "") -> str:
     blob = f"{name} {fac} {feat}".lower()
     if any(k in blob for k in ("bay bridge", "golden gate", "san mateo-hayward", "dumbarton", "carquinez", "benicia", "richmond-san rafael", "coronado", "vincent thomas", "antioch", "bayshore", "sf bay", "slough", "harbor", "estuary")):
         return "bridges_bay"
-    if any(k in blob for k in ("state route 1", "highway 1", "sr 1", "sr-1", "route 001", "bixby", "cabrillo", "pacific coast")):
+    if co in HWY1_COUNTIES and HWY1_EXACT_RE.search(blob):
         return "bridges_hwy1"
     if yr < 1950:
         return "bridges_historic"
@@ -471,7 +504,7 @@ def fetch_all_caltrans_bridges(client: httpx.Client) -> list[dict[str, Any]]:
                 except (TypeError, ValueError):
                     pass
 
-                sub_key = _classify_bridge_sub(headline, fac, intersec, yr, is_state)
+                sub_key = _classify_bridge_sub(headline, fac, intersec, yr, is_state, co=co)
                 sub_label = dict((k, lbl) for k, lbl, _ in SUB_BUCKETS["bridges"])[sub_key]
 
                 parts = [f"Caltrans {'State Highway' if is_state else 'Local'} Bridge #{bridge_no} built in {yr}"]
@@ -992,12 +1025,121 @@ def fetch_california_nrhp(client: httpx.Client) -> list[dict[str, Any]]:
     return records
 
 
-def _nearest_county(lat: float, lon: float, centroids: dict[str, tuple[float, float, str]]) -> tuple[str, str]:
+def _to_commons_thumb(raw_url: str | None) -> str | None:
+    if not raw_url:
+        return None
+    url = raw_url.replace("http://", "https://").strip()
+    if "Special:FilePath/" in url and "?" not in url:
+        return f"{url}?width=640"
+    return url
+
+
+def enrich_nrhp_from_wikidata(client: httpx.Client, nrhp_records: list[dict[str, Any]]) -> int:
+    """Batch-enrich California NRHP records with Wikimedia photos, true build years & Wikipedia URLs via Wikidata P649."""
+    by_ref: dict[str, dict[str, Any]] = {}
+    for rec in nrhp_records:
+        rid = str(rec.get("id") or "")
+        if rid.startswith("nrhp-"):
+            by_ref[rid[5:]] = rec
+
+    refs = list(by_ref.keys())
+    enriched_photos = 0
+    for start in range(0, len(refs), 180):
+        chunk = refs[start : start + 180]
+        vals = " ".join(f'"{r}"' for r in chunk if r.isalnum())
+        if not vals:
+            continue
+        sparql = f"""
+        SELECT ?nris ?img ?inception ?article WHERE {{
+          VALUES ?nris {{ {vals} }}
+          ?item wdt:P649 ?nris .
+          OPTIONAL {{ ?item wdt:P18 ?img . }}
+          OPTIONAL {{ ?item wdt:P571 ?inception . }}
+          OPTIONAL {{ ?article schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> . }}
+        }}
+        """
+        try:
+            resp = client.get(
+                "https://query.wikidata.org/sparql",
+                params={"query": sparql, "format": "json"},
+                timeout=25.0,
+            )
+            if resp.status_code != 200:
+                continue
+            rows = (resp.json().get("results") or {}).get("bindings") or []
+            for row in rows:
+                nris = (row.get("nris") or {}).get("value")
+                rec = by_ref.get(nris or "")
+                if not rec:
+                    continue
+                img = _to_commons_thumb((row.get("img") or {}).get("value"))
+                if img and not rec.get("card_thumb"):
+                    rec["card_thumb"] = img
+                    rec["media"] = {
+                        "image_url": img,
+                        "commons_page_url": (row.get("article") or {}).get("value") or rec.get("reference_url") or "",
+                        "title": rec["headline"],
+                        "caption": f"Archival photograph — {rec['headline']}",
+                        "author": "Wikimedia Commons",
+                        "license_name": "Wikimedia Commons",
+                    }
+                    enriched_photos += 1
+                inc = (row.get("inception") or {}).get("value") or ""
+                ym = re.match(r"^(17\d{2}|18\d{2}|19\d{2}|20[0-2]\d)", inc)
+                if ym:
+                    yr = int(ym.group(1))
+                    rec["year"] = str(yr)
+                    rec["year_int"] = yr
+                    rec["event_date"] = f"{yr}-01-01"
+                    rec["event_date_display"] = str(yr)
+                    rec["decade"] = _year_to_era(yr)
+                art = (row.get("article") or {}).get("value")
+                if art and "wikipedia.org" in art:
+                    rec["reference_url"] = art
+                    rec["reference_label"] = "Read historical article on Wikipedia"
+        except Exception as exc:
+            logger.warning("Wikidata NRHP photo batch skipped: %s", exc)
+        time.sleep(0.35)
+
+    logger.info("Enriched %d California NRHP sites with authentic Wikimedia Commons archival photographs", enriched_photos)
+    return enriched_photos
+
+
+def _build_bridge_spatial_grid(bridges: list[dict[str, Any]]) -> dict[tuple[int, int], list[tuple[float, float, str, str]]]:
+    """Spatial grid of all 25,861 GPS-pinned Caltrans bridges for accurate county boundary snapping."""
+    grid: dict[tuple[int, int], list[tuple[float, float, str, str]]] = defaultdict(list)
+    for b in bridges:
+        lat, lon = b.get("lat"), b.get("lon")
+        if lat is None or lon is None:
+            continue
+        cell = (int(math.floor(lat * 4)), int(math.floor(lon * 4)))
+        grid[cell].append((lat, lon, b["county_slug"], b["county_name"]))
+    return grid
+
+
+def _nearest_county(
+    lat: float,
+    lon: float,
+    centroids: dict[str, tuple[float, float, str]],
+    bridge_grid: dict[tuple[int, int], list[tuple[float, float, str, str]]] | None = None,
+) -> tuple[str, str]:
+    """Snap a GPS coordinate to its true county using nearest Caltrans bridge, falling back to centroid."""
+    cos_lat = math.cos(math.radians(lat))
+    if bridge_grid:
+        cx, cy = int(math.floor(lat * 4)), int(math.floor(lon * 4))
+        candidates: list[tuple[float, float, str, str]] = []
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                candidates.extend(bridge_grid.get((cx + dx, cy + dy), ()))
+        if candidates:
+            best = min(candidates, key=lambda p: (lat - p[0]) ** 2 + ((lon - p[1]) * cos_lat) ** 2)
+            return (best[2], best[3])
+
     best_slug = "los_angeles"
     best_name = "Los Angeles County"
     best_d = 1e9
     for slug, (clat, clon, cname) in centroids.items():
-        d = (lat - clat) ** 2 + ((lon - clon) * math.cos(math.radians(lat))) ** 2
+        d = (lat - clat) ** 2 + ((lon - clon) * cos_lat) ** 2
         if d < best_d:
             best_d = d
             best_slug = slug
@@ -1005,9 +1147,114 @@ def _nearest_county(lat: float, lon: float, centroids: dict[str, tuple[float, fl
     return (best_slug, best_name)
 
 
+def fetch_california_historical_landmarks(
+    client: httpx.Client,
+    county_centroids: dict[str, tuple[float, float, str]],
+    bridge_grid: dict[tuple[int, int], list[tuple[float, float, str, str]]],
+) -> list[dict[str, Any]]:
+    """Fetch official California Historical Landmarks (Wikidata Q2933979) with photos, GPS & Wikipedia links."""
+    sparql = """
+    SELECT ?item ?itemLabel ?itemDescription ?coord ?img ?inception ?article WHERE {
+      ?item wdt:P1435 wd:Q2933979 ;
+            wdt:P625 ?coord .
+      OPTIONAL { ?item wdt:P18 ?img . }
+      OPTIONAL { ?item wdt:P571 ?inception . }
+      OPTIONAL { ?article schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> . }
+      SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
+    }
+    """
+    records: list[dict[str, Any]] = []
+    seen_q: set[str] = set()
+    try:
+        resp = client.get(
+            "https://query.wikidata.org/sparql",
+            params={"query": sparql, "format": "json"},
+            timeout=25.0,
+        )
+        resp.raise_for_status()
+        for row in (resp.json().get("results") or {}).get("bindings") or []:
+            qid = ((row.get("item") or {}).get("value") or "").rsplit("/", 1)[-1]
+            if not qid or qid in seen_q:
+                continue
+            seen_q.add(qid)
+            label = ((row.get("itemLabel") or {}).get("value") or "").strip()
+            if not label or label == qid:
+                continue
+            coord_str = (row.get("coord") or {}).get("value") or ""
+            cm = re.search(r"Point\(\s*([+-]?\d+(?:\.\d+)?)\s+([+-]?\d+(?:\.\d+)?)\s*\)", coord_str)
+            if not cm:
+                continue
+            lon, lat = round(float(cm.group(1)), 5), round(float(cm.group(2)), 5)
+            if not (32.0 <= lat <= 42.5 and -125.0 <= lon <= -113.5):
+                continue
+            cslug, cname = _nearest_county(lat, lon, county_centroids, bridge_grid)
+            desc = ((row.get("itemDescription") or {}).get("value") or "").strip()
+            img = _to_commons_thumb((row.get("img") or {}).get("value"))
+            art = (row.get("article") or {}).get("value")
+            inc = (row.get("inception") or {}).get("value") or ""
+            ym = re.match(r"^(17\d{2}|18\d{2}|19\d{2}|20[0-2]\d)", inc)
+            yr = int(ym.group(1)) if ym else 1900
+
+            b_key, b_label, s_key, s_label, s_type = _classify_nrhp_buckets(label, desc)
+            summary = (
+                f"{label} — official California Historical Landmark in {cname}."
+                + (f" {desc[0].upper() + desc[1:]}." if desc else "")
+            )
+            records.append(
+                {
+                    "id": f"chl-{qid.lower()}",
+                    "county_slug": cslug,
+                    "county_name": cname,
+                    "body_name": "California Historical Landmarks Registry (OHP / Wikidata)",
+                    "event_date": f"{yr}-01-01",
+                    "event_date_display": str(yr) if ym else "CA Landmark",
+                    "year": str(yr),
+                    "year_int": yr,
+                    "year_reconstructed": None,
+                    "bridge_no": None,
+                    "length_ft": None,
+                    "length_ft_num": None,
+                    "deck_width_ft": None,
+                    "main_spans": None,
+                    "struct_type": s_type,
+                    "lat": lat,
+                    "lon": lon,
+                    "decade": _year_to_era(yr),
+                    "corridor": cname.replace(" County", ""),
+                    "bucket_key": b_key,
+                    "bucket_label": b_label,
+                    "sub_key": s_key,
+                    "sub_label": s_label,
+                    "zoning_plain": "California Historical Landmark",
+                    "headline": label,
+                    "summary": summary,
+                    "card_thumb": img,
+                    "media": (
+                        {
+                            "image_url": img,
+                            "commons_page_url": art or "",
+                            "title": label,
+                            "caption": f"Archival photograph — {label}",
+                            "author": "Wikimedia Commons",
+                            "license_name": "Wikimedia Commons",
+                        }
+                        if img
+                        else None
+                    ),
+                    "reference_url": art or f"https://www.openstreetmap.org/?mlat={lat}&mlon={lon}#map=15/{lat}/{lon}",
+                    "reference_label": "Read historical article on Wikipedia" if art else "View Landmark on OpenStreetMap",
+                }
+            )
+    except Exception as exc:
+        logger.warning("California Historical Landmarks fetch skipped: %s", exc)
+    logger.info("Fetched %d official California Historical Landmarks with GPS & photos", len(records))
+    return records
+
+
 def fetch_california_airports(
     client: httpx.Client,
     county_centroids: dict[str, tuple[float, float, str]],
+    bridge_grid: dict[tuple[int, int], list[tuple[float, float, str, str]]],
 ) -> list[dict[str, Any]]:
     """Fetch all California public airports (large, medium & small) from OurAirports/FAA public data."""
     records: list[dict[str, Any]] = []
@@ -1038,7 +1285,7 @@ def fetch_california_airports(
             if not (32.0 <= lat <= 42.5 and -125.0 <= lon <= -113.5):
                 continue
 
-            cslug, cname = _nearest_county(lat, lon, county_centroids)
+            cslug, cname = _nearest_county(lat, lon, county_centroids, bridge_grid)
             city = (row.get("municipality") or "").strip()
             elev = (row.get("elevation_ft") or "").strip()
             code_tag = iata or ident
@@ -1131,11 +1378,13 @@ def fetch_statewide_highway_histories(
         if not pair:
             continue
         text, url = pair
-        sentences = re.split(r"(?<=[.!?])\s+", re.sub(r"\s+", " ", text))
+        # Strip MediaWiki section headers (== History ==) before sentence splitting so key sentences aren't dropped!
+        clean_text = re.sub(r"=+\s*[^=\n]+\s*=+", ". ", text)
+        sentences = re.split(r"(?<=[.!?])\s+", re.sub(r"\s+", " ", clean_text))
         matched_sents: list[tuple[int, str]] = []
         seen_yrs: set[int] = set()
         for sent in sentences:
-            if len(sent) < 45 or len(sent) > 360 or "==" in sent:
+            if len(sent) < 40 or len(sent) > 380:
                 continue
             if not HWY_ACTION_RE.search(sent):
                 continue
@@ -1245,9 +1494,11 @@ def build_california_shards(
         bridges = fetch_all_caltrans_bridges(client)
         dams = fetch_california_dams(client)
         nrhp = fetch_california_nrhp(client)
+        enrich_nrhp_from_wikidata(client, nrhp)
         icons = fetch_statewide_icons(client)
 
-        # Compute accurate county centroids from our 27,000+ GPS bridges & dams for airport/highway snapping
+        # Build spatial grid of all 25,861 GPS bridges + county centroids for pinpoint boundary snapping
+        bridge_grid = _build_bridge_spatial_grid(bridges)
         pts_by_county: dict[str, list[tuple[float, float]]] = defaultdict(list)
         for rec in bridges + dams:
             if rec.get("lat") is not None and rec.get("lon") is not None:
@@ -1264,7 +1515,8 @@ def build_california_shards(
             else:
                 county_centroids[cslug] = (36.7783, -119.4179, cname)
 
-        airports = fetch_california_airports(client, county_centroids)
+        chls = fetch_california_historical_landmarks(client, county_centroids, bridge_grid)
+        airports = fetch_california_airports(client, county_centroids, bridge_grid)
         highways = fetch_statewide_highway_histories(client, county_centroids)
     local_deep = load_deep_local_county_records(db_path)
 
@@ -1272,8 +1524,8 @@ def build_california_shards(
     by_county: dict[str, list[dict[str, Any]]] = defaultdict(list)
     seen_titles: set[tuple[str, str]] = set()
 
-    # Priority order: icons (with photos) -> local_deep -> highways -> airports -> nrhp -> dams -> bridges
-    for rec in icons + local_deep + highways + airports + nrhp + dams + bridges:
+    # Priority order: icons (with photos) -> local_deep -> chls -> highways -> airports -> nrhp -> dams -> bridges
+    for rec in icons + local_deep + chls + highways + airports + nrhp + dams + bridges:
         cslug = rec["county_slug"]
         norm_h = re.sub(r"\W+", "", str(rec.get("headline") or "").lower())
         if rec.get("bucket_key") != "bridges":
