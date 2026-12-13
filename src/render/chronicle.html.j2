@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>California County Chronicle — Interactive Civic &amp; Infrastructure History Archive</title>
+  <meta name="description" content="An interactive historical and ongoing chronicle of how California counties evolve—documenting roads, bridges, land use, housing, coastal planning, and public facilities over time." />
+  <meta property="og:title" content="California County Chronicle — County Evolution &amp; Project Timeline" />
+  <meta property="og:description" content="Explore {{ signals | length }} documented land use, infrastructure, and civic milestones across {{ counties | join(' and ') }}." />
+  <meta property="og:type" content="website" />
+  <style>
+    :root {
+      --paper: #faf8f4;
+      --card: #ffffff;
+      --cream: #f3efe6;
+      --ink: #1c1917;
+      --ink-soft: #44403c;
+      --muted: #78716c;
+      --rule: #e4ddd1;
+      --rule-strong: #cfc5b4;
+      --highway: #1f4d36;       /* Classic California highway sign green */
+      --highway-soft: #edf5f0;
+      --bronze: #8a4f24;        /* Archival bronze / land-use accent */
+      --bronze-soft: #faf2ea;
+      --coast: #1d4e6b;         /* Coastal / environmental blue */
+      --coast-soft: #eef6fa;
+      --civic: #475569;         /* Public facilities slate */
+      --civic-soft: #f1f5f9;
+      --serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+
+    /* Quiet Editorial Top Bar */
+    .topbar {
+      background: #ffffff;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      min-height: 58px;
+      flex-wrap: wrap;
+      padding: 0.5rem 0;
+    }
+
+    .site-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      text-decoration: none;
+      color: var(--ink);
+      font-family: var(--serif);
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .route-shield {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--highway);
+      color: #ffffff;
+      font-family: var(--sans);
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      padding: 0.22rem 0.48rem;
+      border-radius: 5px;
+    }
+
+    .topnav {
+      display: flex;
+      align-items: center;
+      gap: 1.35rem;
+      font-size: 0.87rem;
+    }
+
+    .topnav a {
+      color: var(--ink-soft);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .topnav a:hover {
+      color: var(--highway);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+
+    .topnav a.subtle-api {
+      color: var(--muted);
+      border-left: 1px solid var(--rule);
+      padding-left: 1.2rem;
+    }
+
+    /* Editorial Masthead */
+    .masthead {
+      padding: 2.75rem 0 2.1rem;
+      border-bottom: 2px solid var(--ink);
+      margin-bottom: 1.75rem;
+    }
+
+    .masthead-kicker {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--highway);
+      margin-bottom: 0.55rem;
+    }
+
+    .masthead h1 {
+      margin: 0 0 0.7rem;
+      font-family: var(--serif);
+      font-size: clamp(1.9rem, 3.6vw, 2.75rem);
+      line-height: 1.18;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .masthead-deck {
+      margin: 0;
+      max-width: 720px;
+      font-size: 1.03rem;
+      color: var(--ink-soft);
+      line-height: 1.6;
+    }
+
+    .masthead-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem 1.75rem;
+      margin-top: 1.35rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--rule);
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .masthead-stats strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    /* County Selector Strip */
+    .county-switcher {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.15rem;
+    }
+
+    .county-btn {
+      background: var(--card);
+      border: 1px solid var(--rule-strong);
+      color: var(--ink-soft);
+      padding: 0.5rem 1.05rem;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .county-btn:hover {
+      border-color: var(--highway);
+      color: var(--highway);
+    }
+
+    .county-btn.active {
+      background: var(--highway);
+      color: #ffffff;
+      border-color: var(--highway);
+    }
+
+    /* Place / Corridor Chips & Search Toolbar */
+    .controls-panel {
+      background: var(--card);
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      padding: 1rem 1.15rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .corridor-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .corridor-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-right: 0.35rem;
+    }
+
+    .corridor-chip {
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      color: var(--ink-soft);
+      border-radius: 6px;
+      padding: 0.28rem 0.65rem;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .corridor-chip:hover { border-color: var(--rule-strong); color: var(--ink); }
+    .corridor-chip.active {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+
+    .search-row {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr auto;
+      gap: 0.65rem;
+      align-items: center;
+    }
+
+    .search-row input,
+    .search-row select {
+      background: var(--paper);
+      border: 1px solid var(--rule-strong);
+      border-radius: 7px;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.88rem;
+      color: var(--ink);
+      width: 100%;
+    }
+
+    .reset-link {
+      background: transparent;
+      border: 1px solid var(--rule-strong);
+      border-radius: 7px;
+      padding: 0.5rem 0.85rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+      cursor: pointer;
+    }
+    .reset-link:hover { background: var(--cream); }
+
+    .timeline-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.1rem;
+      font-size: 0.83rem;
+      color: var(--muted);
+    }
+
+    /* Vertical Archival Timeline */
+    .timeline {
+      position: relative;
+      padding-left: 2rem;
+      margin-bottom: 3rem;
+    }
+
+    .timeline::before {
+      content: "";
+      position: absolute;
+      left: 8px;
+      top: 6px;
+      bottom: 6px;
+      width: 2px;
+      background: var(--rule-strong);
+    }
+
+    .timeline-entry {
+      position: relative;
+      margin-bottom: 1.25rem;
+    }
+
+    .timeline-dot {
+      position: absolute;
+      left: -2rem;
+      top: 1.2rem;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: var(--paper);
+      border: 3px solid var(--highway);
+      z-index: 2;
+    }
+
+    .timeline-entry[data-theme="land_use"] .timeline-dot { border-color: var(--bronze); }
+    .timeline-entry[data-theme="environment"] .timeline-dot { border-color: var(--coast); }
+    .timeline-entry[data-theme="civic"] .timeline-dot { border-color: var(--civic); }
+
+    .story-card {
+      background: var(--card);
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      padding: 1.15rem 1.35rem;
+      cursor: pointer;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .story-card:hover {
+      border-color: var(--rule-strong);
+      box-shadow: 0 4px 14px rgba(28, 25, 23, 0.06);
+    }
+
+    .story-kicker {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+      margin-bottom: 0.45rem;
+      font-size: 0.77rem;
+    }
+
+    .story-date {
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: 0.01em;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 0.12rem 0.5rem;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: 0.73rem;
+    }
+
+    .tag-infra { background: var(--highway-soft); color: var(--highway); }
+    .tag-land_use { background: var(--bronze-soft); color: var(--bronze); }
+    .tag-environment { background: var(--coast-soft); color: var(--coast); }
+    .tag-civic { background: var(--civic-soft); color: var(--civic); }
+    .tag-place { background: var(--cream); color: var(--ink-soft); }
+
+    .story-card h2 {
+      margin: 0 0 0.45rem;
+      font-family: var(--serif);
+      font-size: 1.18rem;
+      line-height: 1.35;
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .story-excerpt {
+      margin: 0 0 0.65rem;
+      font-size: 0.93rem;
+      color: var(--ink-soft);
+      line-height: 1.6;
+    }
+
+    .story-foot {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .read-more {
+      color: var(--highway);
+      font-weight: 600;
+    }
+
+    .empty-state {
+      background: var(--card);
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      padding: 2rem;
+      text-align: center;
+      color: var(--muted);
+      display: none;
+      margin-bottom: 2rem;
+    }
+
+    /* Editorial Story Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(28, 25, 23, 0.42);
+      z-index: 60;
+      display: none;
+    }
+    .drawer-backdrop.open { display: block; }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      height: 100vh;
+      width: min(560px, 100vw);
+      background: var(--paper);
+      z-index: 70;
+      box-shadow: -8px 0 32px rgba(28, 25, 23, 0.16);
+      transform: translateX(100%);
+      transition: transform 0.2s ease;
+      display: flex;
+      flex-direction: column;
+    }
+    .drawer.open { transform: translateX(0); }
+
+    .drawer-head {
+      padding: 1rem 1.35rem;
+      background: #ffffff;
+      border-bottom: 1px solid var(--rule);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .drawer-close {
+      background: var(--paper);
+      border: 1px solid var(--rule-strong);
+      border-radius: 6px;
+      padding: 0.32rem 0.7rem;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--ink);
+    }
+
+    .drawer-body {
+      padding: 1.5rem;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .drawer-body h3 {
+      margin: 0.55rem 0 0.85rem;
+      font-family: var(--serif);
+      font-size: 1.4rem;
+      line-height: 1.3;
+    }
+
+    .fact-sheet {
+      background: #ffffff;
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      padding: 0.9rem 1rem;
+      margin: 1.1rem 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.7rem;
+      font-size: 0.84rem;
+    }
+
+    .fact-sheet strong {
+      display: block;
+      font-size: 0.69rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .related-list {
+      margin-top: 1.5rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--rule);
+    }
+
+    .related-item {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: #ffffff;
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      padding: 0.65rem 0.85rem;
+      margin-top: 0.5rem;
+      cursor: pointer;
+      font-family: var(--sans);
+    }
+    .related-item:hover { border-color: var(--highway); }
+
+    /* About & Quiet Footer */
+    .about-box {
+      border-top: 1px solid var(--rule-strong);
+      padding: 2rem 0 1.75rem;
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 1.75rem;
+      font-size: 0.9rem;
+      color: var(--ink-soft);
+    }
+
+    .about-box h3 {
+      margin: 0 0 0.45rem;
+      font-family: var(--serif);
+      font-size: 1.1rem;
+      color: var(--ink);
+    }
+
+    .footer-bar {
+      border-top: 1px solid var(--rule);
+      padding: 1.25rem 0 2.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .footer-bar a {
+      color: var(--ink-soft);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      font-weight: 600;
+    }
+
+    .footer-bar a:hover { color: var(--highway); }
+
+    @media (max-width: 720px) {
+      .search-row { grid-template-columns: 1fr; }
+      .about-box { grid-template-columns: 1fr; }
+      .timeline { padding-left: 1.55rem; }
+      .timeline-dot { left: -1.55rem; width: 15px; height: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="container topbar-inner">
+      <a href="#top" class="site-title">
+        <span class="route-shield">CA</span>
+        <span>California County Chronicle</span>
+      </a>
+      <nav class="topnav" aria-label="Primary Navigation">
+        <a href="#timeline">Timeline</a>
+        <a href="#about">About</a>
+        <a href="api.html" class="subtle-api">Data &amp; API</a>
+      </nav>
+    </div>
+  </div>
+
+  <header class="masthead" id="top">
+    <div class="container">
+      <div class="masthead-kicker">Living Civic &amp; Infrastructure Archive &middot; Updated {{ report_date }}</div>
+      <h1>How California Counties Evolve, Project by Project</h1>
+      <p class="masthead-deck">
+        An ongoing public chronicle documenting the roads, bridges, land-use ordinances, coastal permits,
+        historic sites, and community buildings shaping {{ counties | join(' and ') }}.
+      </p>
+      <div class="masthead-stats">
+        <span><strong>{{ signals | length }}</strong> documented milestones</span>
+        <span><strong>{{ counties | length }}</strong> California counties</span>
+        <span><strong>{{ corridors | length }}</strong> local corridors &amp; communities</span>
+        <span>Latest record: <strong>{{ latest_date }}</strong></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" id="timeline">
+    <!-- County Selector -->
+    <div class="county-switcher" role="tablist" aria-label="Select County">
+      <button type="button" class="county-btn active" data-county="">All Counties ({{ signals | length }})</button>
+      {% for county, cnt in county_counts %}
+      <button type="button" class="county-btn" data-county="{{ county }}">{{ county }} ({{ cnt }})</button>
+      {% endfor %}
+    </div>
+
+    <!-- Corridor Pills & Search -->
+    <section class="controls-panel" aria-label="Filter Chronicle">
+      <div class="corridor-row">
+        <span class="corridor-label">Corridor / Area:</span>
+        <button type="button" class="corridor-chip active" data-corridor="">All Places</button>
+        {% for place in corridors %}
+        <button type="button" class="corridor-chip" data-corridor="{{ place }}">{{ place }}</button>
+        {% endfor %}
+      </div>
+
+      <div class="search-row">
+        <input type="search" id="search-input" placeholder="Search roads, places, ordinances, bridges, parks..." />
+        <select id="theme-filter" aria-label="Filter by theme">
+          <option value="">All Themes</option>
+          <option value="infra">Roads, Bridges &amp; Infrastructure</option>
+          <option value="land_use">Land Use, Zoning &amp; Historic Sites</option>
+          <option value="environment">Coast, Water &amp; Environment</option>
+          <option value="civic">Community Buildings &amp; Housing</option>
+        </select>
+        <button type="button" id="reset-btn" class="reset-link">Reset</button>
+      </div>
+    </section>
+
+    <div class="timeline-meta">
+      <span id="visible-count">Showing {{ signals | length }} milestones in chronological order</span>
+      <span>Click any entry to read the full record</span>
+    </div>
+
+    <!-- Vertical Interactive Timeline -->
+    <section class="timeline" id="timeline-list" aria-label="Chronological Project Timeline">
+      {% for sig in signals %}
+      <article
+        class="timeline-entry"
+        data-id="{{ sig.id }}"
+        data-county="{{ sig.county_name }}"
+        data-corridor="{{ sig.corridor }}"
+        data-theme="{{ sig.theme_key }}"
+        data-search="{{ (sig.headline ~ ' ' ~ sig.summary ~ ' ' ~ sig.county_name ~ ' ' ~ sig.corridor ~ ' ' ~ sig.theme_label ~ ' ' ~ sig.body_name) | lower }}"
+      >
+        <span class="timeline-dot" aria-hidden="true"></span>
+        <div class="story-card" tabindex="0" role="button">
+          <div class="story-kicker">
+            <time class="story-date" datetime="{{ sig.event_date }}">{{ sig.event_date_display }}</time>
+            <span class="tag tag-place">{{ sig.county_name }} &middot; {{ sig.corridor }}</span>
+            <span class="tag tag-{{ sig.theme_key }}">{{ sig.theme_label }}</span>
+            {% if sig.is_upcoming %}
+            <span class="tag tag-place" style="background:#edf5f0;color:#1f4d36;">Upcoming Agenda</span>
+            {% endif %}
+          </div>
+          <h2>{{ sig.headline }}</h2>
+          <p class="story-excerpt">{{ sig.summary }}</p>
+          <div class="story-foot">
+            <span>{{ sig.body_name }}{% if sig.value_display %} &middot; Est. scale: {{ sig.value_display }}{% endif %}</span>
+            <span class="read-more">Read chronicle entry &rarr;</span>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </section>
+
+    <div class="empty-state" id="empty-state">
+      No milestones match your current place or keyword filter. Click <strong>Reset</strong> to view the full timeline.
+    </div>
+
+    <!-- About This Archive -->
+    <section class="about-box" id="about">
+      <div>
+        <h3>About the California County Chronicle</h3>
+        <p style="margin:0;">
+          Inspired by regional infrastructure and highway history archives, this project documents how
+          California's counties physically evolve—tracking road realignments, bridge replacements, coastal
+          and agricultural zoning, historic resource listings, and public facility investments directly from
+          county Planning Commission and Board of Supervisors public agendas.
+        </p>
+      </div>
+      <div>
+        <h3>Methodology &amp; Updates</h3>
+        <p style="margin:0;">
+          New entries are compiled automatically every Friday from official county legislative records.
+          Entries focus on long-term physical and civic changes rather than routine administrative housekeeping.
+        </p>
+      </div>
+    </section>
+
+    <!-- Quiet, Dignified Footer with Subtle Data & API Link -->
+    <footer class="footer-bar">
+      <span>California County Chronicle &middot; Public Civic Archive &middot; Updated {{ report_date }}</span>
+      <span>
+        Need structured datasets, APNs, upcoming bid alerts, or JSON/CSV feeds?
+        <a href="api.html">Pro Data &amp; API Access &rarr;</a>
+      </span>
+    </footer>
+  </main>
+
+  <!-- Editorial Story Reader Drawer -->
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+  <aside class="drawer" id="story-drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <strong style="font-family:var(--serif);font-size:0.98rem;">Chronicle Record</strong>
+      <button type="button" class="drawer-close" id="drawer-close">Close &times;</button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+
+  <script id="chronicle-data" type="application/json">{{ signals_json | safe }}</script>
+  <script>
+    (function () {
+      const entriesData = JSON.parse(document.getElementById("chronicle-data").textContent || "[]");
+      const entryMap = new Map(entriesData.map((item) => [String(item.id), item]));
+
+      const entryEls = Array.from(document.querySelectorAll(".timeline-entry"));
+      const countyBtns = Array.from(document.querySelectorAll(".county-btn"));
+      const corridorChips = Array.from(document.querySelectorAll(".corridor-chip"));
+      const searchInput = document.getElementById("search-input");
+      const themeSelect = document.getElementById("theme-filter");
+      const resetBtn = document.getElementById("reset-btn");
+      const countEl = document.getElementById("visible-count");
+      const emptyEl = document.getElementById("empty-state");
+
+      const drawer = document.getElementById("story-drawer");
+      const backdrop = document.getElementById("drawer-backdrop");
+      const drawerBody = document.getElementById("drawer-body");
+      const drawerClose = document.getElementById("drawer-close");
+
+      let activeCounty = "";
+      let activeCorridor = "";
+
+      function esc(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function applyFilters() {
+        const q = (searchInput.value || "").trim().toLowerCase();
+        const theme = themeSelect.value;
+        let visible = 0;
+
+        for (const el of entryEls) {
+          const okCounty = !activeCounty || el.dataset.county === activeCounty;
+          const okCorridor = !activeCorridor || el.dataset.corridor === activeCorridor;
+          const okTheme = !theme || el.dataset.theme === theme;
+          const okQuery = !q || (el.dataset.search || "").includes(q);
+          const show = okCounty && okCorridor && okTheme && okQuery;
+          el.style.display = show ? "" : "none";
+          if (show) visible += 1;
+        }
+
+        countEl.textContent = "Showing " + visible + " of " + entryEls.length + " milestones";
+        emptyEl.style.display = visible === 0 ? "block" : "none";
+      }
+
+      function openStory(id) {
+        const sig = entryMap.get(String(id));
+        if (!sig) return;
+
+        const related = entriesData
+          .filter((other) => other.id !== sig.id && (other.corridor === sig.corridor || other.county_name === sig.county_name))
+          .slice(0, 3);
+
+        const relatedHtml = related.length
+          ? '<div class="related-list"><strong style="font-size:0.74rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);">Also in ' + esc(sig.county_name) + '</strong>' +
+            related.map((r) =>
+              '<button type="button" class="related-item" data-jump="' + r.id + '">' +
+                '<div style="font-size:0.75rem;color:var(--muted);">' + esc(r.event_date_display) + ' &middot; ' + esc(r.corridor) + '</div>' +
+                '<div style="font-family:var(--serif);font-weight:700;font-size:0.95rem;color:var(--ink);margin-top:2px;">' + esc(r.headline) + '</div>' +
+              '</button>'
+            ).join("") + '</div>'
+          : "";
+
+        drawerBody.innerHTML =
+          '<div class="story-kicker">' +
+            '<span class="story-date">' + esc(sig.event_date_display) + '</span>' +
+            '<span class="tag tag-place">' + esc(sig.county_name) + ' &middot; ' + esc(sig.corridor) + '</span>' +
+            '<span class="tag tag-' + esc(sig.theme_key) + '">' + esc(sig.theme_label) + '</span>' +
+          '</div>' +
+          '<h3>' + esc(sig.headline) + '</h3>' +
+          '<p style="font-size:0.98rem;color:var(--ink-soft);line-height:1.7;">' + esc(sig.summary) + '</p>' +
+          '<div class="fact-sheet">' +
+            '<div><strong>Jurisdiction</strong>' + esc(sig.county_name) + '</div>' +
+            '<div><strong>Corridor / Area</strong>' + esc(sig.corridor) + '</div>' +
+            '<div><strong>Governing Body</strong>' + esc(sig.body_name) + '</div>' +
+            '<div><strong>Agenda Date</strong>' + esc(sig.event_date) + '</div>' +
+            (sig.value_display ? '<div><strong>Estimated Scale</strong>' + esc(sig.value_display) + '</div>' : '') +
+            (sig.zoning_plain ? '<div style="grid-column:span 2;"><strong>Land-Use / Planning Context</strong>' + esc(sig.zoning_plain) + '</div>' : '') +
+          '</div>' +
+          relatedHtml +
+          '<div style="margin-top:1.75rem;padding-top:0.9rem;border-top:1px solid var(--rule);font-size:0.8rem;color:var(--muted);">' +
+            'Researching parcels, bid packets, or API feeds for this jurisdiction? ' +
+            '<a href="api.html" style="color:var(--highway);font-weight:600;">View Data &amp; API documentation &rarr;</a>' +
+          '</div>';
+
+        drawerBody.querySelectorAll("[data-jump]").forEach((btn) => {
+          btn.addEventListener("click", function () { openStory(btn.dataset.jump); });
+        });
+
+        drawer.classList.add("open");
+        backdrop.classList.add("open");
+        drawer.setAttribute("aria-hidden", "false");
+      }
+
+      function closeDrawer() {
+        drawer.classList.remove("open");
+        backdrop.classList.remove("open");
+        drawer.setAttribute("aria-hidden", "true");
+      }
+
+      countyBtns.forEach((btn) => {
+        btn.addEventListener("click", function () {
+          countyBtns.forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          activeCounty = btn.dataset.county || "";
+          applyFilters();
+        });
+      });
+
+      corridorChips.forEach((chip) => {
+        chip.addEventListener("click", function () {
+          corridorChips.forEach((c) => c.classList.remove("active"));
+          chip.classList.add("active");
+          activeCorridor = chip.dataset.corridor || "";
+          applyFilters();
+        });
+      });
+
+      entryEls.forEach((el) => {
+        const card = el.querySelector(".story-card");
+        card.addEventListener("click", function () { openStory(el.dataset.id); });
+        card.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openStory(el.dataset.id);
+          }
+        });
+      });
+
+      searchInput.addEventListener("input", applyFilters);
+      themeSelect.addEventListener("change", applyFilters);
+      resetBtn.addEventListener("click", function () {
+        activeCounty = "";
+        activeCorridor = "";
+        countyBtns.forEach((b) => b.classList.toggle("active", b.dataset.county === ""));
+        corridorChips.forEach((c) => c.classList.toggle("active", c.dataset.corridor === ""));
+        searchInput.value = "";
+        themeSelect.value = "";
+        applyFilters();
+      });
+
+      drawerClose.addEventListener("click", closeDrawer);
+      backdrop.addEventListener("click", closeDrawer);
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeDrawer(); });
+    })();
+  </script>
+</body>
+</html>

@@ -1,9 +1,11 @@
-"""Static public SEO & multi-tier interactive Civic / Newsroom / Commercial Pro explorer."""
+"""Static public California County Chronicle (`docs/index.html`), Pro Data/API page (`docs/api.html`), and Newsroom/Pro explorers."""
 
 from __future__ import annotations
 
 import json
 import os
+import re
+from collections import Counter
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, Literal
@@ -12,12 +14,15 @@ from jinja2 import Environment, FileSystemLoader
 
 from src.db.store import SignalStore, StoredSignal, format_iso_week
 from src.render.renderer import (
+    APN_PATTERN,
     MAJOR_CONTRACT_THRESHOLD_USD,
+    URL_PATTERN,
+    _entity_redaction_variants,
     redact_text_for_free_tier,
 )
 
 TEMPLATE_DIR = Path(__file__).resolve().parent
-DEFAULT_UPGRADE_URL = "#subscribe"
+DEFAULT_UPGRADE_URL = "#plans"
 
 ExplorerTier = Literal["free", "newsroom", "pro"]
 
@@ -28,16 +33,25 @@ SECTOR_LABELS = {
     "watchlist": "Procurement Watchlist",
 }
 
+CORRIDOR_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    ("Prunedale", re.compile(r"\bprunedale\b|\bsan\s+miguel\s+canyon\b|\bcastroville\b", re.IGNORECASE)),
+    ("Point Lobos", re.compile(r"\bpoint\s+lobos\b", re.IGNORECASE)),
+    ("Moss Landing", re.compile(r"\bmoss\s+landing\b|\bdolan\s+road\b", re.IGNORECASE)),
+    ("Carmel Valley", re.compile(r"\bcarmel\s+valley\b|\bdouglas\s+ranch\b|\bcarmel\b", re.IGNORECASE)),
+    ("Salinas / Davis Rd", re.compile(r"\bdavis\s+road\b|\bsalinas\b", re.IGNORECASE)),
+    ("Pajaro Valley", re.compile(r"\bpajaro\b|\bwatsonville\b", re.IGNORECASE)),
+    ("Big Sur / Coast", re.compile(r"\bbig\s+sur\b|\bcoastal\s+development\b", re.IGNORECASE)),
+    ("Pescadero", re.compile(r"\bpescadero\b|\bcoastside\b", re.IGNORECASE)),
+    ("Redwood City", re.compile(r"\bredwood\s+city\b|\bcounty\s+office\s+building\s+1\b", re.IGNORECASE)),
+    ("San Mateo", re.compile(r"\bmonte\s+diablo\b|\bsan\s+carlos\b|\bcity\s+of\s+san\s+mateo\b", re.IGNORECASE)),
+]
+
 TIER_META: dict[ExplorerTier, dict[str, str]] = {
     "free": {
-        "badge": "FREE · CIVIC EXPLORER",
-        "title": "California Civic Archive & Project Explorer",
-        "subtitle": (
-            "Searchable public archive of California county Planning Commission and Board of Supervisors "
-            "decisions. Upgrade to Newsroom or Commercial Pro to unlock vendor names, Consent Calendar spend "
-            "alerts, APNs, 1-click PDFs, contract expirations, and CSV exports."
-        ),
-        "accent": "#334155",
+        "badge": "FREE · CIVIC CHRONICLE",
+        "title": "California County Chronicle",
+        "subtitle": "Interactive public timeline of how California counties evolve.",
+        "accent": "#1f4d36",
     },
     "newsroom": {
         "badge": "PRESS · NEWSROOM & BEAT DESK",
@@ -82,6 +96,34 @@ def _format_usd_compact(value: float | None) -> str:
     return f"${value:,.0f}"
 
 
+def _format_date_human(iso_date: str) -> str:
+    try:
+        dt = datetime.strptime(iso_date[:10], "%Y-%m-%d")
+        return dt.strftime("%b %d, %Y").replace(" 0", " ")
+    except ValueError:
+        return iso_date
+
+
+def infer_place_corridor(sig: StoredSignal) -> str:
+    """Infer a local California corridor/community label for timeline browsing."""
+    blob = f"{sig.headline}\n{sig.summary}\n{sig.raw_title}"
+    for label, pattern in CORRIDOR_PATTERNS:
+        if pattern.search(blob):
+            return label
+    return "Countywide"
+
+
+def _classify_chronicle_theme(sig: StoredSignal) -> tuple[str, str]:
+    text = f"{sig.headline} {sig.category}".lower()
+    if sig.category == "Environmental / CEQA" or any(k in text for k in ("drought", "point lobos", "pajaro river")):
+        return ("environment", "Coast, Water & Environment")
+    if sig.category == "Public Works / Infrastructure" and not any(k in text for k in ("office building", "community space")):
+        return ("infra", "Roads, Bridges & Infrastructure")
+    if sig.category == "Zoning / Land Use":
+        return ("land_use", "Land Use, Zoning & Historic Sites")
+    return ("civic", "Community Buildings & Housing")
+
+
 def _classify_sector(sig: StoredSignal) -> tuple[str, str]:
     if sig.category in ("Zoning / Land Use", "Commercial Development", "Environmental / CEQA"):
         return ("land_use", SECTOR_LABELS["land_use"])
@@ -93,6 +135,46 @@ def _classify_sector(sig: StoredSignal) -> tuple[str, str]:
     ):
         return ("major_contracts", SECTOR_LABELS["major_contracts"])
     return ("watchlist", SECTOR_LABELS["watchlist"])
+
+
+def clean_chronicle_prose(
+    text: str,
+    apns: list[str],
+    key_entities: list[str],
+    category: str = "",
+) -> str:
+    """Produce natural editorial prose for the Free Chronicle without APNs, URLs, or ugly lock tags."""
+    cleaned = text
+    # Strip URLs & parenthetical URL references cleanly
+    cleaned = re.sub(r"\(\s*see\s+https?://[^)]+\)", "", cleaned, flags=re.IGNORECASE)
+    cleaned = URL_PATTERN.sub("", cleaned)
+
+    # Strip explicit APN mentions cleanly (e.g. "at APN 133-172-012" -> "")
+    for apn in sorted({a.strip() for a in apns if a and a.strip()}, key=len, reverse=True):
+        cleaned = re.sub(rf"\b(?:at\s+)?apns?\s*{re.escape(apn)}\b", "", cleaned, flags=re.IGNORECASE)
+        cleaned = re.sub(re.escape(apn), "", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"\b(?:at\s+)?apns?\s*" + APN_PATTERN.pattern, "", cleaned, flags=re.IGNORECASE)
+    cleaned = APN_PATTERN.sub("", cleaned)
+
+    # Replace private vendor/applicant names with natural editorial phrasing (no [Pro Tier] brackets)
+    replacement = (
+        "the project applicant"
+        if category in ("Zoning / Land Use", "Commercial Development", "Environmental / CEQA")
+        else "a private contractor"
+    )
+    candidates: set[str] = set()
+    for ent in key_entities:
+        candidates.update(_entity_redaction_variants(ent))
+
+    for candidate in sorted(candidates, key=len, reverse=True):
+        pattern = re.compile(rf"(?<!\w){re.escape(candidate)}(?!\w)", re.IGNORECASE)
+        cleaned = pattern.sub(replacement, cleaned)
+
+    # Tidy punctuation / duplicate filler after substitutions
+    cleaned = re.sub(r"\b(a private contractor|the project applicant)(?:\s*,?\s*(?:and\s+)?\1)+\b", r"\1", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"\s+([,.;:])", r"\1", cleaned)
+    cleaned = re.sub(r"\s{2,}", " ", cleaned).strip(" ,;-")
+    return cleaned
 
 
 def _build_archive_metrics(signals: list[StoredSignal], report_date_iso: str) -> dict[str, Any]:
@@ -131,134 +213,211 @@ def _build_archive_metrics(signals: list[StoredSignal], report_date_iso: str) ->
     }
 
 
-def _to_tier_models(
+def _to_chronicle_models(
     signals: list[StoredSignal],
     report_date_iso: str,
-    tier: ExplorerTier = "free",
 ) -> list[dict[str, Any]]:
-    """Build tier-appropriate view models.
-
-    - `free`: Strictly redacted (ZERO APNs, private vendor names, quotes, or PDF URLs).
-    - `newsroom`: Unlocks vendor/applicant names, verbatim quotes, 1-click PDFs, and
-      Consent Calendar / [UPDATE] diffs; keeps Commercial Pro APNs & expiration pipeline locked.
-    - `pro`: Unlocks everything (APNs, zoning details, expiration pipeline, all attachments, CSV export).
-    """
+    """Build clean, natural editorial models for the Gribblenation-inspired Public Chronicle."""
     models: list[dict[str, Any]] = []
     for sig in signals:
-        sector_key, sector_label = _classify_sector(sig)
-
-        if tier == "free":
-            headline = redact_text_for_free_tier(
-                sig.display_headline,
+        theme_key, theme_label = _classify_chronicle_theme(sig)
+        corridor = infer_place_corridor(sig)
+        headline = clean_chronicle_prose(
+            sig.headline,
+            apns=sig.apns,
+            key_entities=sig.key_entities,
+            category=sig.category,
+        )
+        summary = clean_chronicle_prose(
+            sig.summary,
+            apns=sig.apns,
+            key_entities=sig.key_entities,
+            category=sig.category,
+        )
+        zoning_plain = (
+            clean_chronicle_prose(
+                sig.zoning_change,
                 apns=sig.apns,
                 key_entities=sig.key_entities,
+                category=sig.category,
             )
-            summary = redact_text_for_free_tier(
-                sig.summary,
-                apns=sig.apns,
-                key_entities=sig.key_entities,
-            )
-            model: dict[str, Any] = {
+            if sig.zoning_change
+            else None
+        )
+        models.append(
+            {
                 "id": sig.id,
                 "county_name": sig.county_name,
                 "body_name": sig.body_name,
                 "event_date": sig.event_date,
+                "event_date_display": _format_date_human(sig.event_date),
                 "is_upcoming": sig.event_date >= report_date_iso,
+                "corridor": corridor,
+                "theme_key": theme_key,
+                "theme_label": theme_label,
                 "category": sig.category,
-                "sector_key": sector_key,
-                "sector_label": sector_label,
-                "signal_score": sig.signal_score,
-                "contract_value_usd": sig.contract_value_usd,
                 "value_display": (
                     _format_usd_compact(sig.contract_value_usd)
                     if sig.contract_value_usd is not None
                     else None
                 ),
-                "is_consent_calendar": sig.is_consent_calendar,
-                "is_update": sig.is_update,
-                "has_apns": bool(sig.apns),
-                "has_end_date": bool(sig.contract_end_date),
-                "entity_count": len(sig.key_entities),
-                "attachment_count": len(sig.attachments),
+                "zoning_plain": zoning_plain,
                 "headline": headline,
                 "summary": summary,
             }
-        elif tier == "newsroom":
-            # Newsrooms get unlocked entities, quotes, PDFs, matter file, and [UPDATE] diffs,
-            # while APNs and contract-renewal sales fields remain Pro Commercial.
+        )
+    return models
+
+
+def _to_paid_tier_models(
+    signals: list[StoredSignal],
+    report_date_iso: str,
+    tier: ExplorerTier,
+) -> list[dict[str, Any]]:
+    """Build unlocked models for Newsroom and Commercial Pro terminals."""
+    models: list[dict[str, Any]] = []
+    for sig in signals:
+        sector_key, sector_label = _classify_sector(sig)
+        if tier == "newsroom":
             headline = redact_text_for_free_tier(sig.display_headline, apns=sig.apns, key_entities=[])
             summary = redact_text_for_free_tier(sig.summary, apns=sig.apns, key_entities=[])
-            model = {
-                "id": sig.id,
-                "county_name": sig.county_name,
-                "body_name": sig.body_name,
-                "event_date": sig.event_date,
-                "matter_file": sig.matter_file,
-                "is_upcoming": sig.event_date >= report_date_iso,
-                "category": sig.category,
-                "sector_key": sector_key,
-                "sector_label": sector_label,
-                "signal_score": sig.signal_score,
-                "contract_value_usd": sig.contract_value_usd,
-                "value_display": (
-                    _format_usd(sig.contract_value_usd)
-                    if sig.contract_value_usd is not None
-                    else None
-                ),
-                "is_consent_calendar": sig.is_consent_calendar,
-                "is_update": sig.is_update,
-                "previous_headline": sig.previous_headline,
-                "key_entities": sig.key_entities,
-                "source_quote": sig.source_quote,
-                "source_url": sig.source_url,
-                "has_apns": bool(sig.apns),
-                "has_end_date": bool(sig.contract_end_date),
-                "entity_count": len(sig.key_entities),
-                "attachment_count": len(sig.attachments),
-                "headline": headline,
-                "summary": summary,
-            }
+            models.append(
+                {
+                    "id": sig.id,
+                    "county_name": sig.county_name,
+                    "body_name": sig.body_name,
+                    "event_date": sig.event_date,
+                    "matter_file": sig.matter_file,
+                    "is_upcoming": sig.event_date >= report_date_iso,
+                    "category": sig.category,
+                    "sector_key": sector_key,
+                    "sector_label": sector_label,
+                    "signal_score": sig.signal_score,
+                    "contract_value_usd": sig.contract_value_usd,
+                    "value_display": (
+                        _format_usd(sig.contract_value_usd)
+                        if sig.contract_value_usd is not None
+                        else None
+                    ),
+                    "is_consent_calendar": sig.is_consent_calendar,
+                    "is_update": sig.is_update,
+                    "previous_headline": sig.previous_headline,
+                    "key_entities": sig.key_entities,
+                    "source_quote": sig.source_quote,
+                    "source_url": sig.source_url,
+                    "has_apns": bool(sig.apns),
+                    "has_end_date": bool(sig.contract_end_date),
+                    "entity_count": len(sig.key_entities),
+                    "attachment_count": len(sig.attachments),
+                    "headline": headline,
+                    "summary": summary,
+                }
+            )
         else:
-            # Commercial Pro: everything unlocked
-            model = {
-                "id": sig.id,
-                "county_name": sig.county_name,
-                "body_name": sig.body_name,
-                "event_date": sig.event_date,
-                "hearing_or_bid_date": sig.hearing_or_bid_date,
-                "matter_file": sig.matter_file,
-                "matter_id": sig.matter_id,
-                "is_upcoming": sig.event_date >= report_date_iso,
-                "category": sig.category,
-                "sector_key": sector_key,
-                "sector_label": sector_label,
-                "signal_score": sig.signal_score,
-                "contract_value_usd": sig.contract_value_usd,
-                "value_display": (
-                    _format_usd(sig.contract_value_usd)
-                    if sig.contract_value_usd is not None
-                    else None
-                ),
-                "contract_end_date": sig.contract_end_date,
-                "is_consent_calendar": sig.is_consent_calendar,
-                "is_update": sig.is_update,
-                "previous_headline": sig.previous_headline,
-                "previous_contract_value_usd": sig.previous_contract_value_usd,
-                "apns": sig.apns,
-                "zoning_change": sig.zoning_change,
-                "key_entities": sig.key_entities,
-                "source_quote": sig.source_quote,
-                "source_url": sig.source_url,
-                "attachments": sig.attachments[:10],
-                "has_apns": bool(sig.apns),
-                "has_end_date": bool(sig.contract_end_date),
-                "entity_count": len(sig.key_entities),
-                "attachment_count": len(sig.attachments),
-                "headline": sig.display_headline,
-                "summary": sig.summary,
-            }
-        models.append(model)
+            models.append(
+                {
+                    "id": sig.id,
+                    "county_name": sig.county_name,
+                    "body_name": sig.body_name,
+                    "event_date": sig.event_date,
+                    "hearing_or_bid_date": sig.hearing_or_bid_date,
+                    "matter_file": sig.matter_file,
+                    "matter_id": sig.matter_id,
+                    "is_upcoming": sig.event_date >= report_date_iso,
+                    "category": sig.category,
+                    "sector_key": sector_key,
+                    "sector_label": sector_label,
+                    "signal_score": sig.signal_score,
+                    "contract_value_usd": sig.contract_value_usd,
+                    "value_display": (
+                        _format_usd(sig.contract_value_usd)
+                        if sig.contract_value_usd is not None
+                        else None
+                    ),
+                    "contract_end_date": sig.contract_end_date,
+                    "is_consent_calendar": sig.is_consent_calendar,
+                    "is_update": sig.is_update,
+                    "previous_headline": sig.previous_headline,
+                    "previous_contract_value_usd": sig.previous_contract_value_usd,
+                    "apns": sig.apns,
+                    "zoning_change": sig.zoning_change,
+                    "key_entities": sig.key_entities,
+                    "source_quote": sig.source_quote,
+                    "source_url": sig.source_url,
+                    "attachments": sig.attachments[:10],
+                    "has_apns": bool(sig.apns),
+                    "has_end_date": bool(sig.contract_end_date),
+                    "entity_count": len(sig.key_entities),
+                    "attachment_count": len(sig.attachments),
+                    "headline": sig.display_headline,
+                    "summary": sig.summary,
+                }
+            )
     return models
+
+
+def render_chronicle_html(
+    signals: list[StoredSignal],
+    report_date: date | None = None,
+) -> str:
+    """Render the Gribblenation-inspired California County Chronicle (`docs/index.html`)."""
+    env = Environment(
+        loader=FileSystemLoader(str(TEMPLATE_DIR)),
+        autoescape=True,
+        trim_blocks=True,
+        lstrip_blocks=True,
+    )
+    template = env.get_template("chronicle.html.j2")
+
+    effective_date = report_date or date.today()
+    report_date_iso = effective_date.isoformat()
+    chronicle_models = _to_chronicle_models(signals, report_date_iso=report_date_iso)
+
+    county_counter = Counter(m["county_name"] for m in chronicle_models)
+    county_counts = sorted(county_counter.items(), key=lambda kv: (-kv[1], kv[0]))
+    counties = [c for c, _ in county_counts]
+
+    corridor_counter = Counter(m["corridor"] for m in chronicle_models)
+    corridors = [p for p, _ in sorted(corridor_counter.items(), key=lambda kv: (kv[0] == "Countywide", -kv[1], kv[0]))]
+    latest_date = chronicle_models[0]["event_date_display"] if chronicle_models else report_date_iso
+    signals_json_safe = json.dumps(chronicle_models, ensure_ascii=True).replace("</", "<\\/")
+
+    return template.render(
+        report_date=report_date_iso,
+        latest_date=latest_date,
+        signals=chronicle_models,
+        signals_json=signals_json_safe,
+        counties=counties,
+        county_counts=county_counts,
+        corridors=corridors,
+        generated_at_utc=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
+    )
+
+
+def render_api_page_html(
+    counties: list[str],
+    upgrade_url: str | None = None,
+    report_date: date | None = None,
+) -> str:
+    """Render the dedicated quiet Pro Data, Newsroom & API Access page (`docs/api.html`)."""
+    env = Environment(
+        loader=FileSystemLoader(str(TEMPLATE_DIR)),
+        autoescape=True,
+        trim_blocks=True,
+        lstrip_blocks=True,
+    )
+    template = env.get_template("api.html.j2")
+    effective_date = report_date or date.today()
+    resolved_upgrade = (upgrade_url or os.getenv("UPGRADE_URL") or DEFAULT_UPGRADE_URL).strip() or DEFAULT_UPGRADE_URL
+    if resolved_upgrade == "#subscribe":
+        resolved_upgrade = "#plans"
+
+    return template.render(
+        report_date=effective_date.isoformat(),
+        counties=counties or ["Monterey County", "San Mateo County"],
+        upgrade_url=resolved_upgrade,
+        generated_at_utc=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
+    )
 
 
 def render_archive_html(
@@ -267,7 +426,10 @@ def render_archive_html(
     report_date: date | None = None,
     tier: ExplorerTier = "free",
 ) -> str:
-    """Render the interactive Civic (`free`), `newsroom`, or `pro` Explorer HTML page."""
+    """Render the public Free Chronicle (`chronicle.html.j2`) or Newsroom/Pro terminal (`archive.html.j2`)."""
+    if tier == "free":
+        return render_chronicle_html(signals=signals, report_date=report_date)
+
     env = Environment(
         loader=FileSystemLoader(str(TEMPLATE_DIR)),
         autoescape=True,
@@ -280,11 +442,9 @@ def render_archive_html(
 
     effective_date = report_date or date.today()
     report_date_iso = effective_date.isoformat()
-    resolved_upgrade = (upgrade_url or os.getenv("UPGRADE_URL") or DEFAULT_UPGRADE_URL).strip()
-    if not resolved_upgrade:
-        resolved_upgrade = DEFAULT_UPGRADE_URL
+    resolved_upgrade = (upgrade_url or os.getenv("UPGRADE_URL") or DEFAULT_UPGRADE_URL).strip() or DEFAULT_UPGRADE_URL
 
-    tier_models = _to_tier_models(signals, report_date_iso=report_date_iso, tier=tier)
+    tier_models = _to_paid_tier_models(signals, report_date_iso=report_date_iso, tier=tier)
     counties = sorted({s.county_name for s in signals})
     categories = sorted({s.category for s in signals})
     metrics = _build_archive_metrics(signals, report_date_iso=report_date_iso)
@@ -305,6 +465,27 @@ def render_archive_html(
     )
 
 
+def generate_api_page(
+    db_path: str | Path = "data/signals.db",
+    output_path: str | Path = "docs/api.html",
+    upgrade_url: str | None = None,
+    report_date: date | None = None,
+) -> Path:
+    """Generate the dedicated Pro Data & API page at docs/api.html."""
+    with SignalStore(db_path) as store:
+        signals = store.get_archive_signals(min_score=1)
+    counties = sorted({s.county_name for s in signals})
+    html = render_api_page_html(
+        counties=counties,
+        upgrade_url=upgrade_url,
+        report_date=report_date,
+    )
+    out_file = Path(output_path)
+    out_file.parent.mkdir(parents=True, exist_ok=True)
+    out_file.write_text(html, encoding="utf-8")
+    return out_file
+
+
 def generate_public_archive(
     db_path: str | Path = "data/signals.db",
     output_path: str | Path = "docs/index.html",
@@ -313,9 +494,17 @@ def generate_public_archive(
     report_date: date | None = None,
     tier: ExplorerTier = "free",
 ) -> Path:
-    """Read high-priority signals (score >= min_score, newest first) from SQLite and write HTML."""
+    """Generate the public Free Civic Chronicle (`docs/index.html` + `docs/api.html`) or paid terminal."""
+    out_file = Path(output_path)
+    out_file.parent.mkdir(parents=True, exist_ok=True)
+
     with SignalStore(db_path) as store:
-        signals = store.get_archive_signals(min_score=min_score)
+        if tier == "free":
+            signals = store.get_chronicle_signals(min_score=min(min_score, 4))
+            if not signals:
+                signals = store.get_archive_signals(min_score=min_score)
+        else:
+            signals = store.get_archive_signals(min_score=min_score)
 
     html = render_archive_html(
         signals=signals,
@@ -323,7 +512,17 @@ def generate_public_archive(
         report_date=report_date,
         tier=tier,
     )
-    out_file = Path(output_path)
-    out_file.parent.mkdir(parents=True, exist_ok=True)
     out_file.write_text(html, encoding="utf-8")
+
+    # Automatically generate companion quiet Data & API page alongside docs/index.html
+    if tier == "free":
+        api_path = out_file.parent / "api.html"
+        counties = sorted({s.county_name for s in signals})
+        api_html = render_api_page_html(
+            counties=counties,
+            upgrade_url=upgrade_url,
+            report_date=report_date,
+        )
+        api_path.write_text(api_html, encoding="utf-8")
+
     return out_file

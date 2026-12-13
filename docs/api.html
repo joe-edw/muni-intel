@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pro Data, Newsroom Feeds &amp; API Access — California County Chronicle</title>
+  <meta name="description" content="Structured California county land-use, public works, APN, Consent Calendar spend, and procurement datasets via weekly CSV, newsroom feeds, and programmatic JSON API." />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --ink-soft: #334155;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #1f4d36;
+      --blue: #1d4ed8;
+      --amber: #b45309;
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container { max-width: 1020px; margin: 0 auto; padding: 0 1.25rem; }
+
+    .topbar {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      display: flex; align-items: center; justify-content: space-between; min-height: 58px; gap: 1rem;
+    }
+    .back-link {
+      color: var(--ink-soft); text-decoration: none; font-size: 0.88rem; font-weight: 600;
+    }
+    .back-link:hover { color: var(--accent); text-decoration: underline; }
+
+    .hero {
+      padding: 3rem 0 2.25rem;
+      border-bottom: 1px solid var(--border);
+      background: #ffffff;
+    }
+    .kicker {
+      font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--accent); margin-bottom: 0.5rem;
+    }
+    .hero h1 {
+      margin: 0 0 0.6rem; font-family: var(--serif); font-size: clamp(1.75rem, 3.2vw, 2.4rem);
+      line-height: 1.2; letter-spacing: -0.02em;
+    }
+    .hero p {
+      margin: 0; max-width: 720px; color: var(--ink-soft); font-size: 1rem;
+    }
+
+    .section { padding: 2.25rem 0; }
+    .section h2 { margin: 0 0 0.4rem; font-family: var(--serif); font-size: 1.45rem; }
+    .section-lead { margin: 0 0 1.4rem; color: var(--muted); font-size: 0.94rem; }
+
+    .plans-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1.15rem;
+    }
+    .plan-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 1.5rem; display: flex; flex-direction: column;
+    }
+    .plan-card.highlight { border: 2px solid var(--ink); }
+    .plan-tag {
+      font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--muted); margin-bottom: 0.45rem;
+    }
+    .plan-card h3 { margin: 0; font-size: 1.18rem; }
+    .plan-price { font-size: 1.65rem; font-weight: 800; margin: 0.4rem 0 0.2rem; }
+    .plan-price span { font-size: 0.84rem; font-weight: 500; color: var(--muted); }
+    .plan-desc { font-size: 0.85rem; color: var(--muted); margin-bottom: 1rem; }
+
+    .plan-list {
+      list-style: none; padding: 0; margin: 0 0 1.35rem; font-size: 0.87rem; color: var(--ink-soft); flex: 1;
+    }
+    .plan-list li { padding: 0.34rem 0; border-bottom: 1px solid #f1f5f9; }
+    .plan-list li:last-child { border-bottom: none; }
+
+    .btn {
+      display: inline-block; text-align: center; text-decoration: none;
+      background: var(--ink); color: #ffffff; font-weight: 700; font-size: 0.86rem;
+      padding: 0.65rem 1rem; border-radius: 8px;
+    }
+    .btn:hover { background: #1e293b; }
+    .btn-outline { background: transparent; color: var(--ink); border: 1px solid #cbd5e1; }
+    .btn-outline:hover { background: #f1f5f9; }
+
+    .code-panel {
+      background: #0f172a; color: #e2e8f0; border-radius: 12px; padding: 1.25rem 1.4rem;
+      overflow-x: auto; font-family: var(--mono); font-size: 0.82rem; line-height: 1.55;
+    }
+
+    .matrix {
+      width: 100%; border-collapse: collapse; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 10px; overflow: hidden; font-size: 0.87rem;
+    }
+    .matrix th, .matrix td { padding: 0.72rem 1rem; border-bottom: 1px solid var(--border); text-align: left; }
+    .matrix th { background: #f1f5f9; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .matrix td.c, .matrix th.c { text-align: center; }
+
+    footer {
+      border-top: 1px solid var(--border); padding: 1.5rem 0 2.5rem;
+      font-size: 0.82rem; color: var(--muted); text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="container topbar-inner">
+      <a href="index.html" class="back-link">&larr; Back to California County Chronicle</a>
+      <span style="font-size:0.82rem;color:var(--muted);">Coverage: Monterey County, San Mateo County &middot; Updated 2026-12-13</span>
+    </div>
+  </div>
+
+  <header class="hero">
+    <div class="container">
+      <div class="kicker">Structured Municipal Intelligence &amp; Developer Access</div>
+      <h1>Pro Data, Newsroom Feeds &amp; API Access</h1>
+      <p>
+        While the public <a href="index.html" style="color:var(--accent);font-weight:600;">California County Chronicle</a>
+        documents regional infrastructure and land-use history for everyone, we offer structured datasets,
+        upcoming bid alerts, parcel records, and programmatic feeds for commercial firms and newsrooms.
+      </p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="section" id="plans">
+      <h2>Subscription &amp; Data Access Tiers</h2>
+      <p class="section-lead">Delivered weekly every Friday afternoon (with real-time webhooks &amp; REST API available on Enterprise).</p>
+
+      <div class="plans-grid">
+        <div class="plan-card">
+          <div class="plan-tag" style="color:var(--amber);">Press &amp; Investigative</div>
+          <h3>Newsroom &amp; Beat Desk</h3>
+          <div class="plan-price">$29 <span>/ mo (or attribution partner)</span></div>
+          <div class="plan-desc">For local newspapers, public radio, and civic beat journalists.</div>
+          <ul class="plan-list">
+            <li>Unlocked vendor, developer &amp; applicant names</li>
+            <li>Consent Calendar Big-Spend Watchdog (&ge; $500K)</li>
+            <li>Verbatim board report quotes &amp; page citations</li>
+            <li>1-click source PDF packets &amp; matter [UPDATE] diffs</li>
+            <li>1-click copyable press attribution snippets</li>
+          </ul>
+          <a href="#plans" class="btn btn-outline">Request Newsroom Access</a>
+        </div>
+
+        <div class="plan-card highlight">
+          <div class="plan-tag" style="color:var(--blue);">Commercial Intelligence</div>
+          <h3>Commercial Pro &amp; CSV</h3>
+          <div class="plan-price">$99 <span>/ mo per seat</span></div>
+          <div class="plan-desc">For civil engineers, general contractors, CRE developers &amp; CEQA consultants.</div>
+          <ul class="plan-list">
+            <li>Everything in Newsroom, plus:</li>
+            <li>Real-time upcoming hearings, RFPs &amp; bid awards</li>
+            <li>Exact Assessor Parcel Numbers (APNs) &amp; zoning changes</li>
+            <li>Contract expiration &amp; renewal date pipeline</li>
+            <li>Weekly <code>signals_pro.csv</code> export (Score &ge; 5)</li>
+          </ul>
+          <a href="#plans" class="btn">Subscribe to Commercial Pro</a>
+        </div>
+
+        <div class="plan-card">
+          <div class="plan-tag" style="color:var(--accent);">Engineering &amp; Enterprise</div>
+          <h3>Programmatic API &amp; Custom Feeds</h3>
+          <div class="plan-price">Custom <span>/ multi-county &amp; webhooks</span></div>
+          <div class="plan-desc">For CRM pipelines, GovTech platforms, and regional market research teams.</div>
+          <ul class="plan-list">
+            <li>Normalized JSON / SQLite / Parquet weekly snapshots</li>
+            <li>Custom California county onboarding (Legistar &amp; municipal portals)</li>
+            <li>Saved APN, vendor &amp; keyword webhook alerts</li>
+            <li>Cumulative multi-year vendor spend rollups</li>
+            <li>Direct schema integration support</li>
+          </ul>
+          <a href="#plans" class="btn btn-outline">Inquire About API Access</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0.5rem;">
+      <h2>Structured Data Schema (Sample Record)</h2>
+      <p class="section-lead">Every ingested agenda item and PDF staff report is normalized into a validated JSON &amp; CSV schema:</p>
+      <pre class="code-panel">{
+  "county_name": "Monterey County",
+  "body_name": "Board of Supervisors",
+  "event_date": "2026-12-15",
+  "is_consent_calendar": true,
+  "category": "Public Works / Infrastructure",
+  "signal_score": 8,
+  "headline": "Corridor Roundabout Construction Contract Award",
+  "contract_value_usd": 3829118.0,
+  "contract_end_date": "2028-12-31",
+  "apns": ["Parcel-Sample-01", "Parcel-Sample-02"],
+  "zoning_change": "IS/MND previously adopted under CEQA",
+  "key_entities": ["Sample Civil Builders Inc.", "County Public Works"],
+  "hearing_or_bid_date": "2026-12-15",
+  "is_update": false,
+  "source_quote": "Recommend awarding construction contract to lowest responsive bidder."
+}</pre>
+    </section>
+
+    <section class="section" style="padding-top:0.5rem;">
+      <h2>Feature Matrix</h2>
+      <div style="overflow-x:auto;">
+        <table class="matrix">
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th class="c">Public Chronicle (Free)</th>
+              <th class="c">Newsroom ($29/mo)</th>
+              <th class="c">Commercial Pro ($99/mo)</th>
+              <th class="c">API / Enterprise</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Interactive County &amp; Corridor Evolution Timeline</td>
+              <td class="c">&#10003;</td><td class="c">&#10003;</td><td class="c">&#10003;</td><td class="c">&#10003;</td>
+            </tr>
+            <tr>
+              <td>Unlocked Vendors, Quotes, Consent Watchdog &amp; 1-Click PDFs</td>
+              <td class="c">&mdash;</td><td class="c">&#10003;</td><td class="c">&#10003;</td><td class="c">&#10003;</td>
+            </tr>
+            <tr>
+              <td>Assessor Parcel Numbers (APNs) &amp; Contract Expirations</td>
+              <td class="c">&mdash;</td><td class="c">&mdash;</td><td class="c">&#10003;</td><td class="c">&#10003;</td>
+            </tr>
+            <tr>
+              <td>Weekly Structured CSV Export (Score &ge; 5)</td>
+              <td class="c">&mdash;</td><td class="c">&mdash;</td><td class="c">&#10003;</td><td class="c">&#10003;</td>
+            </tr>
+            <tr>
+              <td>JSON API, Webhooks &amp; Custom County Onboarding</td>
+              <td class="c">&mdash;</td><td class="c">&mdash;</td><td class="c">&mdash;</td><td class="c">&#10003;</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      California County Chronicle &middot; Data &amp; API Documentation &middot; Generated 2026-12-13 18:19:28 UTC &middot;
+      <a href="index.html" style="color:var(--ink-soft);">Return to Public Chronicle</a>
+    </div>
+  </footer>
+</body>
+</html>

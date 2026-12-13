@@ -481,9 +481,9 @@ def test_public_archive_html_enforces_free_tier_gate_and_filters() -> None:
             )
             store.save_signal(item_sm, sig_sm, compute_content_hash(item_sm), ["award contract", "$"])
 
-            # Score 5 signal -> must NOT appear in archive (strictly >= 7)
+            # Low-score routine admin item (score 3) -> must NOT appear in Chronicle
             item_mid = _sample_item(event_item_id=97002, matter_id=70003, title="Minor $300,000 service agreement.")
-            sig_mid = _sample_signal(signal_score=5, headline="Mid-Tier Item Should Stay Hidden")
+            sig_mid = _sample_signal(category="Other", signal_score=3, headline="Routine Admin Item Should Stay Hidden")
             store.save_signal(item_mid, sig_mid, compute_content_hash(item_mid), ["$"])
 
         out_file = generate_public_archive(
@@ -494,19 +494,26 @@ def test_public_archive_html_enforces_free_tier_gate_and_filters() -> None:
             report_date=date(2026, 12, 13),
         )
         assert out_file.exists()
-        html = out_file.read_text(encoding="utf-8")
+        api_file = html_path.parent / "api.html"
+        assert api_file.exists()
 
-        # Only the 2 score >= 7 cards are rendered, newest first (San Mateo 2026-12-12 before Monterey 2026-12-08)
-        assert html.count('class="signal-card"') == 2
-        assert "Mid-Tier Item Should Stay Hidden" not in html
+        html = out_file.read_text(encoding="utf-8")
+        api_html = api_file.read_text(encoding="utf-8")
+
+        # Only the 2 place-evolution entries are rendered, newest first (San Mateo 2026-12-12 before Monterey 2026-12-08)
+        assert html.count('class="timeline-entry"') == 2
+        assert "Routine Admin Item Should Stay Hidden" not in html
         assert html.index("San Mateo County") < html.index("2026-12-08")
 
-        # Client-side filter controls & upgrade CTA present
-        assert 'id="county-filter"' in html
-        assert 'id="category-filter"' in html
-        assert "Unlock Pro Data" in html
-        assert 'href="https://muniintel.example/pro"' in html
-        assert "$12.40M" in html  # $10M + $2.4M top-line tracked volume
+        # Chronicle is editorial (no [Pro Tier] spam) with subtle Data & API link to api.html
+        assert "[Pro Tier]" not in html
+        assert 'href="api.html"' in html
+        assert 'id="theme-filter"' in html
+        assert "California County Chronicle" in html
+
+        # Companion api.html carries the Pro Data & API tiers and upgrade URL
+        assert 'href="https://muniintel.example/pro"' in api_html
+        assert "Programmatic API" in api_html
 
         # Free-tier gate: ZERO Pro-tier APNs, private vendor names, or Legistar PDF URLs leaked
         for forbidden in (

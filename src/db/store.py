@@ -416,6 +416,51 @@ class SignalStore:
         rows = self._conn.execute(query, (min_score,)).fetchall()
         return [self._row_to_signal(r) for r in rows]
 
+    def get_chronicle_signals(self, min_score: int = 4) -> list[StoredSignal]:
+        """Fetch place-evolution signals (land use, infrastructure, environment, civic facilities) newest first."""
+        query = """
+        SELECT
+            s.*,
+            prev.headline AS previous_headline,
+            prev.contract_value_usd AS previous_contract_value_usd,
+            prev.summary AS previous_summary
+        FROM signals s
+        LEFT JOIN signals prev
+            ON prev.content_hash = s.previous_hash
+        WHERE s.signal_score >= ?
+          AND (
+              s.category IN (
+                  'Zoning / Land Use',
+                  'Commercial Development',
+                  'Public Works / Infrastructure',
+                  'Environmental / CEQA'
+              )
+              OR (
+                  s.signal_score >= 7
+                  AND (
+                      LOWER(s.headline) LIKE '%solar%'
+                      OR LOWER(s.headline) LIKE '%building%'
+                      OR LOWER(s.headline) LIKE '%housing%'
+                      OR LOWER(s.headline) LIKE '%bridge%'
+                      OR LOWER(s.headline) LIKE '%road%'
+                      OR LOWER(s.headline) LIKE '%park%'
+                  )
+              )
+          )
+          AND (
+              s.matter_id IS NULL
+              OR s.id = (
+                  SELECT MAX(s2.id)
+                  FROM signals s2
+                  WHERE s2.county_slug = s.county_slug
+                    AND s2.matter_id = s.matter_id
+              )
+          )
+        ORDER BY s.event_date DESC, s.signal_score DESC, s.id DESC
+        """
+        rows = self._conn.execute(query, (min_score,)).fetchall()
+        return [self._row_to_signal(r) for r in rows]
+
     def stamp_published(self, signal_ids: list[int], issue_id: str) -> int:
         """Stamp `published_in_issue = issue_id` on the specified unpublished signal IDs."""
         unique_ids = sorted({int(sid) for sid in signal_ids})
