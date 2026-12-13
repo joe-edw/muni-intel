@@ -216,12 +216,25 @@ def _build_archive_metrics(signals: list[StoredSignal], report_date_iso: str) ->
 def _to_chronicle_models(
     signals: list[StoredSignal],
     report_date_iso: str,
+    media_map: dict[str, dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     """Build clean, natural editorial models for the Gribblenation-inspired Public Chronicle."""
+    resolved_media = media_map or {}
     models: list[dict[str, Any]] = []
     for sig in signals:
         theme_key, theme_label = _classify_chronicle_theme(sig)
         corridor = infer_place_corridor(sig)
+        year_str = sig.event_date[:4] if len(sig.event_date) >= 4 else "2026"
+        try:
+            year_int = int(year_str)
+            decade = f"{(year_int // 10) * 10}s"
+        except ValueError:
+            decade = "2020s"
+
+        place_key = f"{sig.county_name}::{corridor}"
+        fallback_key = f"{sig.county_name}::Countywide"
+        media = resolved_media.get(place_key) or resolved_media.get(fallback_key)
+
         headline = clean_chronicle_prose(
             sig.headline,
             apns=sig.apns,
@@ -251,6 +264,8 @@ def _to_chronicle_models(
                 "body_name": sig.body_name,
                 "event_date": sig.event_date,
                 "event_date_display": _format_date_human(sig.event_date),
+                "year": year_str,
+                "decade": decade,
                 "is_upcoming": sig.event_date >= report_date_iso,
                 "corridor": corridor,
                 "theme_key": theme_key,
@@ -264,6 +279,7 @@ def _to_chronicle_models(
                 "zoning_plain": zoning_plain,
                 "headline": headline,
                 "summary": summary,
+                "media": media,
             }
         )
     return models
@@ -359,6 +375,7 @@ def _to_paid_tier_models(
 def render_chronicle_html(
     signals: list[StoredSignal],
     report_date: date | None = None,
+    media_map: dict[str, dict[str, Any]] | None = None,
 ) -> str:
     """Render the Gribblenation-inspired California County Chronicle (`docs/index.html`)."""
     env = Environment(
@@ -371,7 +388,12 @@ def render_chronicle_html(
 
     effective_date = report_date or date.today()
     report_date_iso = effective_date.isoformat()
-    chronicle_models = _to_chronicle_models(signals, report_date_iso=report_date_iso)
+    resolved_media = media_map or {}
+    chronicle_models = _to_chronicle_models(
+        signals,
+        report_date_iso=report_date_iso,
+        media_map=resolved_media,
+    )
 
     county_counter = Counter(m["county_name"] for m in chronicle_models)
     county_counts = sorted(county_counter.items(), key=lambda kv: (-kv[1], kv[0]))
@@ -379,17 +401,37 @@ def render_chronicle_html(
 
     corridor_counter = Counter(m["corridor"] for m in chronicle_models)
     corridors = [p for p, _ in sorted(corridor_counter.items(), key=lambda kv: (kv[0] == "Countywide", -kv[1], kv[0]))]
+
+    decade_counter = Counter(m["decade"] for m in chronicle_models)
+    decades = sorted(decade_counter.items(), key=lambda kv: kv[0])
+
+    years = sorted({m["year"] for m in chronicle_models})
+    span_label = f"{years[0]}–{years[-1]}" if len(years) >= 2 else (years[0] if years else report_date_iso[:4])
     latest_date = chronicle_models[0]["event_date_display"] if chronicle_models else report_date_iso
+
+    # Featured corridor plates for the visual strip (up to 4 distinct corridors with photos)
+    featured_plates = [
+        m for m in resolved_media.values()
+        if m.get("corridor") != "Countywide"
+    ][:4]
+    if not featured_plates:
+        featured_plates = list(resolved_media.values())[:4]
+
     signals_json_safe = json.dumps(chronicle_models, ensure_ascii=True).replace("</", "<\\/")
+    media_json_safe = json.dumps(resolved_media, ensure_ascii=True).replace("</", "<\\/")
 
     return template.render(
         report_date=report_date_iso,
         latest_date=latest_date,
+        span_label=span_label,
         signals=chronicle_models,
         signals_json=signals_json_safe,
+        media_json=media_json_safe,
+        featured_plates=featured_plates,
         counties=counties,
         county_counts=county_counts,
         corridors=corridors,
+        decades=decades,
         generated_at_utc=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
     )
 
@@ -425,10 +467,11 @@ def render_archive_html(
     upgrade_url: str | None = None,
     report_date: date | None = None,
     tier: ExplorerTier = "free",
+    media_map: dict[str, dict[str, Any]] | None = None,
 ) -> str:
     """Render the public Free Chronicle (`chronicle.html.j2`) or Newsroom/Pro terminal (`archive.html.j2`)."""
     if tier == "free":
-        return render_chronicle_html(signals=signals, report_date=report_date)
+        return render_chronicle_html(signals=signals, report_date=report_date, media_map=media_map)
 
     env = Environment(
         loader=FileSystemLoader(str(TEMPLATE_DIR)),
@@ -498,11 +541,13 @@ def generate_public_archive(
     out_file = Path(output_path)
     out_file.parent.mkdir(parents=True, exist_ok=True)
 
+    media_map: dict[str, dict[str, Any]] = {}
     with SignalStore(db_path) as store:
         if tier == "free":
             signals = store.get_chronicle_signals(min_score=min(min_score, 4))
             if not signals:
                 signals = store.get_archive_signals(min_score=min_score)
+            media_map = store.get_all_corridor_media()
         else:
             signals = store.get_archive_signals(min_score=min_score)
 
@@ -511,6 +556,7 @@ def generate_public_archive(
         upgrade_url=upgrade_url,
         report_date=report_date,
         tier=tier,
+        media_map=media_map,
     )
     out_file.write_text(html, encoding="utf-8")
 

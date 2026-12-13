@@ -16,6 +16,7 @@ from main import parse_args
 from src.db.store import SignalStore, format_iso_week
 from src.extract.analyzer import MunicipalSignal, SignalAnalyzer
 from src.extract.triage import compute_content_hash, triage_item
+from src.ingest.backfill import score_landmark_matter
 from src.ingest.legistar import AgendaItem, AttachmentInfo
 from src.render.publish import send_weekly_briefs
 from src.render.renderer import (
@@ -656,5 +657,61 @@ def test_editorial_bucketing_and_bespoke_html_newsletters() -> None:
             assert forbidden not in free_html
         assert "Unlock Pro Data" in free_html
         assert "Browse Free Archive" in free_html
+
+
+def test_landmark_backfill_scoring_and_corridor_media_rendering() -> None:
+    # Landmark bridge EIR passes; ceremonial pledge is excluded
+    good = score_landmark_matter(
+        {
+            "MatterTitle": "Adopt Final Environmental Impact Report (EIR) for Highway 156 Bridge Replacement Project ($12,000,000).",
+            "MatterName": "Highway 156 Bridge Replacement EIR",
+            "MatterTypeName": "Resolution",
+        }
+    )
+    assert good is not None
+    assert good[0] >= 9
+
+    bad = score_landmark_matter(
+        {
+            "MatterTitle": "Pledge of Allegiance and ceremonial proclamation honoring local staff.",
+            "MatterName": "Pledge of Allegiance",
+            "MatterTypeName": "Minutes",
+        }
+    )
+    assert bad is None
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp)
+        db_path = tmp_path / "signals.db"
+        html_path = tmp_path / "docs" / "index.html"
+        with SignalStore(db_path) as store:
+            item = _sample_item(event_date="2012-05-14", matter_id=55555)
+            store.save_signal(
+                item,
+                _sample_signal(category="Public Works / Infrastructure", signal_score=9, headline="Point Lobos Trail Bridge Project"),
+                compute_content_hash(item),
+                ["Bridge"],
+            )
+            store.upsert_corridor_media(
+                place_key="Monterey County::Point Lobos",
+                county_name="Monterey County",
+                corridor="Point Lobos",
+                image_url="https://upload.wikimedia.org/wikipedia/commons/sample_point_lobos.jpg",
+                commons_page_url="https://commons.wikimedia.org/wiki/File:Sample_Point_Lobos.jpg",
+                title="Sample_Point_Lobos.jpg",
+                caption="Point Lobos coastline view",
+                author="Jane Photographer",
+                license_name="CC BY-SA 4.0",
+            )
+            media = store.get_all_corridor_media()
+            assert "Monterey County::Point Lobos" in media
+
+        out = generate_public_archive(db_path=db_path, output_path=html_path, tier="free")
+        html = out.read_text(encoding="utf-8")
+        assert "2010s" in html
+        assert "sample_point_lobos.jpg" in html
+        assert "CC BY-SA 4.0" in html
+        assert "[Pro Tier]" not in html
+
 
 

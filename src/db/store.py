@@ -59,6 +59,20 @@ CREATE INDEX IF NOT EXISTS idx_signals_event_date
 
 CREATE INDEX IF NOT EXISTS idx_signals_score
     ON signals (signal_score DESC);
+
+CREATE TABLE IF NOT EXISTS corridor_media (
+    place_key TEXT PRIMARY KEY,
+    county_name TEXT NOT NULL,
+    corridor TEXT NOT NULL,
+    image_url TEXT NOT NULL,
+    commons_page_url TEXT NOT NULL,
+    title TEXT NOT NULL,
+    caption TEXT,
+    author TEXT,
+    license_name TEXT,
+    date_taken TEXT,
+    fetched_at TEXT NOT NULL
+);
 """
 
 
@@ -500,4 +514,70 @@ class SignalStore:
             "high_signal_rows": int(row["high_signal_rows"] or 0),
             "published_rows": int(row["published_rows"] or 0),
             "unpublished_rows": int(row["unpublished_rows"] or 0),
+        }
+
+    def upsert_corridor_media(
+        self,
+        place_key: str,
+        county_name: str,
+        corridor: str,
+        image_url: str,
+        commons_page_url: str,
+        title: str,
+        caption: str | None = None,
+        author: str | None = None,
+        license_name: str | None = None,
+        date_taken: str | None = None,
+    ) -> None:
+        """Store or update an attributed Wikimedia Commons photo for a county/corridor."""
+        now_iso = datetime.now(timezone.utc).isoformat()
+        with self._conn:
+            self._conn.execute(
+                """
+                INSERT INTO corridor_media (
+                    place_key, county_name, corridor, image_url, commons_page_url,
+                    title, caption, author, license_name, date_taken, fetched_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(place_key) DO UPDATE SET
+                    image_url = excluded.image_url,
+                    commons_page_url = excluded.commons_page_url,
+                    title = excluded.title,
+                    caption = excluded.caption,
+                    author = excluded.author,
+                    license_name = excluded.license_name,
+                    date_taken = excluded.date_taken,
+                    fetched_at = excluded.fetched_at
+                """,
+                (
+                    place_key,
+                    county_name,
+                    corridor,
+                    image_url,
+                    commons_page_url,
+                    title,
+                    caption,
+                    author,
+                    license_name,
+                    date_taken,
+                    now_iso,
+                ),
+            )
+
+    def get_all_corridor_media(self) -> dict[str, dict[str, Any]]:
+        """Return {place_key: media_dict} for all cached corridor archival photographs."""
+        rows = self._conn.execute("SELECT * FROM corridor_media").fetchall()
+        return {
+            str(r["place_key"]): {
+                "place_key": r["place_key"],
+                "county_name": r["county_name"],
+                "corridor": r["corridor"],
+                "image_url": r["image_url"],
+                "commons_page_url": r["commons_page_url"],
+                "title": r["title"],
+                "caption": r["caption"],
+                "author": r["author"],
+                "license_name": r["license_name"],
+                "date_taken": r["date_taken"],
+            }
+            for r in rows
         }
