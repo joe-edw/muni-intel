@@ -1536,6 +1536,7 @@
       let regionalTiles = null;
       let regionalLabels = null;
       let regionalCluster = null;
+      let regionalHubsLayer = null;
 
       function esc(str) {
         return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -2129,6 +2130,43 @@
       function renderRegionalMarkers(fit) {
         if (!regionalMap || !regionalCluster) return;
         regionalCluster.clearLayers();
+        if (regionalHubsLayer) regionalHubsLayer.clearLayers();
+
+        // In Statewide mode (All 58 California Counties), plot unclustered interactive County Hub Medallions for EVERY county!
+        if (caIndex && !state.countySlug) {
+          let totalShown = 0;
+          for (const c of caIndex.counties) {
+            const cnt = state.rmapBucket ? ((c.buckets && c.buckets[state.rmapBucket]) || 0) : c.total;
+            if (cnt <= 0) continue;
+            totalShown += cnt;
+            const labelText = cnt >= 1000 ? (cnt / 1000).toFixed(1) + "k" : String(cnt);
+            const icon = L.divIcon({
+              className: "ca-county-hub",
+              html:
+                '<div style="background:var(--accent);color:#ffffff;font-family:var(--font-mono);font-size:11px;font-weight:700;' +
+                'padding:3px 7px;border-radius:999px;border:1.5px solid #ffffff;box-shadow:0 2px 8px rgba(0,0,0,0.32);' +
+                'white-space:nowrap;display:inline-flex;align-items:center;gap:4px;cursor:pointer;">' +
+                '<span>' + esc(c.code) + '</span><span style="opacity:0.86;">' + esc(labelText) + '</span></div>',
+              iconSize: [null, null],
+              iconAnchor: [24, 12],
+            });
+            const m = L.marker([c.lat, c.lon], { icon });
+            m.bindTooltip(
+              "<strong>" + esc(c.name) + "</strong> (" + esc(c.region) + ")<br/>" +
+              cnt.toLocaleString() + " structures &middot; Click to zoom &amp; load all pins",
+              { direction: "top", offset: [0, -10] }
+            );
+            m.on("click", () => selectCaliforniaCounty(c.slug, "map"));
+            regionalHubsLayer.addLayer(m);
+          }
+          document.getElementById("rmap-count").textContent = "58 counties · " + totalShown.toLocaleString() + " structures (click any county)";
+          document.getElementById("rmap-year-label").textContent = "58 Counties";
+          if (fit) {
+            regionalMap.setView([37.25, -119.55], 6);
+          }
+          return;
+        }
+
         const pts = geocodedAll.filter((e) => {
           if (state.rmapBucket && e.bucket_key !== state.rmapBucket) return false;
           if (state.rmapCounty && e.county_name !== state.rmapCounty) return false;
@@ -2148,7 +2186,7 @@
           return m;
         });
         regionalCluster.addLayers(markers);
-        document.getElementById("rmap-count").textContent = pts.length.toLocaleString() + " structures mapped";
+        document.getElementById("rmap-count").textContent = pts.length.toLocaleString() + " structures mapped" + (state.county ? " in " + state.county : "");
         document.getElementById("rmap-year-label").textContent = state.rmapMaxYear < 2026 ? String(state.rmapMaxYear) : "All (2026)";
         if (fit && markers.length) {
           const b = regionalCluster.getBounds();
@@ -2179,6 +2217,7 @@
         refreshRegionalBasemap();
         regionalCluster = L.markerClusterGroup({ maxClusterRadius: 42, showCoverageOnHover: false });
         regionalMap.addLayer(regionalCluster);
+        regionalHubsLayer = L.layerGroup().addTo(regionalMap);
         renderRegionalMarkers(true);
       }
 
