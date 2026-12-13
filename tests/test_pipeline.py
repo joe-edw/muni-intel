@@ -29,7 +29,12 @@ from src.render.renderer import (
     render_pro_email_html,
     write_pro_csv,
 )
-from src.render.site import _classify_chronicle_bucket, generate_public_archive
+from src.render.site import (
+    _classify_chronicle_bucket,
+    _classify_sub_bucket,
+    _is_civil_engineering_record,
+    generate_public_archive,
+)
 
 
 def _sample_item(**overrides) -> AgendaItem:
@@ -743,6 +748,22 @@ def test_chronicle_asset_bucket_classification() -> None:
         sig = SimpleNamespace(headline=headline, body_name=body_name, category=category)
         bucket_key, _ = _classify_chronicle_bucket(sig)
         assert bucket_key == expected_bucket
+
+    # Verify Level 2 Sub-Bucket classification and civil-engineering curation filter
+    bixby = SimpleNamespace(
+        headline="Bixby Bridge — State Route 1",
+        summary="Reinforced concrete open-spandrel arch bridge along Highway 1.",
+        body_name="Caltrans State Highway Bridge Inventory",
+        zoning_change="Concrete Arch",
+    )
+    assert _classify_sub_bucket(bixby, "bridges", 1932)[0] == "bridges_hwy1"
+    assert _is_civil_engineering_record(bixby) is True
+
+    bio = SimpleNamespace(
+        headline="Frank Hubbard Powers",
+        summary="Frank Hubbard Powers served in the California State Assembly for the 41st district.",
+    )
+    assert _is_civil_engineering_record(bio) is False
 
 
 

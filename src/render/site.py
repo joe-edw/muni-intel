@@ -34,14 +34,62 @@ SECTOR_LABELS = {
 }
 
 ASSET_BUCKETS: list[tuple[str, str, str]] = [
-    ("bridges", "Bridges", "Official Caltrans state & local bridges, historic spans & crossings"),
-    ("highways", "Highways & Roads", "Freeway widenings, bypasses, state routes, tunnels & roundabouts"),
-    ("wharves_water", "Wharves, Dams & Coast", "Wharves, harbors, lighthouses, dams, reservoirs & coastal parks"),
-    ("buildings", "Buildings & Landmarks", "Historic buildings, courthouses, missions, airports & civic halls"),
-    ("planning", "Plans, Zoning & Growth", "General plans, housing elements, coastal programs & land-use policy"),
+    ("bridges", "Bridges & Crossings", "Caltrans state & local bridges, coastal concrete arches, steel trusses & trans-bay spans"),
+    ("highways", "Highways, Freeways & Tunnels", "State route widenings, bypasses, tunnels, interchanges & corridor evolution"),
+    ("wharves_water", "Dams, Wharves & Coastal Works", "Maritime wharves, harbors, gravity dams, reservoirs, lighthouses & coastal reserves"),
+    ("buildings", "Airports, Transit & Civic Works", "Airports, civic halls, courthouses, Spanish missions & historic public architecture"),
+    ("planning", "Regional Plans & Land Use", "County general plans, housing elements, coastal programs & major land-use entitlements"),
 ]
 
 ASSET_BUCKET_LABELS: dict[str, str] = {key: label for key, label, _ in ASSET_BUCKETS}
+
+# Level 2 Sub-Buckets nested inside each Level 1 Discipline (Progressive Disclosure)
+SUB_BUCKETS: dict[str, list[tuple[str, str, str]]] = {
+    "bridges": [
+        ("bridges_hwy1", "Highway 1 Coastal Spans", "Reinforced concrete arches, coastal viaducts & Big Sur / Coastside bridges along State Route 1"),
+        ("bridges_bay", "Trans-Bay & Tidal Crossings", "San Mateo–Hayward, Dumbarton, Bayshore & lagoon crossings spanning San Francisco Bay"),
+        ("bridges_us101", "U.S. 101 & Freeway Interchanges", "Grade separations, overcrossings, ramps & multi-span structures along U.S. 101, I-280, SR 92 & SR 156"),
+        ("bridges_historic", "Historic Pre-1950 Bridges", "Early 20th-century concrete arches, steel trusses & vintage county spans built before 1950"),
+        ("bridges_local", "County & Local Creek Bridges", "Municipal and rural crossings over rivers, creeks, sloughs & rail corridors"),
+    ],
+    "highways": [
+        ("hwy_sr1", "State Route 1 (Coast Highway)", "Big Sur cliff cuts, Scenic Highway designation, Devil's Slide & the Tom Lantos Tunnels"),
+        ("hwy_us101", "U.S. Route 101 (Bayshore & Salinas)", "Bayshore Freeway upgrades, Prunedale improvements & Salinas Valley corridor milestones"),
+        ("hwy_peninsula", "Peninsula Routes (I-280, SR 92, SR 84, SR 82)", "Junipero Serra Freeway, San Mateo–Half Moon Bay corridor, Woodside Road & El Camino Real"),
+        ("hwy_monterey", "Monterey Arterials (SR 156, SR 68 & Local Roads)", "Castroville–Prunedale expressways, Holman Highway, Carmel Valley & county road works"),
+    ],
+    "wharves_water": [
+        ("water_wharves", "Wharves, Piers & Harbors", "Historic fishing wharves, municipal piers, commercial harbors & waterfront redevelopment"),
+        ("water_dams", "Dams, Reservoirs & Watersheds", "Concrete gravity-arch dams, municipal reservoirs, water supply & flood-control engineering"),
+        ("water_lights", "Lighthouses & Maritime Stations", "19th-century coastal Fresnel lighthouses, fog signal stations & maritime navigation works"),
+        ("water_coast", "Coastal Parks, Sloughs & Reserves", "Protected coastal headlands, estuarine sloughs & regional open-space infrastructure"),
+    ],
+    "buildings": [
+        ("civic_aviation", "Airports, Rail & Research Facilities", "International and municipal airports, rail depots, military bases & national engineering labs"),
+        ("civic_public", "Government, Courthouses & Civic Works", "Historic government halls, county courthouses, public works buildings & civic campuses"),
+        ("civic_heritage", "Missions, Adobes & Historic Architecture", "Spanish colonial missions, early California adobes & National Register architectural landmarks"),
+    ],
+    "planning": [
+        ("plan_general", "General Plans, Housing & Zoning", "Long-range county general plans, housing elements, zoning ordinances & growth policy"),
+        ("plan_coastal", "Coastal Programs, EIRs & Subdivisions", "Local Coastal Programs, CEQA Environmental Impact Reports & major commercial land-use permits"),
+    ],
+}
+
+SUB_BUCKET_LOOKUP: dict[str, tuple[str, str]] = {
+    sub_key: (label, desc)
+    for subs in SUB_BUCKETS.values()
+    for sub_key, label, desc in subs
+}
+
+NON_CIVIL_BIO_PATTERNS = re.compile(
+    r"\b(?:served in the california state assembly|was an american (?:painter|poet|novelist|actor|politician|author|golfer|writer|composer)"
+    r"|historic drinking establishment|first round table pizza|pizza restaurant|banquet hall in operation"
+    r"|rapid re-housing services|homeless services|behavioral health services|substance use disorder|child welfare)\b",
+    re.IGNORECASE,
+)
+
+DECK_WIDTH_RE = re.compile(r"deck width\s+([\d,]+)\s*ft", re.IGNORECASE)
+MAIN_SPANS_RE = re.compile(r"(\d+)\s+main\s+spans?", re.IGNORECASE)
 
 CORRIDOR_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("Monterey / Pacific Grove", re.compile(r"\bpacific\s+grove\b|\basilomar\b|\bcannery\s+row\b|\bmonterey\s+peninsula\b|\bpresidio\s+of\s+monterey\b|\bcity\s+of\s+monterey\b|\bfisherman'?s\s+wharf\b|\bcolton\s+hall\b|\bmonterey,\s*ca", re.IGNORECASE)),
@@ -403,6 +451,91 @@ def _classify_chronicle_bucket(sig: StoredSignal) -> tuple[str, str]:
     return ("buildings", ASSET_BUCKET_LABELS["buildings"])
 
 
+def _is_civil_engineering_record(sig: StoredSignal) -> bool:
+    """Curate out non-infrastructure biographies, restaurants/taverns, and social-service contracts."""
+    blob = f"{sig.headline} {sig.summary}"
+    if NON_CIVIL_BIO_PATTERNS.search(blob):
+        return False
+    return True
+
+
+def _classify_sub_bucket(sig: StoredSignal, bucket_key: str, year_int: int) -> tuple[str, str]:
+    """Classify an asset into its Level 2 expandable Sub-Bucket for progressive disclosure."""
+    blob = f"{sig.headline} {sig.summary} {sig.body_name} {sig.zoning_change or ''}".lower()
+
+    if bucket_key == "bridges":
+        if any(k in blob for k in ("san mateo-hayward", "san mateo–hayward", "dumbarton", "bayshore", "marina lagoon", "foster city", "sf bay", "slough")):
+            sub = "bridges_bay"
+        elif any(k in blob for k in ("state route 1", "highway 1", "sr 1", "sr-1", "bixby", "big creek", "rocky creek", "garrapata", "old coast", "cabrillo highway", "05-mon-001", "04-sm-001")):
+            sub = "bridges_hwy1"
+        elif year_int < 1950:
+            sub = "bridges_historic"
+        elif any(k in blob for k in ("101", "280", "380", "sr 92", "state route 92", "sr 84", "sr 156", "sr 68", "overcrossing", "separation", "interchange", "state highway bridge")):
+            sub = "bridges_us101"
+        else:
+            sub = "bridges_local"
+    elif bucket_key == "highways":
+        if any(k in blob for k in ("state route 1", "highway 1", "devil's slide", "tom lantos", "big sur", "cabrillo")):
+            sub = "hwy_sr1"
+        elif any(k in blob for k in ("u.s. route 101", "us 101", "highway 101", "bayshore")):
+            sub = "hwy_us101"
+        elif any(k in blob for k in ("280", "route 92", "highway 92", "route 84", "highway 84", "route 82", "el camino", "san mateo")):
+            sub = "hwy_peninsula"
+        else:
+            sub = "hwy_monterey"
+    elif bucket_key == "wharves_water":
+        if any(k in blob for k in ("lighthouse", "light station", "lightstation", "point montara light", "pigeon point", "point sur light", "point pinos")):
+            sub = "water_lights"
+        elif any(k in blob for k in ("dam", "reservoir", "watershed", "drought", "water", "aqueduct")):
+            sub = "water_dams"
+        elif any(k in blob for k in ("wharf", "pier", "harbor", "marina", "aquarium", "cannery")):
+            sub = "water_wharves"
+        else:
+            sub = "water_coast"
+    elif bucket_key == "planning":
+        if any(k in blob for k in ("coastal", "ceqa", "environmental impact", "subdivision", "use permit", "cup")):
+            sub = "plan_coastal"
+        else:
+            sub = "plan_general"
+    else:
+        if any(k in blob for k in ("airport", "airfield", "rail", "station", "depot", "slac", "power plant", "fort ord", "presidio", "tunnel", "caltrain", "bart")):
+            sub = "civic_aviation"
+        elif any(k in blob for k in ("courthouse", "city hall", "county office", "colton hall", "custom house", "civic", "post office", "library", "hospital", "school", "fire station", "solar", "renovation", "board of supervisors", "public works")):
+            sub = "civic_public"
+        else:
+            sub = "civic_heritage"
+
+    return (sub, SUB_BUCKET_LOOKUP[sub][0])
+
+
+def _infer_struct_type(sig: StoredSignal, bucket_key: str) -> str:
+    """Infer minimalist architectural silhouette icon key for drafting cards."""
+    blob = f"{sig.headline} {sig.zoning_change or ''} {sig.summary}".lower()
+    if bucket_key == "bridges":
+        if "arch" in blob:
+            return "arch"
+        if "truss" in blob:
+            return "truss"
+        if "box" in blob or "girder" in blob or "stringer" in blob or "viaduct" in blob:
+            return "girder"
+        return "bridge"
+    if bucket_key == "highways":
+        if "tunnel" in blob:
+            return "tunnel"
+        return "highway"
+    if bucket_key == "wharves_water":
+        if "lighthouse" in blob or "light " in blob:
+            return "lighthouse"
+        if "dam" in blob or "reservoir" in blob:
+            return "dam"
+        return "wharf"
+    if bucket_key == "planning":
+        return "plan"
+    if any(k in blob for k in ("airport", "airfield")):
+        return "airport"
+    return "civic"
+
+
 def _classify_sector(sig: StoredSignal) -> tuple[str, str]:
     if sig.category in ("Zoning / Land Use", "Commercial Development", "Environmental / CEQA"):
         return ("land_use", SECTOR_LABELS["land_use"])
@@ -501,6 +634,8 @@ def _to_chronicle_models(
     resolved_media = media_map or {}
     models: list[dict[str, Any]] = []
     for sig in signals:
+        if not _is_civil_engineering_record(sig):
+            continue
         bucket_key, bucket_label = _classify_chronicle_bucket(sig)
         corridor = infer_place_corridor(sig)
         year_str = sig.event_date[:4] if len(sig.event_date) >= 4 else "2026"
@@ -573,6 +708,15 @@ def _to_chronicle_models(
         recon_match = RECONSTRUCTED_RE.search(spec_blob)
         bridge_match = BRIDGE_NO_RE.search(spec_blob)
         length_match = LENGTH_FT_RE.search(spec_blob)
+        deck_match = DECK_WIDTH_RE.search(spec_blob)
+        spans_match = MAIN_SPANS_RE.search(spec_blob)
+        sub_key, sub_label = _classify_sub_bucket(sig, bucket_key, year_int)
+        struct_type = _infer_struct_type(sig, bucket_key)
+        length_ft_num = (
+            int(length_match.group(1).replace(",", ""))
+            if length_match
+            else None
+        )
 
         models.append(
             {
@@ -588,6 +732,10 @@ def _to_chronicle_models(
                 "year_reconstructed": recon_match.group(1) if recon_match else None,
                 "bridge_no": bridge_match.group(1).strip() if bridge_match else None,
                 "length_ft": length_match.group(1) if length_match else None,
+                "length_ft_num": length_ft_num,
+                "deck_width_ft": deck_match.group(1) if deck_match else None,
+                "main_spans": int(spans_match.group(1)) if spans_match else None,
+                "struct_type": struct_type,
                 "lat": round(sig.lat, 5) if sig.lat is not None else None,
                 "lon": round(sig.lon, 5) if sig.lon is not None else None,
                 "decade": era,
@@ -595,6 +743,8 @@ def _to_chronicle_models(
                 "corridor": corridor,
                 "bucket_key": bucket_key,
                 "bucket_label": bucket_label,
+                "sub_key": sub_key,
+                "sub_label": sub_label,
                 "category": sig.category,
                 "value_display": (
                     _format_usd_compact(sig.contract_value_usd)
@@ -771,6 +921,47 @@ def render_chronicle_html(
     if not featured_plates:
         featured_plates = list(resolved_media.values())[:4]
 
+    # Build Level 1 -> Level 2 Progressive Disclosure Hierarchy Tree
+    disciplines_tree: list[dict[str, Any]] = []
+    for b_key, b_label, b_desc in ASSET_BUCKETS:
+        b_items = [m for m in chronicle_models if m["bucket_key"] == b_key]
+        b_years = sorted({m["year_int"] for m in b_items}) if b_items else []
+        b_span = f"{b_years[0]}–{b_years[-1]}" if len(b_years) >= 2 else (str(b_years[0]) if b_years else "")
+        # Pick crisp hero photograph from records in this discipline
+        b_hero = next((m["card_thumb"] for m in b_items if m.get("card_thumb")), None)
+        if not b_hero:
+            b_hero = next((m["media"]["image_url"] for m in b_items if m.get("media") and m["media"].get("image_url")), None)
+
+        subs_list: list[dict[str, Any]] = []
+        for s_key, s_label, s_desc in SUB_BUCKETS.get(b_key, []):
+            s_items = [m for m in b_items if m["sub_key"] == s_key]
+            s_years = sorted({m["year_int"] for m in s_items}) if s_items else []
+            s_span = f"{s_years[0]}–{s_years[-1]}" if len(s_years) >= 2 else (str(s_years[0]) if s_years else "")
+            s_hero = next((m["card_thumb"] for m in s_items if m.get("card_thumb")), None)
+            s_samples = [m["headline"] for m in s_items if m.get("card_thumb")][:2] or [m["headline"] for m in s_items[:2]]
+            subs_list.append(
+                {
+                    "key": s_key,
+                    "label": s_label,
+                    "description": s_desc,
+                    "count": len(s_items),
+                    "span": s_span,
+                    "hero_url": s_hero,
+                    "samples": s_samples,
+                }
+            )
+        disciplines_tree.append(
+            {
+                "key": b_key,
+                "label": b_label,
+                "description": b_desc,
+                "count": len(b_items),
+                "span": b_span,
+                "hero_url": b_hero,
+                "sub_buckets": subs_list,
+            }
+        )
+
     photo_count = sum(1 for m in chronicle_models if m.get("card_thumb"))
     geocoded_count = sum(1 for m in chronicle_models if m.get("lat") is not None and m.get("lon") is not None)
     signals_json_safe = (
@@ -782,6 +973,7 @@ def render_chronicle_html(
     comparisons_json_safe = json.dumps(resolved_comparisons, ensure_ascii=True).replace("</", "<\\/")
     field_guides_json_safe = json.dumps(FIELD_GUIDES, ensure_ascii=True).replace("</", "<\\/")
     histogram_json_safe = json.dumps(hist_bins, ensure_ascii=True).replace("</", "<\\/")
+    disciplines_json_safe = json.dumps(disciplines_tree, ensure_ascii=True).replace("</", "<\\/")
 
     html = template.render(
         report_date=report_date_iso,
@@ -797,6 +989,8 @@ def render_chronicle_html(
         comparisons_json=comparisons_json_safe,
         field_guides_json=field_guides_json_safe,
         decade_histogram_json=histogram_json_safe,
+        disciplines_tree=disciplines_tree,
+        disciplines_json=disciplines_json_safe,
         featured_plates=featured_plates,
         bucket_summaries=bucket_summaries,
         counties=counties,
