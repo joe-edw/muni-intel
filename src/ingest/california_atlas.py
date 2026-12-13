@@ -318,7 +318,7 @@ STATEWIDE_ICONS: list[tuple[str, str, str, str]] = [
     ("San Felipe Division", "SBT", "wharves_water", "water_dams"),
     ("New Idria Mercury Mine", "SBT", "buildings", "civic_heritage"),
     ("Panoche Valley Solar Farm", "SBT", "buildings", "civic_aviation"),
-    ("Pacheco Pass", "SBT", "highways", "hwy_historic_align"),
+    ("Pacheco Pass", "SCL", "highways", "hwy_historic_align"),
     ("California State Route 25", "SBT", "highways", "hwy_state_routes"),
     ("California State Route 156", "SBT", "highways", "hwy_state_routes"),
     ("California State Route 129", "SBT", "highways", "hwy_state_routes"),

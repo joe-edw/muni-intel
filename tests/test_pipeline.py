@@ -802,6 +802,14 @@ def test_primary_source_data_integrity_no_synthetic_corridors_or_fallbacks() -> 
         data_js = (tmp_path / "docs" / "data" / "chronicle.js").read_text(encoding="utf-8")
         for forbidden in ("corridors.js", "caCorridors", "FIELD_GUIDES", "renderCorridorStudio", "renderGuidesTab"):
             assert forbidden not in html
+        for required_primary_source in (
+            "SHN_Odometer/MapServer/0/query",
+            "USA_Topo_Maps/MapServer/tile",
+            "loadLiveWikipediaMonograph",
+            "loadLiveArchivalMedia",
+            "buildCorridorProofHtml",
+        ):
+            assert required_primary_source in html
         assert "Year Not Recorded" in data_js
         assert '"year_int": null' in data_js
 

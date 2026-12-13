@@ -913,6 +913,172 @@
     }
     .nearby-card:hover { border-color: var(--accent); }
 
+    /* Monograph Live Primary-Source History, Timeline, Proof & Archival Gallery */
+    .mono-panel {
+      margin-top: 2rem;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+    .mono-panel-head {
+      padding: 0.9rem 1.25rem;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--rule);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+    .mono-panel-title {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .mono-panel-body { padding: 1.25rem; }
+
+    .evo-timeline {
+      position: relative;
+      padding-left: 1.35rem;
+      border-left: 2px solid var(--rule-strong);
+      display: grid;
+      gap: 0.9rem;
+      margin: 0.5rem 0 1.25rem;
+    }
+    .evo-item { position: relative; }
+    .evo-item::before {
+      content: "";
+      position: absolute;
+      left: -1.68rem;
+      top: 0.32rem;
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--accent);
+      border: 2px solid var(--surface);
+    }
+    .evo-year {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.03em;
+      margin-bottom: 0.15rem;
+    }
+    .evo-text {
+      font-size: 0.9rem;
+      line-height: 1.62;
+      color: var(--ink-soft);
+      margin: 0;
+    }
+    .wiki-sec-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-bottom: 0.9rem;
+    }
+    .wiki-prose p {
+      font-size: 0.92rem;
+      line-height: 1.72;
+      color: var(--ink-soft);
+      margin: 0 0 0.85rem;
+    }
+    .wiki-prose p:last-child { margin-bottom: 0; }
+
+    .archival-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 0.9rem;
+    }
+    .archival-card {
+      background: var(--bg);
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      text-decoration: none;
+      color: inherit;
+      transition: border-color 0.14s, transform 0.14s;
+    }
+    .archival-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      text-decoration: none;
+    }
+    .archival-card img {
+      width: 100%;
+      height: 145px;
+      object-fit: cover;
+      display: block;
+      background: var(--surface-alt);
+    }
+    .archival-card-body {
+      padding: 0.7rem 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      flex: 1;
+    }
+    .archival-badge {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .archival-cap {
+      font-size: 0.78rem;
+      line-height: 1.45;
+      color: var(--ink-soft);
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .proof-table {
+      display: grid;
+      gap: 0.45rem;
+    }
+    .proof-row {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      padding: 0.55rem 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      text-align: left;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .proof-row:hover { border-color: var(--accent); }
+    .mono-map-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.65rem;
+    }
+    .mono-route-badge {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
     /* =====================================================================
        SECONDARY TABS: REGIONAL MAP · BEFORE/AFTER · FIELD GUIDES
        ===================================================================== */
@@ -1518,6 +1684,10 @@
       let scopedTiles = null;
       let scopedLabels = null;
       let monoMap = null;
+      let monoTiles = null;
+      let monoLabels = null;
+      let monoRouteLayer = null;
+      let monoLoadToken = 0;
       let regionalMap = null;
       let regionalTiles = null;
       let regionalLabels = null;
@@ -1544,6 +1714,10 @@
           }).addTo(targetMap);
           labels = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {
             maxNativeZoom: 18, maxZoom: 19, opacity: 0.9
+          }).addTo(targetMap);
+        } else if (mode === "histtopo") {
+          base = L.tileLayer("https://services.arcgisonline.com/arcgis/rest/services/USA_Topo_Maps/MapServer/tile/{z}/{y}/{x}", {
+            attribution: "Tiles &copy; USGS Classic Topographic Quadrangles via Esri", maxNativeZoom: 15, maxZoom: 18
           }).addTo(targetMap);
         } else if (mode === "topo") {
           base = L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}", {
@@ -1979,10 +2153,478 @@
         });
       }
 
+      // =====================================================================
+      // PRIMARY-SOURCE LIVE MONOGRAPH ENRICHMENT (WIKIPEDIA · CALTRANS GIS · COMMONS · LOC)
+      // =====================================================================
+      const wikiCache = new Map();
+      const caltransRouteCache = new Map();
+
+      function extractRouteSpec(text) {
+        const s = String(text || "");
+        let m = s.match(/\b(?:California\s+State\s+Route|State\s+Route|SR|Highway|Route)\s+(\d{1,3})\b/i);
+        if (m) return { num: m[1], label: "State Route " + m[1], wikiTitle: "California State Route " + m[1] };
+        m = s.match(/\b(?:U\.?S\.?\s+(?:Route|Highway)|US)\s+(\d{1,3})\b/i);
+        if (m) return { num: m[1], label: "U.S. Route " + m[1], wikiTitle: "U.S. Route " + m[1] + " in California" };
+        m = s.match(/\b(?:Interstate|I-)\s*(\d{1,3})\b/i);
+        if (m) return { num: m[1], label: "Interstate " + m[1], wikiTitle: "Interstate " + m[1] + " in California" };
+        return null;
+      }
+
+      function inferWikiTitle(item) {
+        const ref = String(item.reference_url || "");
+        const m = ref.match(/en\.wikipedia\.org\/wiki\/([^#?]+)/i);
+        if (m) return decodeURIComponent(m[1]).replace(/_/g, " ");
+        if (item.bucket_key === "highways") {
+          const rs = extractRouteSpec(item.headline + " " + item.corridor + " " + item.summary);
+          if (rs) return rs.wikiTitle;
+        }
+        return null;
+      }
+
+      const SKIP_WIKI_SECTIONS = new Set([
+        "references", "see also", "external links", "notes", "further reading",
+        "gallery", "major intersections", "exit list", "junction list", "citations", "sources", "bibliography"
+      ]);
+
+      function parseWikiSections(fullText) {
+        const lines = String(fullText || "").split(/\r?\n/);
+        const sections = [];
+        let current = { title: "Overview", paragraphs: [] };
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (!line) continue;
+          const hm = line.match(/^={2,3}\s*(.+?)\s*={2,3}$/);
+          if (hm) {
+            if (current.paragraphs.length) sections.push(current);
+            current = { title: hm[1].trim(), paragraphs: [] };
+          } else {
+            current.paragraphs.push(line);
+          }
+        }
+        if (current.paragraphs.length) sections.push(current);
+        return sections.filter((sec) => !SKIP_WIKI_SECTIONS.has(sec.title.toLowerCase()));
+      }
+
+      function splitSentencesSafe(blob) {
+        const protectedText = String(blob || "")
+          .replace(/\b(U\.S\.|St\.|Mt\.|Ft\.|No\.|Co\.|Dr\.|Mr\.|Mrs\.|Jr\.|Sr\.|ca\.|c\.)\s+/g, (m) => m.replace(/\./g, "\uE000"))
+          .replace(/\b([A-Z])\.\s+/g, "$1\uE000 ");
+        return protectedText
+          .split(/(?<=[.!?])\s+/)
+          .map((s) => s.replace(/\uE000/g, ".").trim())
+          .filter(Boolean);
+      }
+
+      function extractVerbatimTimeline(sections, sourceTitle) {
+        const priority = sections.filter((s) => /history|alignment|name|construction|origin|development|background|future|high-speed|rail|widening|bypass/i.test(s.title));
+        const pool = priority.length ? priority : sections;
+        const events = [];
+        const seen = new Set();
+        for (const sec of pool) {
+          const blob = sec.paragraphs.join(" ");
+          const sentences = splitSentencesSafe(blob);
+          for (const clean of sentences) {
+            if (clean.length < 40 || clean.length > 520) continue;
+            const ym = clean.match(/\b(17\d{2}|18\d{2}|19\d{2}|20[0-2]\d)(s)?\b/);
+            if (!ym) continue;
+            const yrNum = Number(ym[1]);
+            const yrLabel = ym[0];
+            const key = yrLabel + "::" + clean.slice(0, 60).toLowerCase();
+            if (seen.has(key)) continue;
+            seen.add(key);
+            events.push({ yearNum: yrNum, yearLabel: yrLabel, section: sec.title, source: sourceTitle || "", text: clean });
+          }
+        }
+        events.sort((a, b) => a.yearNum - b.yearNum);
+        return events.slice(0, 18);
+      }
+
+      async function fetchWikipediaArticle(title) {
+        const key = String(title || "").trim();
+        if (!key) return null;
+        if (wikiCache.has(key)) return wikiCache.get(key);
+        const url =
+          "https://en.wikipedia.org/w/api.php?action=query&titles=" + encodeURIComponent(key) +
+          "&redirects=1&prop=extracts|info&inprop=url&explaintext=1&format=json&origin=*";
+        const resp = await fetch(url);
+        if (!resp.ok) return null;
+        const data = await resp.json();
+        const pages = (data.query && data.query.pages) || {};
+        const page = Object.values(pages)[0];
+        if (!page || page.missing || !page.extract) return null;
+        const result = {
+          title: page.title || key,
+          url: page.fullurl || ("https://en.wikipedia.org/wiki/" + encodeURIComponent(key.replace(/ /g, "_"))),
+          extract: page.extract,
+          sections: parseWikiSections(page.extract),
+        };
+        wikiCache.set(key, result);
+        return result;
+      }
+
+      function renderWikiHistoryBlock(article, parentArticle, container, item, token) {
+        if (token !== monoLoadToken || !container) return;
+        const nonLead = article.sections.filter((s) => s.title !== "Overview");
+        let timeline = extractVerbatimTimeline(article.sections, article.title);
+        if (parentArticle && parentArticle.sections && parentArticle.sections.length) {
+          const parentEvents = extractVerbatimTimeline(parentArticle.sections, parentArticle.title);
+          const merged = timeline.concat(parentEvents);
+          const dedup = [];
+          const seen = new Set();
+          for (const ev of merged) {
+            const k = ev.yearLabel + "::" + ev.text.slice(0, 50).toLowerCase();
+            if (seen.has(k)) continue;
+            seen.add(k);
+            dedup.push(ev);
+          }
+          dedup.sort((a, b) => a.yearNum - b.yearNum);
+          timeline = dedup.slice(0, 22);
+        }
+
+        const relatedRoute = extractRouteSpec(article.extract.slice(0, 2000));
+        const showRelatedBtn = !parentArticle && relatedRoute && relatedRoute.wikiTitle.toLowerCase() !== article.title.toLowerCase();
+
+        const secList = (nonLead.length ? nonLead : article.sections).map((s) => ({
+          title: s.title,
+          paragraphs: s.paragraphs,
+          sourceTitle: article.title,
+          sourceUrl: article.url,
+        }));
+        if (parentArticle && parentArticle.sections) {
+          const pHist = parentArticle.sections.find((s) => /history/i.test(s.title));
+          if (pHist) {
+            secList.push({
+              title: parentArticle.title.replace(/^California\s+/i, "") + " · History",
+              paragraphs: pHist.paragraphs,
+              sourceTitle: parentArticle.title,
+              sourceUrl: parentArticle.url,
+            });
+          }
+          const pRoute = parentArticle.sections.find((s) => /route description|alignment/i.test(s.title));
+          if (pRoute) {
+            secList.push({
+              title: parentArticle.title.replace(/^California\s+/i, "") + " · Route",
+              paragraphs: pRoute.paragraphs,
+              sourceTitle: parentArticle.title,
+              sourceUrl: parentArticle.url,
+            });
+          }
+        }
+        const defaultIdx = Math.max(0, secList.findIndex((s) => /history/i.test(s.title)));
+
+        const timelineHtml = timeline.length
+          ? '<div style="margin-bottom:1.35rem;">' +
+              '<div class="sec-label" style="margin-bottom:0.6rem;">Chronological Evolution Timeline (' + timeline.length + ' Cited Milestones' + (parentArticle ? ' · Combined with ' + esc(parentArticle.title) : '') + ')</div>' +
+              '<div class="evo-timeline">' +
+                timeline.map((ev) =>
+                  '<div class="evo-item">' +
+                    '<div class="evo-year">' + esc(ev.yearLabel) + ' &middot; ' + esc(ev.section) + (parentArticle && ev.source ? ' &middot; ' + esc(ev.source) : '') + '</div>' +
+                    '<p class="evo-text">' + esc(ev.text) + '</p>' +
+                  '</div>'
+                ).join("") +
+              '</div>' +
+            '</div>'
+          : '';
+
+        const tabsHtml = secList.length
+          ? '<div class="sec-label" style="margin-bottom:0.55rem;">Full Cited Narrative Sections</div>' +
+            '<div class="wiki-sec-tabs">' +
+              secList.map((s, idx) =>
+                '<button type="button" class="era-chip' + (idx === defaultIdx ? ' active' : '') + '" data-wsec="' + idx + '">' + esc(s.title) + '</button>'
+              ).join("") +
+            '</div>' +
+            '<div class="wiki-prose" id="wiki-sec-body"></div>'
+          : '';
+
+        container.innerHTML =
+          '<div class="mono-panel-head">' +
+            '<span class="mono-panel-title">Historical Evolution &amp; Cited Monograph &middot; ' + esc(article.title) + (parentArticle ? ' + ' + esc(parentArticle.title) : '') + '</span>' +
+            '<div style="display:flex;gap:0.55rem;align-items:center;flex-wrap:wrap;">' +
+              (showRelatedBtn
+                ? '<button type="button" class="era-chip" id="load-related-route-btn" style="font-weight:600;">+ Load ' + esc(relatedRoute.label) + ' Full History</button>'
+                : '') +
+              '<a href="' + esc(article.url) + '" target="_blank" rel="noopener" style="font-size:0.76rem;font-weight:600;color:var(--accent);">Citations: ' + esc(article.title) + ' &rarr;</a>' +
+              (parentArticle ? '<a href="' + esc(parentArticle.url) + '" target="_blank" rel="noopener" style="font-size:0.76rem;font-weight:600;color:var(--accent);">Citations: ' + esc(parentArticle.title) + ' &rarr;</a>' : '') +
+            '</div>' +
+          '</div>' +
+          '<div class="mono-panel-body">' +
+            timelineHtml +
+            tabsHtml +
+            '<div id="related-route-slot"></div>' +
+          '</div>';
+
+        const secBody = container.querySelector("#wiki-sec-body");
+        function showSec(idx) {
+          const sec = secList[idx];
+          if (!sec || !secBody) return;
+          secBody.innerHTML = sec.paragraphs.map((p) => "<p>" + esc(p) + "</p>").join("");
+          container.querySelectorAll("[data-wsec]").forEach((b) => b.classList.toggle("active", Number(b.dataset.wsec) === idx));
+        }
+        if (secList.length) showSec(defaultIdx);
+        container.querySelectorAll("[data-wsec]").forEach((btn) => {
+          btn.addEventListener("click", () => showSec(Number(btn.dataset.wsec)));
+        });
+
+        const relBtn = container.querySelector("#load-related-route-btn");
+        if (relBtn && relatedRoute) {
+          relBtn.addEventListener("click", async () => {
+            relBtn.disabled = true;
+            relBtn.textContent = "Loading " + relatedRoute.label + "...";
+            try {
+              const relArt = await fetchWikipediaArticle(relatedRoute.wikiTitle);
+              if (relArt && token === monoLoadToken) {
+                renderWikiHistoryBlock(article, relArt, container, item, token);
+              } else {
+                relBtn.textContent = "Route article unavailable";
+              }
+            } catch (_) {
+              relBtn.textContent = "Route load failed";
+            }
+          });
+        }
+        // If this monograph didn't already detect a route from its brief summary, overlay the official Caltrans route now!
+        if (relatedRoute && !monoRouteLayer && item.lat != null) {
+          setTimeout(() => {
+            if (token === monoLoadToken && monoMap && !monoRouteLayer) {
+              loadOfficialCaltransRouteOverlay(relatedRoute.num, item, token);
+            }
+          }, 120);
+        }
+      }
+
+      async function loadLiveWikipediaMonograph(item, token) {
+        const panel = document.getElementById("mono-history-panel");
+        const title = inferWikiTitle(item);
+        if (!panel || !title) {
+          if (panel) panel.style.display = "none";
+          return;
+        }
+        panel.style.display = "block";
+        panel.innerHTML =
+          '<div class="mono-panel-head"><span class="mono-panel-title">Historical Evolution &amp; Cited Monograph</span>' +
+          '<span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--muted);">Loading live verbatim history from Wikipedia...</span></div>';
+        try {
+          const article = await fetchWikipediaArticle(title);
+          if (token !== monoLoadToken) return;
+          if (!article || article.sections.length === 0) {
+            panel.style.display = "none";
+            return;
+          }
+          // Auto-merge parent highway history on passes, tunnels & alignments (e.g. Pacheco Pass + State Route 152)
+          let parentArticle = null;
+          if (item.bucket_key === "highways") {
+            const rel = extractRouteSpec(article.extract.slice(0, 2000));
+            if (rel && rel.wikiTitle.toLowerCase() !== article.title.toLowerCase()) {
+              try {
+                parentArticle = await fetchWikipediaArticle(rel.wikiTitle);
+              } catch (_) {
+                parentArticle = null;
+              }
+              if (token !== monoLoadToken) return;
+            }
+          }
+          renderWikiHistoryBlock(article, parentArticle, panel, item, token);
+        } catch (_) {
+          if (token === monoLoadToken && panel) panel.style.display = "none";
+        }
+      }
+
+      async function loadOfficialCaltransRouteOverlay(routeNum, item, token) {
+        if (!routeNum || !monoMap) return;
+        const badgeEl = document.getElementById("mono-route-badge");
+        try {
+          let geo = caltransRouteCache.get(routeNum);
+          if (!geo) {
+            const qUrl =
+              "https://caltrans-gis.dot.ca.gov/arcgis/rest/services/CHhighway/SHN_Odometer/MapServer/0/query" +
+              "?where=" + encodeURIComponent("RouteNum='" + routeNum + "'") +
+              "&outFields=RouteId,RouteNum,Alignment&outSR=4326&maxAllowableOffset=0.0005&f=geojson";
+            const resp = await fetch(qUrl);
+            if (!resp.ok) return;
+            geo = await resp.json();
+            if (!geo || !Array.isArray(geo.features) || !geo.features.length) return;
+            caltransRouteCache.set(routeNum, geo);
+          }
+          if (token !== monoLoadToken || !monoMap) return;
+          if (monoRouteLayer) { monoMap.removeLayer(monoRouteLayer); monoRouteLayer = null; }
+          monoRouteLayer = L.geoJSON(geo, {
+            style: { color: "#16a34a", weight: 4.5, opacity: 0.9 }
+          }).addTo(monoMap);
+          monoRouteLayer.bindTooltip("Official Caltrans State Highway Network · Route " + esc(routeNum), { sticky: true });
+          if (badgeEl) {
+            badgeEl.textContent = "Official Caltrans GIS Centerline · Route " + routeNum;
+            badgeEl.style.display = "inline-block";
+          }
+          if (item.bucket_key === "highways" && item.lat != null) {
+            monoMap.setView([item.lat, item.lon], 12);
+          }
+        } catch (_) {
+          // Graceful no-op if Caltrans GIS is momentarily unreachable
+        }
+      }
+
+      function stripHtmlTags(s) {
+        return String(s || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+      }
+
+      async function loadLiveArchivalMedia(item, token) {
+        const panel = document.getElementById("mono-archival-panel");
+        if (!panel) return;
+        const baseName = String(item.headline || "").split("—")[0].replace(/\([^)]*\)/g, "").trim();
+        if (!baseName || baseName.length < 4) { panel.style.display = "none"; return; }
+        // Skip generic local bridge names like "Creek" unless distinctive
+        const queryTerm = baseName + (baseName.toLowerCase().includes("california") ? "" : " California");
+        const heroUrl = (item.media && item.media.image_url) || "";
+
+        panel.style.display = "block";
+        panel.innerHTML =
+          '<div class="mono-panel-head"><span class="mono-panel-title">Archival Photography &amp; HABS/HAER Engineering Records</span>' +
+          '<span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--muted);">Searching Wikimedia Commons &amp; Library of Congress...</span></div>';
+
+        const commonsUrl =
+          "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=" + encodeURIComponent(baseName) +
+          "&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url|size|extmetadata|mime&iiurlwidth=640&format=json&origin=*";
+        const locUrl =
+          "https://www.loc.gov/pictures/search/?q=" + encodeURIComponent(queryTerm) + "&fo=json&c=6";
+
+        const cards = [];
+        const seenUrls = new Set([heroUrl]);
+
+        const [commonsRes, locRes] = await Promise.allSettled([
+          fetch(commonsUrl).then((r) => (r.ok ? r.json() : null)),
+          fetch(locUrl).then((r) => (r.ok ? r.json() : null)),
+        ]);
+        if (token !== monoLoadToken) return;
+
+        // 1. Library of Congress HABS/HAER & Prints/Photographs
+        if (locRes.status === "fulfilled" && locRes.value && Array.isArray(locRes.value.results)) {
+          for (const r of locRes.value.results) {
+            const img = (r.image && (r.image.full || r.image.thumb)) || "";
+            const link = (r.links && r.links.item) || "";
+            if (!img || !link || seenUrls.has(img) || img.includes("group.gif") || img.includes("notdigitized")) continue;
+            seenUrls.add(img);
+            cards.push({
+              img: img.startsWith("//") ? "https:" + img : img,
+              link: link.startsWith("//") ? "https:" + link : link,
+              source: "Library of Congress · HABS/HAER",
+              date: String(r.created_published_date || "LOC Archive").slice(0, 40),
+              caption: String(r.title || baseName).slice(0, 140),
+            });
+            if (cards.length >= 4) break;
+          }
+        }
+
+        // 2. Wikimedia Commons Archival Photographs
+        if (commonsRes.status === "fulfilled" && commonsRes.value && commonsRes.value.query && commonsRes.value.query.pages) {
+          for (const p of Object.values(commonsRes.value.query.pages)) {
+            const info = (p.imageinfo && p.imageinfo[0]) || null;
+            if (!info) continue;
+            if (!/^image\/(jpeg|png|webp)$/.test(info.mime || "")) continue;
+            const title = String(p.title || "").replace(/^File:/i, "");
+            if (/(map|logo|shield|svg|icon|diagram|sign|chart)/i.test(title)) continue;
+            const img = info.thumburl || info.url || "";
+            if (!img || seenUrls.has(img)) continue;
+            seenUrls.add(img);
+            const meta = info.extmetadata || {};
+            const desc = stripHtmlTags((meta.ImageDescription && meta.ImageDescription.value) || "") || title;
+            const dtRaw = stripHtmlTags((meta.DateTimeOriginal && meta.DateTimeOriginal.value) || "");
+            const ym = (title + " " + dtRaw + " " + desc).match(/\b(18\d{2}|19\d{2}|20[0-2]\d)\b/);
+            cards.push({
+              img,
+              link: info.descriptionurl || ("https://commons.wikimedia.org/wiki/File:" + encodeURIComponent(title.replace(/ /g, "_"))),
+              source: "Wikimedia Commons",
+              date: ym ? ym[1] : "Commons Archive",
+              caption: desc.slice(0, 140),
+            });
+            if (cards.length >= 8) break;
+          }
+        }
+
+        if (!cards.length) {
+          panel.style.display = "none";
+          return;
+        }
+        panel.innerHTML =
+          '<div class="mono-panel-head">' +
+            '<span class="mono-panel-title">Archival Photography &amp; HABS/HAER Engineering Records (' + cards.length + ')</span>' +
+            '<a href="https://www.loc.gov/pictures/search/?q=' + encodeURIComponent(queryTerm) + '" target="_blank" rel="noopener" style="font-size:0.75rem;color:var(--accent);font-weight:600;">Search Full Library of Congress Archive &rarr;</a>' +
+          '</div>' +
+          '<div class="mono-panel-body">' +
+            '<div class="archival-grid">' +
+              cards.map((c) =>
+                '<a href="' + esc(c.link) + '" target="_blank" rel="noopener" class="archival-card">' +
+                  '<img src="' + esc(c.img) + '" alt="' + esc(c.caption) + '" loading="lazy" onerror="this.closest(\'a\').style.display=\'none\'" />' +
+                  '<div class="archival-card-body">' +
+                    '<div class="archival-badge">' + esc(c.source) + ' &middot; ' + esc(c.date) + '</div>' +
+                    '<div class="archival-cap">' + esc(c.caption) + '</div>' +
+                  '</div>' +
+                '</a>'
+              ).join("") +
+            '</div>' +
+          '</div>';
+      }
+
+      function buildCorridorProofHtml(item, routeSpec) {
+        const matches = [];
+        const routeRe = routeSpec ? new RegExp("\\b(?:route|sr|hwy|highway|us|i-?)\\s*0?" + routeSpec.num + "\\b", "i") : null;
+        for (const o of entries) {
+          if (o.id === item.id) continue;
+          const isStruct = o.bucket_key === "bridges" || o.sub_key === "water_dams";
+          if (!isStruct) continue;
+          let dist = null;
+          if (item.lat != null && item.lon != null && o.lat != null && o.lon != null) {
+            dist = haversineMiles(item.lat, item.lon, o.lat, o.lon);
+          }
+          const nearMatch = dist != null && dist <= 10.0;
+          const routeMatch = routeRe && routeRe.test((o.headline || "") + " " + (o.summary || "") + " " + (o.corridor || ""));
+          if (nearMatch || routeMatch) {
+            matches.push({ o, dist });
+          }
+        }
+        if (!matches.length) return "";
+        matches.sort((a, b) => {
+          const aNull = a.o.year_int == null;
+          const bNull = b.o.year_int == null;
+          if (aNull !== bNull) return aNull ? 1 : -1;
+          if (a.o.year_int !== b.o.year_int) return a.o.year_int - b.o.year_int;
+          return (a.dist ?? 99) - (b.dist ?? 99);
+        });
+        const shown = matches.slice(0, 14);
+        const datedYrs = matches.map((m) => m.o.year_int).filter((y) => y != null);
+        const spanText = datedYrs.length >= 2 ? (Math.min(...datedYrs) + "–" + Math.max(...datedYrs)) : "";
+        return (
+          '<section class="mono-panel">' +
+            '<div class="mono-panel-head">' +
+              '<span class="mono-panel-title">Physical Engineering Proof &middot; Corridor Bridges &amp; Dams (' + matches.length + (spanText ? ' · ' + spanText : '') + ')</span>' +
+              '<span style="font-family:var(--font-mono);font-size:0.71rem;color:var(--muted);">Official Caltrans &amp; USACE Construction Years</span>' +
+            '</div>' +
+            '<div class="mono-panel-body">' +
+              '<div class="proof-table">' +
+                shown.map((m) =>
+                  '<button type="button" class="proof-row" data-jump-mono="' + esc(m.o.id) + '">' +
+                    '<div>' +
+                      '<div style="font-weight:600;font-size:0.86rem;">' + esc(m.o.headline) + '</div>' +
+                      '<div style="font-family:var(--font-mono);font-size:0.71rem;color:var(--muted);">' +
+                        esc(m.o.bridge_no ? "Caltrans #" + m.o.bridge_no : m.o.sub_label) +
+                        (m.o.length_ft ? ' &middot; ' + esc(m.o.length_ft) + ' ft' : '') +
+                        (m.o.year_reconstructed ? ' &middot; Rebuilt ' + esc(m.o.year_reconstructed) : '') +
+                        (m.dist != null ? ' &middot; ' + m.dist.toFixed(1) + ' mi away' : '') +
+                      '</div>' +
+                    '</div>' +
+                    '<span style="font-family:var(--font-mono);font-size:0.78rem;color:var(--accent);font-weight:700;white-space:nowrap;">' + esc(m.o.year || "Undated") + '</span>' +
+                  '</button>'
+                ).join("") +
+              '</div>' +
+            '</div>' +
+          '</section>'
+        );
+      }
+
       // LEVEL 4: FULL-WIDTH ARCHITECTURAL MONOGRAPH
       function showLevel4(id) {
         const item = entryById.get(String(id));
         if (!item) return;
+        const token = ++monoLoadToken;
         switchTab("atlas", true);
         state.bucketKey = item.bucket_key;
         state.subKey = item.sub_key;
@@ -2017,6 +2659,8 @@
 
         const svUrl = item.lat != null ? "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=" + item.lat + "," + item.lon : null;
         const satUrl = item.lat != null ? "https://www.google.com/maps/@" + item.lat + "," + item.lon + ",18z/data=!3m1!1e3" : null;
+        const usgsHistUrl = item.lat != null ? "https://livingatlas.arcgis.com/topoexplorer/index.html" : null;
+        const routeSpec = extractRouteSpec(item.headline + " " + item.corridor + " " + item.summary);
 
         // Nearest 5 Civil Assets via Haversine
         let nearbyHtml = "";
@@ -2045,6 +2689,7 @@
           ["Engineering Discipline", item.bucket_label, false],
           ["Sub-Collection", item.sub_label, false],
           ["Jurisdiction", item.county_name + " · " + item.corridor, false],
+          routeSpec ? ["Highway Corridor", routeSpec.label, true] : null,
           item.bridge_no ? ["Caltrans Structure #", item.bridge_no, true] : null,
           item.zoning_plain ? ["Structural / Planning Spec", item.zoning_plain, false] : null,
           item.length_ft ? ["Total Structure Length", item.length_ft + " ft", true] : null,
@@ -2054,6 +2699,8 @@
           item.lat != null ? ["GPS Coordinates", item.lat.toFixed(5) + ", " + item.lon.toFixed(5), true] : null,
           ["Source Dataset", item.body_name, false],
         ].filter(Boolean);
+
+        const proofHtml = buildCorridorProofHtml(item, routeSpec);
 
         const monoEl = document.getElementById("level-4");
         monoEl.innerHTML =
@@ -2068,6 +2715,7 @@
                 (item.reference_url ? '<a href="' + esc(item.reference_url) + '" target="_blank" rel="noopener" class="btn-primary">' + esc(item.reference_label || "Open Source Record") + ' &rarr;</a>' : '') +
                 (svUrl ? '<a href="' + esc(svUrl) + '" target="_blank" rel="noopener" class="btn-outline">Google Street View</a>' : '') +
                 (satUrl ? '<a href="' + esc(satUrl) + '" target="_blank" rel="noopener" class="btn-outline">Google Satellite</a>' : '') +
+                (usgsHistUrl ? '<a href="' + esc(usgsHistUrl) + '" target="_blank" rel="noopener" class="btn-outline">USGS Historical Quads (1880s–1970s) &nearr;</a>' : '') +
                 '<button type="button" class="btn-outline" id="mono-copy-btn">Copy Monograph Link</button>' +
               '</div>' +
             '</div>' +
@@ -2078,26 +2726,59 @@
               ).join("") +
             '</div>' +
           '</div>' +
+          '<section class="mono-panel" id="mono-history-panel" style="display:none;"></section>' +
           (item.lat != null
             ? '<div class="mono-site-section">' +
-                '<div><div class="sec-label" style="margin-bottom:0.7rem;">Aerial Satellite Site View</div><div class="mono-map-box"><div id="mono-map"></div></div></div>' +
+                '<div>' +
+                  '<div class="mono-map-toolbar">' +
+                    '<div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">' +
+                      '<span class="sec-label">Site &amp; Corridor Map</span>' +
+                      '<span class="mono-route-badge" id="mono-route-badge" style="display:none;"></span>' +
+                    '</div>' +
+                    '<div style="display:flex;gap:0.35rem;flex-wrap:wrap;">' +
+                      '<button type="button" class="era-chip active" data-mmode="sat">Satellite</button>' +
+                      '<button type="button" class="era-chip" data-mmode="histtopo">Classic USGS Topo</button>' +
+                      '<button type="button" class="era-chip" data-mmode="topo">Modern Topo</button>' +
+                      '<button type="button" class="era-chip" data-mmode="street">Street</button>' +
+                    '</div>' +
+                  '</div>' +
+                  '<div class="mono-map-box"><div id="mono-map"></div></div>' +
+                '</div>' +
                 nearbyHtml +
               '</div>'
-            : '');
+            : '') +
+          proofHtml +
+          '<section class="mono-panel" id="mono-archival-panel" style="display:none;"></section>';
 
         setLevelVisibility(4);
         if (matchedComp) wireComparison("mono");
 
         if (item.lat != null && typeof L !== "undefined") {
-          if (monoMap) { monoMap.remove(); monoMap = null; }
+          if (monoMap) { monoMap.remove(); monoMap = null; monoTiles = null; monoLabels = null; monoRouteLayer = null; }
           setTimeout(() => {
+            if (token !== monoLoadToken) return;
             const mapEl = document.getElementById("mono-map");
             if (!mapEl) return;
-            monoMap = L.map(mapEl, { center: [item.lat, item.lon], zoom: 17, zoomControl: true });
-            addEsriBasemap(monoMap, true, false);
+            const defaultZoom = item.bucket_key === "highways" ? 13 : 16;
+            monoMap = L.map(mapEl, { center: [item.lat, item.lon], zoom: defaultZoom, zoomControl: true });
+            [monoTiles, monoLabels] = addEsriBasemap(monoMap, "sat", false);
             L.circleMarker([item.lat, item.lon], {
               radius: 9, fillColor: "#164e38", color: "#ffffff", weight: 2.5, fillOpacity: 0.95
             }).addTo(monoMap);
+
+            monoEl.querySelectorAll("[data-mmode]").forEach((btn) => {
+              btn.addEventListener("click", () => {
+                const mode = btn.dataset.mmode;
+                monoEl.querySelectorAll("[data-mmode]").forEach((b) => b.classList.toggle("active", b.dataset.mmode === mode));
+                if (monoTiles) monoMap.removeLayer(monoTiles);
+                if (monoLabels) monoMap.removeLayer(monoLabels);
+                [monoTiles, monoLabels] = addEsriBasemap(monoMap, mode, state.theme === "dark");
+              });
+            });
+
+            if (routeSpec) {
+              loadOfficialCaltransRouteOverlay(routeSpec.num, item, token);
+            }
           }, 80);
         }
 
@@ -2112,6 +2793,10 @@
         monoEl.querySelectorAll("[data-jump-mono]").forEach((btn) => {
           btn.addEventListener("click", () => showLevel4(btn.dataset.jumpMono));
         });
+
+        // Fire Live Primary-Source Enrichments (Wikipedia Full History + Commons & Library of Congress Archive)
+        loadLiveWikipediaMonograph(item, token);
+        loadLiveArchivalMedia(item, token);
       }
 
       // =====================================================================
@@ -2503,9 +3188,10 @@
 
       // Boot Daylight Architectural Monograph
       applyTheme(state.theme);
-      const hashMatch = window.location.hash.match(/asset=(\d+)/);
-      if (hashMatch && entryById.has(hashMatch[1])) {
-        showLevel4(hashMatch[1]);
+      const hashMatch = window.location.hash.match(/asset=([^&]+)/);
+      if (hashMatch) {
+        const targetId = decodeURIComponent(hashMatch[1]);
+        if (entryById.has(targetId)) showLevel4(targetId);
       }
     })();
   </script>
