@@ -32,6 +32,10 @@ from urllib.parse import quote
 import httpx
 
 from src.db.store import SignalStore
+from src.ingest.ca_highways import (
+    fetch_all_california_highway_articles,
+    synthesize_caltrans_corridor_waves,
+)
 from src.render.site import (
     ASSET_BUCKETS,
     SUB_BUCKETS,
@@ -216,28 +220,28 @@ STATEWIDE_ICONS: list[tuple[str, str, str, str]] = [
     ("Bidwell Bar Bridge", "BUT", "bridges", "bridges_local"),
     ("Fernbridge, California", "HUM", "bridges", "bridges_historic"),
     ("Samoa Bridge", "HUM", "bridges", "bridges_bay"),
-    ("Gaviota Gorge Tunnel", "SB", "highways", "hwy_us101"),
+    ("Gaviota Gorge Tunnel", "SB", "highways", "hwy_historic_align"),
     # Highways & Tunnels
-    ("Arroyo Seco Parkway", "LA", "highways", "hwy_us101"),
-    ("Caldecott Tunnel", "ALA", "highways", "hwy_peninsula"),
-    ("Robin Williams Tunnel", "MRN", "highways", "hwy_us101"),
-    ("Yerba Buena Tunnel", "SF", "highways", "hwy_peninsula"),
-    ("Robert C. Levy Tunnel", "SF", "highways", "hwy_peninsula"),
-    ("Tom Lantos Tunnels", "SM", "highways", "hwy_sr1"),
-    ("California State Route 1", "MON", "highways", "hwy_sr1"),
-    ("U.S. Route 101 in California", "LA", "highways", "hwy_us101"),
-    ("Interstate 5 in California", "SAC", "highways", "hwy_us101"),
-    ("Interstate 80 in California", "SAC", "highways", "hwy_peninsula"),
-    ("Interstate 10 in California", "LA", "highways", "hwy_us101"),
-    ("Interstate 405 (California)", "LA", "highways", "hwy_us101"),
-    ("Interstate 280 (California)", "SM", "highways", "hwy_peninsula"),
-    ("California State Route 99", "FRE", "highways", "hwy_monterey"),
-    ("Four Level Interchange", "LA", "highways", "hwy_us101"),
-    ("Judge Harry Pregerson Interchange", "LA", "highways", "hwy_us101"),
-    ("MacArthur Maze", "ALA", "highways", "hwy_peninsula"),
-    ("Cajon Pass", "SBD", "highways", "hwy_us101"),
-    ("Donner Pass", "NEV", "highways", "hwy_peninsula"),
-    ("Grapevine, California", "KER", "highways", "hwy_us101"),
+    ("Arroyo Seco Parkway", "LA", "highways", "hwy_historic_align"),
+    ("Caldecott Tunnel", "ALA", "highways", "hwy_historic_align"),
+    ("Robin Williams Tunnel", "MRN", "highways", "hwy_historic_align"),
+    ("Yerba Buena Tunnel", "SF", "highways", "hwy_historic_align"),
+    ("Robert C. Levy Tunnel", "SF", "highways", "hwy_historic_align"),
+    ("Tom Lantos Tunnels", "SM", "highways", "hwy_historic_align"),
+    ("California State Route 1", "MON", "highways", "hwy_state_routes"),
+    ("U.S. Route 101 in California", "LA", "highways", "hwy_us_routes"),
+    ("Interstate 5 in California", "SAC", "highways", "hwy_interstates"),
+    ("Interstate 80 in California", "SAC", "highways", "hwy_interstates"),
+    ("Interstate 10 in California", "LA", "highways", "hwy_interstates"),
+    ("Interstate 405 (California)", "LA", "highways", "hwy_interstates"),
+    ("Interstate 280 (California)", "SM", "highways", "hwy_interstates"),
+    ("California State Route 99", "FRE", "highways", "hwy_state_routes"),
+    ("Four Level Interchange", "LA", "highways", "hwy_interstates"),
+    ("Judge Harry Pregerson Interchange", "LA", "highways", "hwy_interstates"),
+    ("MacArthur Maze", "ALA", "highways", "hwy_interstates"),
+    ("Cajon Pass", "SBD", "highways", "hwy_historic_align"),
+    ("Donner Pass", "NEV", "highways", "hwy_historic_align"),
+    ("Grapevine, California", "KER", "highways", "hwy_historic_align"),
     # Dams, Aqueducts, Wharves & Lighthouses
     ("Oroville Dam", "BUT", "wharves_water", "water_dams"),
     ("Shasta Dam", "SHA", "wharves_water", "water_dams"),
@@ -314,11 +318,11 @@ STATEWIDE_ICONS: list[tuple[str, str, str, str]] = [
     ("San Felipe Division", "SBT", "wharves_water", "water_dams"),
     ("New Idria Mercury Mine", "SBT", "buildings", "civic_heritage"),
     ("Panoche Valley Solar Farm", "SBT", "buildings", "civic_aviation"),
-    ("Pacheco Pass", "SBT", "highways", "hwy_monterey"),
-    ("California State Route 25", "SBT", "highways", "hwy_monterey"),
-    ("California State Route 156", "SBT", "highways", "hwy_monterey"),
-    ("California State Route 129", "SBT", "highways", "hwy_monterey"),
-    ("California State Route 146", "SBT", "highways", "hwy_monterey"),
+    ("Pacheco Pass", "SBT", "highways", "hwy_historic_align"),
+    ("California State Route 25", "SBT", "highways", "hwy_state_routes"),
+    ("California State Route 156", "SBT", "highways", "hwy_state_routes"),
+    ("California State Route 129", "SBT", "highways", "hwy_state_routes"),
+    ("California State Route 146", "SBT", "highways", "hwy_state_routes"),
     ("Yosemite National Park", "MPA", "wharves_water", "water_coast"),
     ("Sequoia National Park", "TUL", "wharves_water", "water_coast"),
     ("Lassen Volcanic National Park", "SHA", "wharves_water", "water_coast"),
@@ -893,7 +897,7 @@ def _classify_nrhp_buckets(name: str, res_type: str) -> tuple[str, str, str, str
     if any(k in low for k in ("wharf", "pier", "harbor", "ferry", "shipyard", "dock", "cannery")):
         return ("wharves_water", "Dams, Wharves & Coastal Works", "water_wharves", "Wharves, Piers & Harbors", "wharf")
     if any(k in low for k in ("highway", "tunnel", "parkway", "road", "turnpike", "stagecoach")):
-        return ("highways", "Highways, Freeways & Tunnels", "hwy_monterey", "Monterey Arterials (SR 156, SR 68 & Local Roads)", "tunnel" if "tunnel" in low else "highway")
+        return ("highways", "Highways, Freeways & Tunnels", "hwy_historic_align", "Historical Alignments, Passes & Tunnels", "tunnel" if "tunnel" in low else "highway")
     if any(k in low for k in ("depot", "railroad", "railway", "station", "airport", "hangar", "airfield", "powerhouse", "power plant", "substation", "carbarn")):
         return ("buildings", "Airports, Transit & Civic Works", "civic_aviation", "Airports, Rail & Research Facilities", "airport" if "airport" in low else "civic")
     if any(k in low for k in ("courthouse", "city hall", "post office", "custom house", "capitol", "library", "firehouse", "fire station", "school", "civic", "auditorium", "hospital", "jail", "armory", "hall of records", "federal building", "observatory")):
@@ -1517,15 +1521,16 @@ def build_california_shards(
 
         chls = fetch_california_historical_landmarks(client, county_centroids, bridge_grid)
         airports = fetch_california_airports(client, county_centroids, bridge_grid)
-        highways = fetch_statewide_highway_histories(client, county_centroids)
+        wiki_highways = fetch_all_california_highway_articles(client, CA_COUNTIES, county_centroids)
+        corridor_waves = synthesize_caltrans_corridor_waves(bridges)
     local_deep = load_deep_local_county_records(db_path)
 
     # Group all records by county_slug, deduplicating non-bridge items by normalized headline
     by_county: dict[str, list[dict[str, Any]]] = defaultdict(list)
     seen_titles: set[tuple[str, str]] = set()
 
-    # Priority order: icons (with photos) -> local_deep -> chls -> highways -> airports -> nrhp -> dams -> bridges
-    for rec in icons + local_deep + chls + highways + airports + nrhp + dams + bridges:
+    # Priority order: icons (with photos) -> local_deep -> wiki_highways -> corridor_waves -> chls -> airports -> nrhp -> dams -> bridges
+    for rec in icons + local_deep + wiki_highways + corridor_waves + chls + airports + nrhp + dams + bridges:
         cslug = rec["county_slug"]
         norm_h = re.sub(r"\W+", "", str(rec.get("headline") or "").lower())
         if rec.get("bucket_key") != "bridges":

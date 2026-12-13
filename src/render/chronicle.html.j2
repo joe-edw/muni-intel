@@ -1331,6 +1331,7 @@
             {% endif %}
           </select>
           <button type="button" class="era-chip" id="rmap-sat-btn">Satellite</button>
+          <button type="button" class="era-chip" id="rmap-topo-btn">USGS Topo</button>
           <button type="button" class="era-chip" id="rmap-era-color-btn">Color by Era</button>
         </div>
 
@@ -1516,12 +1517,12 @@
         eraFilter: "",
         sort: "asc",
         rendered: 0,
-        scopedSat: false,
+        scopedMode: "street", // "street" | "sat" | "topo"
         // Regional Map State
         rmapInit: false,
         rmapBucket: "",
         rmapCounty: "",
-        rmapSat: false,
+        rmapMode: "street", // "street" | "sat" | "topo"
         rmapEraColor: false,
         rmapMaxYear: 2026,
         rmapPlaying: false,
@@ -1550,14 +1551,18 @@
         return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
       }
 
-      function addEsriBasemap(targetMap, isSat, isDark) {
+      function addEsriBasemap(targetMap, mode, isDark) {
         let base, labels = null;
-        if (isSat) {
+        if (mode === true || mode === "sat") {
           base = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
             attribution: "Tiles &copy; Esri", maxNativeZoom: 18, maxZoom: 19
           }).addTo(targetMap);
           labels = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {
             maxNativeZoom: 18, maxZoom: 19, opacity: 0.9
+          }).addTo(targetMap);
+        } else if (mode === "topo") {
+          base = L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}", {
+            attribution: "Tiles &copy; USGS The National Map", maxNativeZoom: 16, maxZoom: 19
           }).addTo(targetMap);
         } else if (isDark) {
           base = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
@@ -1831,7 +1836,7 @@
         if (!scopedMap) return;
         if (scopedTiles) scopedMap.removeLayer(scopedTiles);
         if (scopedLabels) scopedMap.removeLayer(scopedLabels);
-        [scopedTiles, scopedLabels] = addEsriBasemap(scopedMap, state.scopedSat, state.theme === "dark");
+        [scopedTiles, scopedLabels] = addEsriBasemap(scopedMap, state.scopedMode, state.theme === "dark");
       }
 
       function showLevel3(bucketKey, subKey) {
@@ -1868,7 +1873,10 @@
               '</div>' +
             '</div>' +
             '<div class="scoped-map-card">' +
-              '<button type="button" class="map-float-btn" id="scoped-sat-btn">Satellite</button>' +
+              '<div style="position:absolute;top:10px;right:10px;z-index:450;display:flex;gap:5px;">' +
+                '<button type="button" class="map-float-btn" style="position:static;" id="scoped-sat-btn">Satellite</button>' +
+                '<button type="button" class="map-float-btn" style="position:static;" id="scoped-topo-btn">USGS Topo</button>' +
+              '</div>' +
               '<div id="scoped-map"></div>' +
             '</div>' +
           '</section>' +
@@ -1930,8 +1938,15 @@
           renderCollection(true);
         });
         document.getElementById("scoped-sat-btn").addEventListener("click", function () {
-          state.scopedSat = !state.scopedSat;
-          this.classList.toggle("active", state.scopedSat);
+          state.scopedMode = state.scopedMode === "sat" ? "street" : "sat";
+          this.classList.toggle("active", state.scopedMode === "sat");
+          document.getElementById("scoped-topo-btn").classList.remove("active");
+          refreshScopedBasemap();
+        });
+        document.getElementById("scoped-topo-btn").addEventListener("click", function () {
+          state.scopedMode = state.scopedMode === "topo" ? "street" : "topo";
+          this.classList.toggle("active", state.scopedMode === "topo");
+          document.getElementById("scoped-sat-btn").classList.remove("active");
           refreshScopedBasemap();
         });
         document.getElementById("l3-more").addEventListener("click", () => renderCollection(false));
@@ -2116,7 +2131,7 @@
         if (!regionalMap) return;
         if (regionalTiles) regionalMap.removeLayer(regionalTiles);
         if (regionalLabels) regionalMap.removeLayer(regionalLabels);
-        [regionalTiles, regionalLabels] = addEsriBasemap(regionalMap, state.rmapSat, state.theme === "dark");
+        [regionalTiles, regionalLabels] = addEsriBasemap(regionalMap, state.rmapMode, state.theme === "dark");
       }
 
       function eraColor(yr) {
@@ -2439,8 +2454,15 @@
         }
       });
       document.getElementById("rmap-sat-btn").addEventListener("click", function () {
-        state.rmapSat = !state.rmapSat;
-        this.classList.toggle("active", state.rmapSat);
+        state.rmapMode = state.rmapMode === "sat" ? "street" : "sat";
+        this.classList.toggle("active", state.rmapMode === "sat");
+        document.getElementById("rmap-topo-btn").classList.remove("active");
+        refreshRegionalBasemap();
+      });
+      document.getElementById("rmap-topo-btn").addEventListener("click", function () {
+        state.rmapMode = state.rmapMode === "topo" ? "street" : "topo";
+        this.classList.toggle("active", state.rmapMode === "topo");
+        document.getElementById("rmap-sat-btn").classList.remove("active");
         refreshRegionalBasemap();
       });
       document.getElementById("rmap-era-color-btn").addEventListener("click", function () {

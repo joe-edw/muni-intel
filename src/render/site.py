@@ -53,10 +53,10 @@ SUB_BUCKETS: dict[str, list[tuple[str, str, str]]] = {
         ("bridges_local", "County & Local Creek Bridges", "Municipal and rural crossings over rivers, creeks, sloughs & rail corridors"),
     ],
     "highways": [
-        ("hwy_sr1", "State Route 1 (Coast Highway)", "Big Sur cliff cuts, Scenic Highway designation, Devil's Slide & the Tom Lantos Tunnels"),
-        ("hwy_us101", "U.S. Route 101 (Bayshore & Salinas)", "Bayshore Freeway upgrades, Prunedale improvements & Salinas Valley corridor milestones"),
-        ("hwy_peninsula", "Peninsula Routes (I-280, SR 92, SR 84, SR 82)", "Junipero Serra Freeway, San Mateo–Half Moon Bay corridor, Woodside Road & El Camino Real"),
-        ("hwy_monterey", "Monterey Arterials (SR 156, SR 68 & Local Roads)", "Castroville–Prunedale expressways, Holman Highway, Carmel Valley & county road works"),
+        ("hwy_interstates", "Interstates & Major Freeways", "Interstate construction, lane widenings & freeway interchanges (I-5, I-10, I-80, I-280, I-405, I-580, I-880)"),
+        ("hwy_us_routes", "Historic U.S. Routes", "U.S. 101, U.S. 50, U.S. 395, U.S. 99 & Route 66 freeway conversions, bypasses & alignments"),
+        ("hwy_state_routes", "California State Routes & Widenings", "State Route 1, SR 25, SR 99, SR 156 & statewide Caltrans expressway expansions and build-out waves"),
+        ("hwy_historic_align", "Historical Alignments, Passes & Tunnels", "Bypassed roads, mountain passes, tunnels & early alignments (Ridge Route, Devil's Slide, Pacheco Pass, Caldecott)"),
     ],
     "wharves_water": [
         ("water_wharves", "Wharves, Piers & Harbors", "Historic fishing wharves, municipal piers, commercial harbors & waterfront redevelopment"),
@@ -475,14 +475,14 @@ def _classify_sub_bucket(sig: StoredSignal, bucket_key: str, year_int: int) -> t
         else:
             sub = "bridges_local"
     elif bucket_key == "highways":
-        if any(k in blob for k in ("state route 1", "highway 1", "devil's slide", "tom lantos", "big sur", "cabrillo")):
-            sub = "hwy_sr1"
-        elif any(k in blob for k in ("u.s. route 101", "us 101", "highway 101", "bayshore")):
-            sub = "hwy_us101"
-        elif any(k in blob for k in ("280", "route 92", "highway 92", "route 84", "highway 84", "route 82", "el camino", "san mateo")):
-            sub = "hwy_peninsula"
+        if any(k in blob for k in ("ridge route", "devil's slide", "tom lantos", "tunnel", "pass", "former alignment", "old alignment", "plank road", "el camino real", "route 66", "relinquished")):
+            sub = "hwy_historic_align"
+        elif any(k in blob for k in ("interstate ", "i-5", "i-8", "i-10", "i-15", "i-80", "i-280", "i-405", "i-580", "i-680", "i-880")):
+            sub = "hwy_interstates"
+        elif any(k in blob for k in ("u.s. route", "us 101", "u.s. 101", "highway 101", "bayshore", "us 50", "us 395", "us 99")):
+            sub = "hwy_us_routes"
         else:
-            sub = "hwy_monterey"
+            sub = "hwy_state_routes"
     elif bucket_key == "wharves_water":
         if any(k in blob for k in ("lighthouse", "light station", "lightstation", "point montara light", "pigeon point", "point sur light", "point pinos")):
             sub = "water_lights"
