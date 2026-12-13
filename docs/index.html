@@ -3,123 +3,188 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Municipal Intelligence Archive — California County Land Use, Public Works &amp; Contract Signals</title>
-  <meta name="description" content="Weekly California county commercial development, rezoning, CEQA, public works, and major procurement signals extracted from live Planning Commission and Board of Supervisors agendas." />
-  <meta property="og:title" content="Municipal Intelligence Archive — High-Priority County Signals" />
+  <title>Muni Intel — Interactive California County Civic Archive &amp; Project Explorer</title>
+  <meta name="description" content="Searchable California county archive and intelligence radar covering land use, rezoning, CEQA, public works infrastructure, and major procurement contracts." />
+  <meta property="og:title" content="Muni Intel — California Municipal Intelligence Explorer" />
   <meta property="og:description" content="33 high-priority county signals totaling $151,865,147 ($151.87M) across Monterey County, San Mateo County." />
   <meta property="og:type" content="website" />
   <style>
     :root {
-      --bg: #f6f8fb;
+      --bg: #f1f5f9;
       --surface: #ffffff;
+      --surface-soft: #f8fafc;
       --ink: #0f172a;
-      --muted: #475569;
+      --ink-secondary: #334155;
+      --muted: #64748b;
       --border: #e2e8f0;
+      --border-strong: #cbd5e1;
       --accent: #1d4ed8;
       --accent-dark: #1e40af;
-      --accent-soft: #eff6ff;
-      --badge-high: #991b1b;
-      --badge-high-bg: #fef2f2;
-      --badge-mid: #1e40af;
-      --badge-mid-bg: #eff6ff;
-      --lock-bg: #f8fafc;
+      --emerald: #059669;
+      --emerald-bg: #ecfdf5;
+      --purple: #6d28d9;
+      --purple-bg: #f5f3ff;
+      --sky: #0369a1;
+      --sky-bg: #f0f9ff;
+      --amber: #b45309;
+      --amber-bg: #fffbeb;
+      --crimson: #991b1b;
+      --crimson-bg: #fef2f2;
       --radius: 12px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.08);
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       background: var(--bg);
       color: var(--ink);
-      line-height: 1.6;
+      line-height: 1.55;
       -webkit-font-smoothing: antialiased;
     }
 
-    .hero {
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #1e3a8a 100%);
-      color: #f8fafc;
-      padding: 2.75rem 1.25rem 2.25rem;
-      border-bottom: 1px solid #1e293b;
-    }
-
     .container {
-      max-width: 1080px;
+      max-width: 1140px;
       margin: 0 auto;
       padding: 0 1.25rem;
     }
 
-    .hero-top {
+    /* Sticky App Navbar */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      color: #f8fafc;
+    }
+
+    .nav-inner {
       display: flex;
-      flex-wrap: wrap;
+      align-items: center;
       justify-content: space-between;
-      align-items: flex-start;
       gap: 1rem;
+      height: 60px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      text-decoration: none;
+      color: #ffffff;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-size: 1.05rem;
+    }
+
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      font-size: 0.8rem;
+      font-weight: 900;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+    }
+
+    .nav-links a {
+      color: #cbd5e1;
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .nav-links a:hover { color: #ffffff; }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      background: var(--accent);
+      color: #ffffff !important;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.86rem;
+      padding: 0.55rem 1.05rem;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .cta-btn:hover { background: var(--accent-dark); }
+
+    .cta-btn-outline {
+      background: transparent;
+      color: #f8fafc !important;
+      border-color: rgba(148, 163, 184, 0.4);
+    }
+
+    .cta-btn-outline:hover { background: rgba(255, 255, 255, 0.08); }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 58%, #1e3a8a 100%);
+      color: #f8fafc;
+      padding: 2.5rem 0 3.25rem;
     }
 
     .eyebrow {
-      display: inline-block;
-      font-size: 0.75rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.74rem;
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
       color: #93c5fd;
-      margin-bottom: 0.5rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #34d399;
+      display: inline-block;
     }
 
     .hero h1 {
-      margin: 0 0 0.5rem;
-      font-size: clamp(1.6rem, 3.2vw, 2.35rem);
-      line-height: 1.2;
-      letter-spacing: -0.02em;
+      margin: 0 0 0.6rem;
+      font-size: clamp(1.65rem, 3.2vw, 2.4rem);
+      line-height: 1.18;
+      letter-spacing: -0.025em;
+      max-width: 780px;
     }
 
     .hero p {
       margin: 0;
       color: #cbd5e1;
-      max-width: 680px;
+      max-width: 720px;
       font-size: 0.98rem;
     }
 
-    .hero-meta {
-      margin-top: 1rem;
-      font-size: 0.85rem;
-      color: #94a3b8;
-    }
-
-    .cta-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      background: var(--accent);
-      color: #ffffff;
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 0.88rem;
-      padding: 0.6rem 1.05rem;
-      border-radius: 8px;
-      border: 1px solid transparent;
-      transition: background 0.15s ease, transform 0.1s ease;
-      white-space: nowrap;
-    }
-
-    .cta-btn:hover {
-      background: var(--accent-dark);
-    }
-
-    .cta-btn-sm {
-      padding: 0.42rem 0.8rem;
-      font-size: 0.82rem;
-    }
-
+    /* KPI Strip */
     .metrics-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-      gap: 0.9rem;
-      margin: -1.5rem auto 1.5rem;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 0.85rem;
+      margin: -2rem auto 1.5rem;
       position: relative;
       z-index: 2;
     }
@@ -128,294 +193,563 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 1rem 1.15rem;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+      padding: 1rem 1.1rem;
+      box-shadow: var(--shadow-sm);
     }
 
     .metric-label {
-      font-size: 0.78rem;
-      font-weight: 600;
+      font-size: 0.72rem;
+      font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
       color: var(--muted);
-      margin-bottom: 0.25rem;
     }
 
     .metric-value {
       font-size: 1.45rem;
-      font-weight: 700;
-      color: var(--ink);
+      font-weight: 800;
+      margin-top: 0.2rem;
       letter-spacing: -0.02em;
     }
 
+    .metric-sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 0.15rem;
+    }
+
+    /* View Tabs */
+    .tabs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .tab-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-secondary);
+      border-radius: 999px;
+      padding: 0.45rem 0.95rem;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover { border-color: var(--border-strong); color: var(--ink); }
+
+    .tab-btn.active {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+
+    .tab-count {
+      font-size: 0.74rem;
+      padding: 0.08rem 0.42rem;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+    }
+
+    .tab-btn.active .tab-count {
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+    }
+
+    /* Filter Toolbar */
     .filter-bar {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 1rem 1.15rem;
-      margin-bottom: 1.5rem;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.9rem;
+      padding: 0.95rem 1.1rem;
+      margin-bottom: 1.25rem;
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1.1fr 0.9fr auto;
+      gap: 0.75rem;
+      align-items: end;
+      box-shadow: var(--shadow-sm);
     }
 
     .filter-group {
       display: flex;
       flex-direction: column;
       gap: 0.25rem;
-      min-width: 190px;
-      flex: 1 1 200px;
     }
 
     .filter-group label {
-      font-size: 0.76rem;
-      font-weight: 600;
+      font-size: 0.71rem;
+      font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
       color: var(--muted);
     }
 
+    .filter-group input,
     .filter-group select {
-      appearance: none;
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
+      background: var(--surface-soft);
+      border: 1px solid var(--border-strong);
       border-radius: 8px;
-      padding: 0.55rem 0.75rem;
-      font-size: 0.92rem;
+      padding: 0.52rem 0.72rem;
+      font-size: 0.88rem;
       color: var(--ink);
-      cursor: pointer;
+      width: 100%;
     }
 
-    .filter-status {
-      margin-left: auto;
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      font-size: 0.88rem;
-      color: var(--muted);
+    .filter-group input:focus,
+    .filter-group select:focus {
+      outline: 2px solid rgba(29, 78, 216, 0.25);
+      border-color: var(--accent);
     }
 
     .reset-btn {
-      background: transparent;
-      border: 1px solid #cbd5e1;
+      background: var(--surface-soft);
+      border: 1px solid var(--border-strong);
       border-radius: 8px;
-      padding: 0.45rem 0.75rem;
+      padding: 0.52rem 0.85rem;
       font-size: 0.84rem;
-      color: var(--ink);
+      font-weight: 600;
+      color: var(--ink-secondary);
       cursor: pointer;
     }
 
-    .reset-btn:hover {
-      background: #f1f5f9;
+    .reset-btn:hover { background: #e2e8f0; color: var(--ink); }
+
+    .results-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.85rem;
+      font-size: 0.84rem;
+      color: var(--muted);
     }
 
+    /* Signal Feed Cards */
     .signal-list {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 1rem;
+      gap: 0.75rem;
       margin-bottom: 2.5rem;
     }
 
     .signal-card {
       background: var(--surface);
       border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
       border-radius: var(--radius);
-      padding: 1.25rem 1.35rem;
-      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+      padding: 1.05rem 1.25rem;
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease;
     }
 
-    .card-header {
+    .signal-card:hover {
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-md);
+      border-color: var(--border-strong);
+    }
+
+    .signal-card[data-sector="land_use"] { border-left-color: var(--purple); }
+    .signal-card[data-sector="public_works"] { border-left-color: var(--sky); }
+    .signal-card[data-sector="major_contracts"] { border-left-color: var(--emerald); }
+    .signal-card[data-sector="watchlist"] { border-left-color: var(--muted); }
+
+    .card-top {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 0.5rem;
-      margin-bottom: 0.65rem;
-      font-size: 0.82rem;
-    }
-
-    .score-badge {
-      display: inline-flex;
-      align-items: center;
-      font-weight: 700;
-      padding: 0.2rem 0.55rem;
-      border-radius: 999px;
-      font-size: 0.78rem;
-    }
-
-    .score-critical {
-      background: var(--badge-high-bg);
-      color: var(--badge-high);
-      border: 1px solid #fecaca;
-    }
-
-    .score-high {
-      background: var(--badge-mid-bg);
-      color: var(--badge-mid);
-      border: 1px solid #bfdbfe;
+      gap: 0.45rem;
+      margin-bottom: 0.5rem;
+      font-size: 0.77rem;
     }
 
     .pill {
-      display: inline-block;
-      padding: 0.18rem 0.55rem;
-      border-radius: 6px;
-      background: #f1f5f9;
-      color: #334155;
-      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.74rem;
     }
 
-    .pill-update {
-      background: #fef3c7;
-      color: #92400e;
-      border: 1px solid #fde68a;
-    }
+    .pill-critical { background: var(--crimson-bg); color: var(--crimson); border: 1px solid #fecaca; }
+    .pill-high { background: #eff6ff; color: var(--accent); border: 1px solid #bfdbfe; }
+    .pill-county { background: #f1f5f9; color: var(--ink-secondary); border-radius: 6px; }
+    .pill-sector { background: var(--surface-soft); color: var(--muted); border: 1px solid var(--border); border-radius: 6px; }
+    .pill-value { background: var(--emerald-bg); color: #065f46; border: 1px solid #a7f3d0; border-radius: 6px; }
+    .pill-upcoming { background: #dbeafe; color: #1e40af; border-radius: 6px; }
+    .pill-historical { background: #f1f5f9; color: #475569; border-radius: 6px; }
+    .pill-consent { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; border-radius: 6px; }
+    .pill-update { background: #fce7f3; color: #9d174d; border-radius: 6px; }
 
     .card-date {
-      color: var(--muted);
       margin-left: auto;
-      font-weight: 500;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.8rem;
     }
 
     .signal-card h2 {
-      margin: 0 0 0.55rem;
-      font-size: 1.15rem;
+      margin: 0 0 0.4rem;
+      font-size: 1.06rem;
       line-height: 1.35;
       color: var(--ink);
     }
 
-    .signal-summary {
-      margin: 0 0 1rem;
-      color: #334155;
-      font-size: 0.95rem;
+    .card-summary {
+      margin: 0 0 0.75rem;
+      font-size: 0.9rem;
+      color: var(--ink-secondary);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
 
-    .pro-gate {
+    .card-footer {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 0.85rem;
-      background: var(--lock-bg);
-      border: 1px dashed #cbd5e1;
-      border-radius: 10px;
-      padding: 0.8rem 1rem;
-    }
-
-    .pro-gate-fields {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.65rem 1.25rem;
-      font-size: 0.83rem;
+      gap: 0.65rem;
+      padding-top: 0.65rem;
+      border-top: 1px solid #f1f5f9;
+      font-size: 0.8rem;
       color: var(--muted);
     }
 
-    .pro-gate-fields strong {
-      color: var(--ink);
+    .lock-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 0.9rem;
+    }
+
+    .inspect-link {
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.82rem;
     }
 
     .empty-state {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 2.25rem;
+      padding: 2.5rem 1.5rem;
       text-align: center;
       color: var(--muted);
       display: none;
+      margin-bottom: 2rem;
     }
 
-    .subscribe-box {
-      background: #0f172a;
-      color: #f8fafc;
-      border-radius: var(--radius);
-      padding: 2rem 1.5rem;
-      margin: 2rem 0 2.5rem;
+    /* Slide-Over Detail Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.48);
+      z-index: 60;
+      display: none;
+    }
+
+    .drawer-backdrop.open { display: block; }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      height: 100vh;
+      width: min(540px, 100vw);
+      background: var(--surface);
+      z-index: 70;
+      box-shadow: -8px 0 32px rgba(15, 23, 42, 0.18);
+      transform: translateX(100%);
+      transition: transform 0.2s ease;
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
+    }
+
+    .drawer.open { transform: translateX(0); }
+
+    .drawer-header {
+      padding: 1.15rem 1.35rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 1.25rem;
+      gap: 1rem;
+      background: var(--surface-soft);
     }
 
-    .subscribe-box h3 {
-      margin: 0 0 0.35rem;
-      font-size: 1.25rem;
+    .drawer-close {
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 0.35rem 0.7rem;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--ink);
     }
 
-    .subscribe-box p {
-      margin: 0;
-      color: #cbd5e1;
-      max-width: 640px;
-      font-size: 0.93rem;
+    .drawer-body {
+      padding: 1.35rem;
+      overflow-y: auto;
+      flex: 1;
     }
+
+    .drawer-title {
+      margin: 0.6rem 0 0.75rem;
+      font-size: 1.22rem;
+      line-height: 1.32;
+    }
+
+    .drawer-meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+      margin: 1rem 0;
+      padding: 0.9rem;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.83rem;
+    }
+
+    .drawer-meta-item strong {
+      display: block;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .pro-vault {
+      margin-top: 1.25rem;
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 12px;
+      padding: 1.15rem 1.2rem;
+    }
+
+    .pro-vault h4 {
+      margin: 0 0 0.65rem;
+      font-size: 0.95rem;
+      color: #93c5fd;
+    }
+
+    .vault-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.45rem 0;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      font-size: 0.83rem;
+    }
+
+    .vault-row:last-of-type { border-bottom: none; margin-bottom: 0.9rem; }
+
+    .vault-lock {
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: rgba(59, 130, 246, 0.22);
+      color: #bfdbfe;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+    }
+
+    /* 3-Tier Audience & Pricing Section */
+    .tiers-section {
+      margin: 2.5rem 0 3rem;
+    }
+
+    .section-heading {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .section-heading h2 {
+      margin: 0 0 0.4rem;
+      font-size: 1.65rem;
+      letter-spacing: -0.02em;
+    }
+
+    .section-heading p {
+      margin: 0 auto;
+      max-width: 660px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .tiers-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.1rem;
+    }
+
+    .tier-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .tier-card.featured {
+      border: 2px solid var(--accent);
+      box-shadow: var(--shadow-md);
+      position: relative;
+    }
+
+    .tier-badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 0.2rem 0.55rem;
+      border-radius: 5px;
+      margin-bottom: 0.65rem;
+      width: fit-content;
+    }
+
+    .tier-card h3 { margin: 0 0 0.25rem; font-size: 1.2rem; }
+    .tier-audience { font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
+
+    .tier-features {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 1.35rem;
+      font-size: 0.88rem;
+      color: var(--ink-secondary);
+      flex: 1;
+    }
+
+    .tier-features li {
+      padding: 0.35rem 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .tier-features li:last-child { border-bottom: none; }
 
     footer {
       border-top: 1px solid var(--border);
       padding: 1.5rem 0 2.5rem;
       color: var(--muted);
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       text-align: center;
     }
 
-    @media (max-width: 640px) {
-      .hero {
-        padding: 2rem 0.5rem 2.25rem;
+    @media (max-width: 860px) {
+      .filter-bar {
+        grid-template-columns: 1fr 1fr;
       }
-      .card-date {
-        margin-left: 0;
+      .nav-links a:not(.cta-btn) { display: none; }
+    }
+
+    @media (max-width: 540px) {
+      .filter-bar {
+        grid-template-columns: 1fr;
       }
-      .filter-status {
-        margin-left: 0;
-        width: 100%;
-        justify-content: space-between;
-      }
+      .card-date { margin-left: 0; }
     }
   </style>
 </head>
 <body>
-  <header class="hero">
-    <div class="container">
-      <div class="hero-top">
-        <div>
-          <span class="eyebrow">California Municipal Intelligence · Public Archive</span>
-          <h1>County Land Use, Public Works &amp; Contract Signals</h1>
-          <p>
-            High-priority commercial development, zoning, CEQA, infrastructure, and procurement signals
-            extracted weekly from live California county Planning Commission and Board of Supervisors agendas.
-          </p>
-          <div class="hero-meta">
-            Issue <strong>2026-W50</strong> · Updated 2026-12-13 · Showing all signals scored ≥ 7/10 (newest first)
-          </div>
-        </div>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">
+        <span class="brand-mark">MI</span>
+        <span>Muni Intel</span>
+      </a>
+      <div class="nav-links">
+        <a href="#explorer">Explorer</a>
+        <a href="#newsrooms">For Newsrooms</a>
+        <a href="#subscribe">Plans &amp; Pricing</a>
         <a href="#subscribe" class="cta-btn">Unlock Pro Data</a>
       </div>
     </div>
+  </nav>
+
+  <header class="hero" id="top">
+    <div class="container">
+      <div class="eyebrow">
+        <span class="live-dot"></span>
+        California Civic Archive &amp; Deal Radar &middot; Issue 2026-W50 &middot; Updated 2026-12-13
+      </div>
+      <h1>Search County Land Use, Public Works &amp; Contract Intelligence</h1>
+      <p>
+        Explore our interactive public archive of California county Planning Commission and Board of Supervisors
+        decisions. Civil engineers, developers, contractors, and newsrooms unlock real-time upcoming bids, APNs,
+        vendor tracking, Consent Calendar spend alerts, and weekly CSV exports.
+      </p>
+    </div>
   </header>
 
-  <main class="container">
-    <section class="metrics-grid" aria-label="Weekly Metrics">
+  <main class="container" id="explorer">
+    <!-- Executive KPI Strip -->
+    <section class="metrics-grid" aria-label="Platform Metrics">
       <div class="metric-card">
-        <div class="metric-label">Tracked Contract Volume</div>
-        <div class="metric-value">$151.87M</div>
+        <div class="metric-label">Tracked Volume</div>
+        <div class="metric-value" style="color:var(--emerald);">$151.87M</div>
+        <div class="metric-sub">Monterey County &amp; San Mateo County</div>
       </div>
       <div class="metric-card">
-        <div class="metric-label">High-Priority Signals (≥ 7)</div>
+        <div class="metric-label">High-Priority Signals</div>
         <div class="metric-value">33</div>
+        <div class="metric-sub">Scored &ge; 7/10</div>
       </div>
       <div class="metric-card">
-        <div class="metric-label">Zoning &amp; CEQA Signals</div>
-        <div class="metric-value">3</div>
+        <div class="metric-label">Upcoming / Historical</div>
+        <div class="metric-value" style="color:var(--accent);">8 / 25</div>
+        <div class="metric-sub">Active hearings vs archive</div>
       </div>
       <div class="metric-card">
-        <div class="metric-label">Public Works Signals</div>
-        <div class="metric-value">4</div>
+        <div class="metric-label">Land Use &amp; PW</div>
+        <div class="metric-value" style="color:var(--purple);">4 / 4</div>
+        <div class="metric-sub">Zoning/CEQA &amp; Infrastructure</div>
       </div>
       <div class="metric-card">
-        <div class="metric-label">Contract / Procurement</div>
-        <div class="metric-value">25</div>
+        <div class="metric-label">Consent Spend Watch</div>
+        <div class="metric-value" style="color:var(--amber);">29</div>
+        <div class="metric-sub">Consent calendar items</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Renewal Dates Tracked</div>
+        <div class="metric-value">22</div>
+        <div class="metric-sub">Known contract expirations</div>
       </div>
     </section>
 
-    <section class="filter-bar" aria-label="Filter Signals">
+    <!-- View Mode Tabs -->
+    <div class="tabs-bar" role="tablist" aria-label="Archive Views">
+      <button type="button" class="tab-btn active" data-tab="all">
+        All High-Priority <span class="tab-count">33</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="upcoming">
+        Upcoming &amp; Active <span class="tab-count">8</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="historical">
+        Historical Archive <span class="tab-count">25</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="consent">
+        Consent Calendar Watch <span class="tab-count">29</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="expiring">
+        Expiring Contracts <span class="tab-count">22</span>
+      </button>
+    </div>
+
+    <!-- Search & Filter Bar -->
+    <section class="filter-bar" aria-label="Search and Filter Signals">
+      <div class="filter-group">
+        <label for="search-input">Search Projects, Roads, Ordinances</label>
+        <input type="search" id="search-input" placeholder="e.g., Prunedale, SB 9, roundabout, hospital, solar..." />
+      </div>
       <div class="filter-group">
         <label for="county-filter">County</label>
         <select id="county-filter">
@@ -425,7 +759,7 @@
         </select>
       </div>
       <div class="filter-group">
-        <label for="category-filter">Category</label>
+        <label for="category-filter">Sector / Category</label>
         <select id="category-filter">
           <option value="">All Categories (5)</option>
           <option value="Commercial Development">Commercial Development</option>
@@ -435,915 +769,1503 @@
           <option value="Zoning / Land Use">Zoning / Land Use</option>
         </select>
       </div>
-      <div class="filter-status">
-        <span id="visible-count">Showing 33 of 33 signals</span>
-        <button type="button" id="reset-filters" class="reset-btn">Reset</button>
+      <div class="filter-group">
+        <label for="sort-select">Sort By</label>
+        <select id="sort-select">
+          <option value="newest">Newest Meeting First</option>
+          <option value="score">Highest Signal Score</option>
+          <option value="value">Largest Contract Value</option>
+        </select>
       </div>
+      <button type="button" id="reset-filters" class="reset-btn">Reset</button>
     </section>
 
+    <div class="results-meta">
+      <span id="visible-count">Showing 33 of 33 signals</span>
+      <span>Click any signal to open the Intelligence Drawer &rarr;</span>
+    </div>
+
+    <!-- Signal Feed -->
     <section class="signal-list" id="signal-list" aria-label="High-Priority Signals">
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="9"
         data-county="Monterey County"
         data-category="Contract / Procurement"
+        data-sector="major_contracts"
+        data-upcoming="true"
+        data-consent="true"
+        data-expiring="true"
+        data-date="2026-12-15"
+        data-score="10"
+        data-value="24000000.0"
+        data-search="monterey county awards countywide uniformed security guard agreements totaling $24m the monterey county board of supervisors is authorizing agreements with ten vendors to provide uniformed security guard services on an as-needed basis. the initial three-year term runs from december 22, 2026, through december 21, 2029, with an aggregate cap of $24,000,000, plus authorization for potential amendments up to $26,400,000. monterey county contract / procurement major contracts (≥ $2m)"
       >
-        <div class="card-header">
-          <span class="score-badge score-critical">
-            Score 10/10
+        <div class="card-top">
+          <span class="pill pill-critical">
+            10/10
           </span>
-          <span class="pill">Monterey County</span>
-          <span class="pill">Contract / Procurement</span>
-          <time class="card-date" datetime="2026-12-15">Meeting: 2026-12-15</time>
+          <span class="pill pill-county">Monterey County</span>
+          <span class="pill pill-sector">Major Contracts (≥ $2M)</span>
+          <span class="pill pill-upcoming">Upcoming</span>
+          <span class="pill pill-consent">Consent Calendar</span>
+          <span class="pill pill-value">$24.00M</span>
+          <time class="card-date" datetime="2026-12-15">2026-12-15</time>
         </div>
 
         <h2>Monterey County Awards Countywide Uniformed Security Guard Agreements Totaling $24M</h2>
-        <p class="signal-summary">The Monterey County Board of Supervisors is authorizing agreements with ten vendors to provide uniformed security guard services on an as-needed basis. The initial three-year term runs from December 22, 2026, through December 21, 2029, with an aggregate cap of $24,000,000, plus authorization for potential amendments up to $26,400,000.</p>
+        <p class="card-summary">The Monterey County Board of Supervisors is authorizing agreements with ten vendors to provide uniformed security guard services on an as-needed basis. The initial three-year term runs from December 22, 2026, through December 21, 2029, with an aggregate cap of $24,000,000, plus authorization for potential amendments up to $26,400,000.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (11):</strong> [Pro Tier]</span>
+            <span><strong>Contract Ends:</strong> 2029-12-21</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="2"
         data-county="Monterey County"
         data-category="Contract / Procurement"
+        data-sector="major_contracts"
+        data-upcoming="true"
+        data-consent="true"
+        data-expiring="true"
+        data-date="2026-12-15"
+        data-score="9"
+        data-value="6570492.0"
+        data-search="natividad medical center awards $6.57m hospitalist services agreement to [pro tier] the monterey county board of supervisors is asked to authorize a professional services agreement with [pro tier] for hospitalist services at natividad medical center. the contract is valued at $6,570,492 for the two-year period spanning january 1, 2027 to december 31, 2028, with authorization for up to three amendments totaling no more than $7,227,541. monterey county contract / procurement major contracts (≥ $2m)"
       >
-        <div class="card-header">
-          <span class="score-badge score-critical">
-            Score 9/10
+        <div class="card-top">
+          <span class="pill pill-critical">
+            9/10
           </span>
-          <span class="pill">Monterey County</span>
-          <span class="pill">Contract / Procurement</span>
-          <time class="card-date" datetime="2026-12-15">Meeting: 2026-12-15</time>
+          <span class="pill pill-county">Monterey County</span>
+          <span class="pill pill-sector">Major Contracts (≥ $2M)</span>
+          <span class="pill pill-upcoming">Upcoming</span>
+          <span class="pill pill-consent">Consent Calendar</span>
+          <span class="pill pill-value">$6.57M</span>
+          <time class="card-date" datetime="2026-12-15">2026-12-15</time>
         </div>
 
         <h2>Natividad Medical Center awards $6.57M hospitalist services agreement to [Pro Tier]</h2>
-        <p class="signal-summary">The Monterey County Board of Supervisors is asked to authorize a professional services agreement with [Pro Tier] for hospitalist services at Natividad Medical Center. The contract is valued at $6,570,492 for the two-year period spanning January 1, 2027 to December 31, 2028, with authorization for up to three amendments totaling no more than $7,227,541.</p>
+        <p class="card-summary">The Monterey County Board of Supervisors is asked to authorize a professional services agreement with [Pro Tier] for hospitalist services at Natividad Medical Center. The contract is valued at $6,570,492 for the two-year period spanning January 1, 2027 to December 31, 2028, with authorization for up to three amendments totaling no more than $7,227,541.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (2):</strong> [Pro Tier]</span>
+            <span><strong>Contract Ends:</strong> 2028-12-31</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="15"
         data-county="Monterey County"
         data-category="Contract / Procurement"
+        data-sector="major_contracts"
+        data-upcoming="true"
+        data-consent="true"
+        data-expiring="true"
+        data-date="2026-12-15"
+        data-score="8"
+        data-value="1500000.0"
+        data-search="monterey county approves human resources consulting services agreements totaling $1.65 million monterey county is authorizing as-needed countywide service agreements for human resources consulting services with ten different vendors based on rfp #10969. the initial aggregate contract amount is set at $1,500,000 for a five-year term ending june 30, 2031, with potential extensions and a 10% amendment allowance bringing the total maximum to $1,650,000. monterey county contract / procurement major contracts (≥ $2m)"
       >
-        <div class="card-header">
-          <span class="score-badge score-high">
-            Score 8/10
+        <div class="card-top">
+          <span class="pill pill-high">
+            8/10
           </span>
-          <span class="pill">Monterey County</span>
-          <span class="pill">Contract / Procurement</span>
-          <time class="card-date" datetime="2026-12-15">Meeting: 2026-12-15</time>
+          <span class="pill pill-county">Monterey County</span>
+          <span class="pill pill-sector">Major Contracts (≥ $2M)</span>
+          <span class="pill pill-upcoming">Upcoming</span>
+          <span class="pill pill-consent">Consent Calendar</span>
+          <span class="pill pill-value">$1.50M</span>
+          <time class="card-date" datetime="2026-12-15">2026-12-15</time>
         </div>
 
         <h2>Monterey County Approves Human Resources Consulting Services Agreements Totaling $1.65 Million</h2>
-        <p class="signal-summary">Monterey County is authorizing as-needed countywide service agreements for Human Resources consulting services with ten different vendors based on RFP #10969. The initial aggregate contract amount is set at $1,500,000 for a five-year term ending June 30, 2031, with potential extensions and a 10% amendment allowance bringing the total maximum to $1,650,000.</p>
+        <p class="card-summary">Monterey County is authorizing as-needed countywide service agreements for Human Resources consulting services with ten different vendors based on RFP #10969. The initial aggregate contract amount is set at $1,500,000 for a five-year term ending June 30, 2031, with potential extensions and a 10% amendment allowance bringing the total maximum to $1,650,000.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (11):</strong> [Pro Tier]</span>
+            <span><strong>Contract Ends:</strong> 2031-06-30</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="13"
         data-county="Monterey County"
         data-category="Public Works / Infrastructure"
+        data-sector="public_works"
+        data-upcoming="true"
+        data-consent="true"
+        data-expiring="false"
+        data-date="2026-12-15"
+        data-score="8"
+        data-value="3829118.0"
+        data-search="award $3.83m contract to [pro tier] for prunedale roundabout project the monterey county board of supervisors is awarding a $3,829,118 construction contract to [pro tier] for the san miguel canyon road and castroville boulevard roundabout project (project no. 1176) in prunedale. the project replaces an existing stop-controlled intersection with a single-lane roundabout and includes associated roadway widening, lighting, and pedestrian and bicycle safety improvements. an initial study/mitigated negative declaration (is/mnd) was previously adopted for the project under ceqa. monterey county public works / infrastructure public works &amp; infrastructure"
       >
-        <div class="card-header">
-          <span class="score-badge score-high">
-            Score 8/10
+        <div class="card-top">
+          <span class="pill pill-high">
+            8/10
           </span>
-          <span class="pill">Monterey County</span>
-          <span class="pill">Public Works / Infrastructure</span>
-          <time class="card-date" datetime="2026-12-15">Meeting: 2026-12-15</time>
+          <span class="pill pill-county">Monterey County</span>
+          <span class="pill pill-sector">Public Works &amp; Infrastructure</span>
+          <span class="pill pill-upcoming">Upcoming</span>
+          <span class="pill pill-consent">Consent Calendar</span>
+          <span class="pill pill-value">$3.83M</span>
+          <time class="card-date" datetime="2026-12-15">2026-12-15</time>
         </div>
 
         <h2>Award $3.83M Contract to [Pro Tier] for Prunedale Roundabout Project</h2>
-        <p class="signal-summary">The Monterey County Board of Supervisors is awarding a $3,829,118 construction contract to [Pro Tier] for the San Miguel Canyon Road and Castroville Boulevard Roundabout project (Project No. 1176) in Prunedale. The project replaces an existing stop-controlled intersection with a single-lane roundabout and includes associated roadway widening, lighting, and pedestrian and bicycle safety improvements. An Initial Study/Mitigated Negative Declaration (IS/MND) was previously adopted for the project under CEQA.</p>
+        <p class="card-summary">The Monterey County Board of Supervisors is awarding a $3,829,118 construction contract to [Pro Tier] for the San Miguel Canyon Road and Castroville Boulevard Roundabout project (Project No. 1176) in Prunedale. The project replaces an existing stop-controlled intersection with a single-lane roundabout and includes associated roadway widening, lighting, and pedestrian and bicycle safety improvements. An Initial Study/Mitigated Negative Declaration (IS/MND) was previously adopted for the project under CEQA.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (5):</strong> [Pro Tier]</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="11"
         data-county="Monterey County"
         data-category="Contract / Procurement"
+        data-sector="major_contracts"
+        data-upcoming="true"
+        data-consent="true"
+        data-expiring="false"
+        data-date="2026-12-15"
+        data-score="8"
+        data-value="23500000.0"
+        data-search="monterey county approves $3.5m increase for countywide security guard services agreements monterey county board of supervisors approved a renewal and amendment of multiple county service agreements for security guard services, including a $3,500,000 increase based on rfp #10744. this brings the total aggregate contract amount to an impressive not-to-exceed value of $23,500,000, effective retroactively from july 1, 2026. monterey county contract / procurement major contracts (≥ $2m)"
       >
-        <div class="card-header">
-          <span class="score-badge score-high">
-            Score 8/10
+        <div class="card-top">
+          <span class="pill pill-high">
+            8/10
           </span>
-          <span class="pill">Monterey County</span>
-          <span class="pill">Contract / Procurement</span>
-          <time class="card-date" datetime="2026-12-15">Meeting: 2026-12-15</time>
+          <span class="pill pill-county">Monterey County</span>
+          <span class="pill pill-sector">Major Contracts (≥ $2M)</span>
+          <span class="pill pill-upcoming">Upcoming</span>
+          <span class="pill pill-consent">Consent Calendar</span>
+          <span class="pill pill-value">$23.50M</span>
+          <time class="card-date" datetime="2026-12-15">2026-12-15</time>
         </div>
 
         <h2>Monterey County Approves $3.5M Increase for Countywide Security Guard Services Agreements</h2>
-        <p class="signal-summary">Monterey County Board of Supervisors approved a renewal and amendment of multiple County Service Agreements for Security Guard Services, including a $3,500,000 increase based on RFP #10744. This brings the total aggregate contract amount to an impressive not-to-exceed value of $23,500,000, effective retroactively from July 1, 2026.</p>
+        <p class="card-summary">Monterey County Board of Supervisors approved a renewal and amendment of multiple County Service Agreements for Security Guard Services, including a $3,500,000 increase based on RFP #10744. This brings the total aggregate contract amount to an impressive not-to-exceed value of $23,500,000, effective retroactively from July 1, 2026.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (17):</strong> [Pro Tier]</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="1"
         data-county="Monterey County"
         data-category="Environmental / CEQA"
+        data-sector="land_use"
+        data-upcoming="true"
+        data-consent="false"
+        data-expiring="false"
+        data-date="2026-12-15"
+        data-score="8"
+        data-value="-1"
+        data-search="point lobos parkit! shuttle and reservation system appeal and ceqa review the board of supervisors will hold a public hearing to consider an appeal against the planning commission&#39;s approval of the parkit! project. the project includes a day-use reservation system for point lobos state natural reserve, a shuttle system serving the reserve and marathon flats, and a 100-stall parking lot with site improvements, alongside reviewing the mitigated negative declaration under ceqa. monterey county environmental / ceqa land use, zoning &amp; ceqa"
       >
-        <div class="card-header">
-          <span class="score-badge score-high">
-            Score 8/10
+        <div class="card-top">
+          <span class="pill pill-high">
+            8/10
           </span>
-          <span class="pill">Monterey County</span>
-          <span class="pill">Environmental / CEQA</span>
-          <time class="card-date" datetime="2026-12-15">Meeting: 2026-12-15</time>
+          <span class="pill pill-county">Monterey County</span>
+          <span class="pill pill-sector">Land Use, Zoning &amp; CEQA</span>
+          <span class="pill pill-upcoming">Upcoming</span>
+          <time class="card-date" datetime="2026-12-15">2026-12-15</time>
         </div>
 
         <h2>Point Lobos ParkIt! Shuttle and Reservation System Appeal and CEQA Review</h2>
-        <p class="signal-summary">The Board of Supervisors will hold a public hearing to consider an appeal against the Planning Commission&#39;s approval of the ParkIt! project. The project includes a day-use reservation system for Point Lobos State Natural Reserve, a shuttle system serving the reserve and Marathon Flats, and a 100-stall parking lot with site improvements, alongside reviewing the Mitigated Negative Declaration under CEQA.</p>
+        <p class="card-summary">The Board of Supervisors will hold a public hearing to consider an appeal against the Planning Commission&#39;s approval of the ParkIt! project. The project includes a day-use reservation system for Point Lobos State Natural Reserve, a shuttle system serving the reserve and Marathon Flats, and a 100-stall parking lot with site improvements, alongside reviewing the Mitigated Negative Declaration under CEQA.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (15):</strong> [Pro Tier]</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="14"
         data-county="Monterey County"
         data-category="Public Works / Infrastructure"
+        data-sector="public_works"
+        data-upcoming="true"
+        data-consent="true"
+        data-expiring="false"
+        data-date="2026-12-15"
+        data-score="7"
+        data-value="1800000.0"
+        data-search="county of monterey to enter into caltrans agreement for $1,800,000 srps project the board of supervisors is considering a resolution to authorize a fund transfer agreement with caltrans to receive $1,800,000 in state funding for the scenic road protection structure project. the director of public works, facilities and parks will be authorized to execute the agreement. monterey county public works / infrastructure public works &amp; infrastructure"
       >
-        <div class="card-header">
-          <span class="score-badge score-high">
-            Score 7/10
+        <div class="card-top">
+          <span class="pill pill-high">
+            7/10
           </span>
-          <span class="pill">Monterey County</span>
-          <span class="pill">Public Works / Infrastructure</span>
-          <time class="card-date" datetime="2026-12-15">Meeting: 2026-12-15</time>
+          <span class="pill pill-county">Monterey County</span>
+          <span class="pill pill-sector">Public Works &amp; Infrastructure</span>
+          <span class="pill pill-upcoming">Upcoming</span>
+          <span class="pill pill-consent">Consent Calendar</span>
+          <span class="pill pill-value">$1.80M</span>
+          <time class="card-date" datetime="2026-12-15">2026-12-15</time>
         </div>
 
         <h2>County of Monterey to enter into Caltrans agreement for $1,800,000 SRPS Project</h2>
-        <p class="signal-summary">The Board of Supervisors is considering a resolution to authorize a Fund Transfer Agreement with Caltrans to receive $1,800,000 in State funding for the Scenic Road Protection Structure Project. The Director of Public Works, Facilities and Parks will be authorized to execute the agreement.</p>
+        <p class="card-summary">The Board of Supervisors is considering a resolution to authorize a Fund Transfer Agreement with Caltrans to receive $1,800,000 in State funding for the Scenic Road Protection Structure Project. The Director of Public Works, Facilities and Parks will be authorized to execute the agreement.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (3):</strong> [Pro Tier]</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="12"
         data-county="Monterey County"
         data-category="Contract / Procurement"
+        data-sector="watchlist"
+        data-upcoming="true"
+        data-consent="true"
+        data-expiring="false"
+        data-date="2026-12-15"
+        data-score="7"
+        data-value="581769.0"
+        data-search="[pro tier] change order #3 and fiber repair for county solar projects the monterey county board of supervisors retroactively approved change order #3 with [pro tier] for $581,769 to complete solar projects at 168 w. alisal st. and 1590 moffett st. additionally, the board authorized a $26,942 quote from [pro tier] for essential fiber line repairs funded through solar project contingencies. monterey county contract / procurement procurement watchlist"
       >
-        <div class="card-header">
-          <span class="score-badge score-high">
-            Score 7/10
+        <div class="card-top">
+          <span class="pill pill-high">
+            7/10
           </span>
-          <span class="pill">Monterey County</span>
-          <span class="pill">Contract / Procurement</span>
-          <time class="card-date" datetime="2026-12-15">Meeting: 2026-12-15</time>
+          <span class="pill pill-county">Monterey County</span>
+          <span class="pill pill-sector">Procurement Watchlist</span>
+          <span class="pill pill-upcoming">Upcoming</span>
+          <span class="pill pill-consent">Consent Calendar</span>
+          <span class="pill pill-value">$582K</span>
+          <time class="card-date" datetime="2026-12-15">2026-12-15</time>
         </div>
 
         <h2>[Pro Tier] Change Order #3 and Fiber Repair for County Solar Projects</h2>
-        <p class="signal-summary">The Monterey County Board of Supervisors retroactively approved Change Order #3 with [Pro Tier] for $581,769 to complete solar projects at 168 W. Alisal St. and 1590 Moffett St. Additionally, the Board authorized a $26,942 quote from [Pro Tier] for essential fiber line repairs funded through solar project contingencies.</p>
+        <p class="card-summary">The Monterey County Board of Supervisors retroactively approved Change Order #3 with [Pro Tier] for $581,769 to complete solar projects at 168 W. Alisal St. and 1590 Moffett St. Additionally, the Board authorized a $26,942 quote from [Pro Tier] for essential fiber line repairs funded through solar project contingencies.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (6):</strong> [Pro Tier]</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="19"
         data-county="Monterey County"
         data-category="Zoning / Land Use"
+        data-sector="land_use"
+        data-upcoming="false"
+        data-consent="false"
+        data-expiring="false"
+        data-date="2026-12-09"
+        data-score="8"
+        data-value="-1"
+        data-search="county of monterey considers sb 9 ordinances for two-unit developments and urban lot splits. the county of monterey planning commission is holding a public hearing to recommend that the board of supervisors adopt ordinances and general plan/lcp amendments implementing senate bill 9 (sb 9). the action establishes a new objective ministerial approval process for two-unit residential developments and urban lot splits in single-family zones across unincorporated urbanized areas. the project is recommended to be found statutorily exempt from ceqa pursuant to guidelines section 15282(h). monterey county zoning / land use land use, zoning &amp; ceqa"
       >
-        <div class="card-header">
-          <span class="score-badge score-high">
-            Score 8/10
+        <div class="card-top">
+          <span class="pill pill-high">
+            8/10
           </span>
-          <span class="pill">Monterey County</span>
-          <span class="pill">Zoning / Land Use</span>
-          <time class="card-date" datetime="2026-12-09">Meeting: 2026-12-09</time>
+          <span class="pill pill-county">Monterey County</span>
+          <span class="pill pill-sector">Land Use, Zoning &amp; CEQA</span>
+          <span class="pill pill-historical">Archive</span>
+          <time class="card-date" datetime="2026-12-09">2026-12-09</time>
         </div>
 
         <h2>County of Monterey considers SB 9 ordinances for two-unit developments and urban lot splits.</h2>
-        <p class="signal-summary">The County of Monterey Planning Commission is holding a public hearing to recommend that the Board of Supervisors adopt ordinances and General Plan/LCP amendments implementing Senate Bill 9 (SB 9). The action establishes a new objective ministerial approval process for two-unit residential developments and urban lot splits in single-family zones across unincorporated urbanized areas. The project is recommended to be found statutorily exempt from CEQA pursuant to Guidelines section 15282(h).</p>
+        <p class="card-summary">The County of Monterey Planning Commission is holding a public hearing to recommend that the Board of Supervisors adopt ordinances and General Plan/LCP amendments implementing Senate Bill 9 (SB 9). The action establishes a new objective ministerial approval process for two-unit residential developments and urban lot splits in single-family zones across unincorporated urbanized areas. The project is recommended to be found statutorily exempt from CEQA pursuant to Guidelines section 15282(h).</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (5):</strong> [Pro Tier]</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="16"
         data-county="Monterey County"
         data-category="Zoning / Land Use"
+        data-sector="land_use"
+        data-upcoming="false"
+        data-consent="false"
+        data-expiring="false"
+        data-date="2026-12-09"
+        data-score="7"
+        data-value="-1"
+        data-search="10-year permit renewal for [pro tier] auto dismantling facility in moss landing the monterey county planning commission is holding a public hearing to consider a 10-year permit renewal for the [pro tier] auto dismantling and parts sales operation located on dolan road in moss landing. the project involves utilizing a previously adopted mitigated negative declaration with no further environmental review required under ceqa guidelines section 15162. monterey county zoning / land use land use, zoning &amp; ceqa"
       >
-        <div class="card-header">
-          <span class="score-badge score-high">
-            Score 7/10
+        <div class="card-top">
+          <span class="pill pill-high">
+            7/10
           </span>
-          <span class="pill">Monterey County</span>
-          <span class="pill">Zoning / Land Use</span>
-          <time class="card-date" datetime="2026-12-09">Meeting: 2026-12-09</time>
+          <span class="pill pill-county">Monterey County</span>
+          <span class="pill pill-sector">Land Use, Zoning &amp; CEQA</span>
+          <span class="pill pill-historical">Archive</span>
+          <time class="card-date" datetime="2026-12-09">2026-12-09</time>
         </div>
 
         <h2>10-year permit renewal for [Pro Tier] auto dismantling facility in Moss Landing</h2>
-        <p class="signal-summary">The Monterey County Planning Commission is holding a public hearing to consider a 10-year permit renewal for the [Pro Tier] auto dismantling and parts sales operation located on Dolan Road in Moss Landing. The project involves utilizing a previously adopted Mitigated Negative Declaration with no further environmental review required under CEQA Guidelines section 15162.</p>
+        <p class="card-summary">The Monterey County Planning Commission is holding a public hearing to consider a 10-year permit renewal for the [Pro Tier] auto dismantling and parts sales operation located on Dolan Road in Moss Landing. The project involves utilizing a previously adopted Mitigated Negative Declaration with no further environmental review required under CEQA Guidelines section 15162.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (12):</strong> [Pro Tier]</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="82"
         data-county="San Mateo County"
         data-category="Contract / Procurement"
+        data-sector="major_contracts"
+        data-upcoming="false"
+        data-consent="false"
+        data-expiring="true"
+        data-date="2026-12-08"
+        data-score="10"
+        data-value="44420100.1"
+        data-search="[pro tier] 7-year $44.4m agreement for rtic, dfr, and sheriff equipment the san mateo county board of supervisors considered a seven-year agreement with [pro tier] valued at $44,420,100.10 for integration hardware, software, and professional services to establish a real-time information center (rtic) and drone as first responder (dfr) program, alongside renewals for body-worn cameras, in-car cameras, tasers, and digital evidence management. the matter was tabled and continued to a future date following substitute motions. san mateo county contract / procurement major contracts (≥ $2m)"
       >
-        <div class="card-header">
-          <span class="score-badge score-critical">
-            Score 10/10
+        <div class="card-top">
+          <span class="pill pill-critical">
+            10/10
           </span>
-          <span class="pill">San Mateo County</span>
-          <span class="pill">Contract / Procurement</span>
-          <time class="card-date" datetime="2026-12-08">Meeting: 2026-12-08</time>
+          <span class="pill pill-county">San Mateo County</span>
+          <span class="pill pill-sector">Major Contracts (≥ $2M)</span>
+          <span class="pill pill-historical">Archive</span>
+          <span class="pill pill-value">$44.42M</span>
+          <time class="card-date" datetime="2026-12-08">2026-12-08</time>
         </div>
 
         <h2>[Pro Tier] 7-Year $44.4M Agreement for RTIC, DFR, and Sheriff Equipment</h2>
-        <p class="signal-summary">The San Mateo County Board of Supervisors considered a seven-year agreement with [Pro Tier] valued at $44,420,100.10 for integration hardware, software, and professional services to establish a Real-Time Information Center (RTIC) and Drone as First Responder (DFR) program, alongside renewals for body-worn cameras, in-car cameras, Tasers, and digital evidence management. The matter was tabled and continued to a future date following substitute motions.</p>
+        <p class="card-summary">The San Mateo County Board of Supervisors considered a seven-year agreement with [Pro Tier] valued at $44,420,100.10 for integration hardware, software, and professional services to establish a Real-Time Information Center (RTIC) and Drone as First Responder (DFR) program, alongside renewals for body-worn cameras, in-car cameras, Tasers, and digital evidence management. The matter was tabled and continued to a future date following substitute motions.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (4):</strong> [Pro Tier]</span>
+            <span><strong>Contract Ends:</strong> 2033-12-14</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="72"
         data-county="San Mateo County"
         data-category="Public Works / Infrastructure"
+        data-sector="public_works"
+        data-upcoming="false"
+        data-consent="true"
+        data-expiring="false"
+        data-date="2026-12-08"
+        data-score="10"
+        data-value="10119000.0"
+        data-search="county office building 1 renovation work package 2 agreement award the san mateo county board of supervisors adopted a resolution approving plans and authorizing an agreement with [pro tier] for the county office building 1 renovation and modernization work package 2 project. the contract amount is not to exceed $10,119,000, with an authorized change order allowance bringing total potential expenditures up to $11,130,900. san mateo county public works / infrastructure public works &amp; infrastructure"
       >
-        <div class="card-header">
-          <span class="score-badge score-critical">
-            Score 10/10
+        <div class="card-top">
+          <span class="pill pill-critical">
+            10/10
           </span>
-          <span class="pill">San Mateo County</span>
-          <span class="pill">Public Works / Infrastructure</span>
-          <time class="card-date" datetime="2026-12-08">Meeting: 2026-12-08</time>
+          <span class="pill pill-county">San Mateo County</span>
+          <span class="pill pill-sector">Public Works &amp; Infrastructure</span>
+          <span class="pill pill-historical">Archive</span>
+          <span class="pill pill-consent">Consent Calendar</span>
+          <span class="pill pill-value">$10.12M</span>
+          <time class="card-date" datetime="2026-12-08">2026-12-08</time>
         </div>
 
         <h2>County Office Building 1 Renovation Work Package 2 Agreement Award</h2>
-        <p class="signal-summary">The San Mateo County Board of Supervisors adopted a resolution approving plans and authorizing an agreement with [Pro Tier] for the County Office Building 1 Renovation and Modernization Work Package 2 Project. The contract amount is not to exceed $10,119,000, with an authorized change order allowance bringing total potential expenditures up to $11,130,900.</p>
+        <p class="card-summary">The San Mateo County Board of Supervisors adopted a resolution approving plans and authorizing an agreement with [Pro Tier] for the County Office Building 1 Renovation and Modernization Work Package 2 Project. The contract amount is not to exceed $10,119,000, with an authorized change order allowance bringing total potential expenditures up to $11,130,900.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (3):</strong> [Pro Tier]</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="86"
         data-county="San Mateo County"
         data-category="Contract / Procurement"
+        data-sector="major_contracts"
+        data-upcoming="false"
+        data-consent="true"
+        data-expiring="true"
+        data-date="2026-12-08"
+        data-score="8"
+        data-value="3800000.0"
+        data-search="agreement amendment with [pro tier] for rapid re-housing services san mateo county authorized an agreement amendment with [pro tier] for rapid re-housing services, increasing the fiscal obligation by $3,800,000 for a total not to exceed $9,311,114. the contract term is extended by two years through june 30, 2029, to add enhanced services for families experiencing homelessness. san mateo county contract / procurement major contracts (≥ $2m)"
       >
-        <div class="card-header">
-          <span class="score-badge score-high">
-            Score 8/10
+        <div class="card-top">
+          <span class="pill pill-high">
+            8/10
           </span>
-          <span class="pill">San Mateo County</span>
-          <span class="pill">Contract / Procurement</span>
-          <time class="card-date" datetime="2026-12-08">Meeting: 2026-12-08</time>
+          <span class="pill pill-county">San Mateo County</span>
+          <span class="pill pill-sector">Major Contracts (≥ $2M)</span>
+          <span class="pill pill-historical">Archive</span>
+          <span class="pill pill-consent">Consent Calendar</span>
+          <span class="pill pill-value">$3.80M</span>
+          <time class="card-date" datetime="2026-12-08">2026-12-08</time>
         </div>
 
         <h2>Agreement amendment with [Pro Tier] for Rapid Re-housing Services</h2>
-        <p class="signal-summary">San Mateo County authorized an agreement amendment with [Pro Tier] for Rapid Re-housing Services, increasing the fiscal obligation by $3,800,000 for a total not to exceed $9,311,114. The contract term is extended by two years through June 30, 2029, to add enhanced services for families experiencing homelessness.</p>
+        <p class="card-summary">San Mateo County authorized an agreement amendment with [Pro Tier] for Rapid Re-housing Services, increasing the fiscal obligation by $3,800,000 for a total not to exceed $9,311,114. The contract term is extended by two years through June 30, 2029, to add enhanced services for families experiencing homelessness.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (2):</strong> [Pro Tier]</span>
+            <span><strong>Contract Ends:</strong> 2029-06-30</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="74"
         data-county="San Mateo County"
         data-category="Contract / Procurement"
+        data-sector="major_contracts"
+        data-upcoming="false"
+        data-consent="true"
+        data-expiring="true"
+        data-date="2026-12-08"
+        data-score="8"
+        data-value="3442343.0"
+        data-search="[pro tier] cogeneration maintenance agreement amendment san mateo county adopted a resolution authorizing a third amendment to the agreement with [pro tier] to continue maintaining the cogeneration system at the [pro tier]. the amendment increases the not-to-exceed amount by $3,442,343 for a new total of $6,042,343 and extends the contract term through december 31, 2035. san mateo county contract / procurement major contracts (≥ $2m)"
       >
-        <div class="card-header">
-          <span class="score-badge score-high">
-            Score 8/10
+        <div class="card-top">
+          <span class="pill pill-high">
+            8/10
           </span>
-          <span class="pill">San Mateo County</span>
-          <span class="pill">Contract / Procurement</span>
-          <time class="card-date" datetime="2026-12-08">Meeting: 2026-12-08</time>
+          <span class="pill pill-county">San Mateo County</span>
+          <span class="pill pill-sector">Major Contracts (≥ $2M)</span>
+          <span class="pill pill-historical">Archive</span>
+          <span class="pill pill-consent">Consent Calendar</span>
+          <span class="pill pill-value">$3.44M</span>
+          <time class="card-date" datetime="2026-12-08">2026-12-08</time>
         </div>
 
         <h2>[Pro Tier] Cogeneration Maintenance Agreement Amendment</h2>
-        <p class="signal-summary">San Mateo County adopted a resolution authorizing a third amendment to the agreement with [Pro Tier] to continue maintaining the cogeneration system at the [Pro Tier]. The amendment increases the not-to-exceed amount by $3,442,343 for a new total of $6,042,343 and extends the contract term through December 31, 2035.</p>
+        <p class="card-summary">San Mateo County adopted a resolution authorizing a third amendment to the agreement with [Pro Tier] to continue maintaining the cogeneration system at the [Pro Tier]. The amendment increases the not-to-exceed amount by $3,442,343 for a new total of $6,042,343 and extends the contract term through December 31, 2035.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (2):</strong> [Pro Tier]</span>
+            <span><strong>Contract Ends:</strong> 2035-12-31</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="53"
         data-county="Monterey County"
         data-category="Contract / Procurement"
+        data-sector="major_contracts"
+        data-upcoming="false"
+        data-consent="true"
+        data-expiring="true"
+        data-date="2026-12-08"
+        data-score="8"
+        data-value="4498009.0"
+        data-search="monterey county sheriff&#39;s office to accept $4,498,009 proposition 64 grant agreement the monterey county board of supervisors is requested to authorize the sheriff&#39;s office to accept a $4,498,009 grant from the state of california board of state and community corrections under the proposition 64 public health and safety grant program. the funds will be used to reduce illegal cannabis cultivation and improve community safety through december 31, 2031, with associated budget amendments for personnel and equipment. monterey county contract / procurement major contracts (≥ $2m)"
       >
-        <div class="card-header">
-          <span class="score-badge score-high">
-            Score 8/10
+        <div class="card-top">
+          <span class="pill pill-high">
+            8/10
           </span>
-          <span class="pill">Monterey County</span>
-          <span class="pill">Contract / Procurement</span>
-          <time class="card-date" datetime="2026-12-08">Meeting: 2026-12-08</time>
+          <span class="pill pill-county">Monterey County</span>
+          <span class="pill pill-sector">Major Contracts (≥ $2M)</span>
+          <span class="pill pill-historical">Archive</span>
+          <span class="pill pill-consent">Consent Calendar</span>
+          <span class="pill pill-value">$4.50M</span>
+          <time class="card-date" datetime="2026-12-08">2026-12-08</time>
         </div>
 
         <h2>Monterey County Sheriff&#39;s Office to accept $4,498,009 Proposition 64 Grant Agreement</h2>
-        <p class="signal-summary">The Monterey County Board of Supervisors is requested to authorize the Sheriff&#39;s Office to accept a $4,498,009 grant from the State of California Board of State and Community Corrections under the Proposition 64 Public Health and Safety Grant Program. The funds will be used to reduce illegal cannabis cultivation and improve community safety through December 31, 2031, with associated budget amendments for personnel and equipment.</p>
+        <p class="card-summary">The Monterey County Board of Supervisors is requested to authorize the Sheriff&#39;s Office to accept a $4,498,009 grant from the State of California Board of State and Community Corrections under the Proposition 64 Public Health and Safety Grant Program. The funds will be used to reduce illegal cannabis cultivation and improve community safety through December 31, 2031, with associated budget amendments for personnel and equipment.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (3):</strong> [Pro Tier]</span>
+            <span><strong>Contract Ends:</strong> 2031-12-31</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="37"
         data-county="Monterey County"
         data-category="Contract / Procurement"
+        data-sector="major_contracts"
+        data-upcoming="false"
+        data-consent="true"
+        data-expiring="true"
+        data-date="2026-12-08"
+        data-score="8"
+        data-value="1717575.0"
+        data-search="agreement with [pro tier] for medi-cal public benefit determinations the monterey county board of supervisors approved an agreement with [pro tier] to assist with public benefit determinations for the medi-cal program. the contract spans from december 8, 2026, through december 7, 2027, with a total value of $1,717,575 and provisions for up to three administrative amendments. monterey county contract / procurement major contracts (≥ $2m)"
       >
-        <div class="card-header">
-          <span class="score-badge score-high">
-            Score 8/10
+        <div class="card-top">
+          <span class="pill pill-high">
+            8/10
           </span>
-          <span class="pill">Monterey County</span>
-          <span class="pill">Contract / Procurement</span>
-          <time class="card-date" datetime="2026-12-08">Meeting: 2026-12-08</time>
+          <span class="pill pill-county">Monterey County</span>
+          <span class="pill pill-sector">Major Contracts (≥ $2M)</span>
+          <span class="pill pill-historical">Archive</span>
+          <span class="pill pill-consent">Consent Calendar</span>
+          <span class="pill pill-value">$1.72M</span>
+          <time class="card-date" datetime="2026-12-08">2026-12-08</time>
         </div>
 
         <h2>Agreement with [Pro Tier] for Medi-Cal Public Benefit Determinations</h2>
-        <p class="signal-summary">The Monterey County Board of Supervisors approved an agreement with [Pro Tier] to assist with public benefit determinations for the Medi-Cal program. The contract spans from December 8, 2026, through December 7, 2027, with a total value of $1,717,575 and provisions for up to three administrative amendments.</p>
+        <p class="card-summary">The Monterey County Board of Supervisors approved an agreement with [Pro Tier] to assist with public benefit determinations for the Medi-Cal program. The contract spans from December 8, 2026, through December 7, 2027, with a total value of $1,717,575 and provisions for up to three administrative amendments.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (2):</strong> [Pro Tier]</span>
+            <span><strong>Contract Ends:</strong> 2027-12-07</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="32"
         data-county="Monterey County"
         data-category="Contract / Procurement"
+        data-sector="major_contracts"
+        data-upcoming="false"
+        data-consent="true"
+        data-expiring="true"
+        data-date="2026-12-08"
+        data-score="8"
+        data-value="1548582.0"
+        data-search="[pro tier] llc agreement for natividad medical center copy machine lease and print services the monterey county board of supervisors is asked to authorize a retroactive agreement with [pro tier] dba [pro tier] for copy machine lease and print services at natividad medical center. the contract has a maximum obligation of $1,548,582 for the period of november 1, 2026 through october 31, 2031, with provisions for future amendments. monterey county contract / procurement major contracts (≥ $2m)"
       >
-        <div class="card-header">
-          <span class="score-badge score-high">
-            Score 8/10
+        <div class="card-top">
+          <span class="pill pill-high">
+            8/10
           </span>
-          <span class="pill">Monterey County</span>
-          <span class="pill">Contract / Procurement</span>
-          <time class="card-date" datetime="2026-12-08">Meeting: 2026-12-08</time>
+          <span class="pill pill-county">Monterey County</span>
+          <span class="pill pill-sector">Major Contracts (≥ $2M)</span>
+          <span class="pill pill-historical">Archive</span>
+          <span class="pill pill-consent">Consent Calendar</span>
+          <span class="pill pill-value">$1.55M</span>
+          <time class="card-date" datetime="2026-12-08">2026-12-08</time>
         </div>
 
         <h2>[Pro Tier] LLC Agreement for Natividad Medical Center Copy Machine Lease and Print Services</h2>
-        <p class="signal-summary">The Monterey County Board of Supervisors is asked to authorize a retroactive agreement with [Pro Tier] dba [Pro Tier] for copy machine lease and print services at Natividad Medical Center. The contract has a maximum obligation of $1,548,582 for the period of November 1, 2026 through October 31, 2031, with provisions for future amendments.</p>
+        <p class="card-summary">The Monterey County Board of Supervisors is asked to authorize a retroactive agreement with [Pro Tier] dba [Pro Tier] for copy machine lease and print services at Natividad Medical Center. The contract has a maximum obligation of $1,548,582 for the period of November 1, 2026 through October 31, 2031, with provisions for future amendments.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (2):</strong> [Pro Tier]</span>
+            <span><strong>Contract Ends:</strong> 2031-10-31</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="75"
         data-county="San Mateo County"
         data-category="Contract / Procurement"
+        data-sector="watchlist"
+        data-upcoming="false"
+        data-consent="true"
+        data-expiring="true"
+        data-date="2026-12-08"
+        data-score="7"
+        data-value="723000.0"
+        data-search="agreement amendment with [pro tier] for security screening services san mateo county adopted a resolution authorizing an agreement amendment with [pro tier] to extend security screening services through january 31, 2029. the amendment adds six new security detection gateway locations and increases the not-to-exceed amount by $723,000 for a new total of $900,000, while granting a waiver of competitive requirements. san mateo county contract / procurement procurement watchlist"
       >
-        <div class="card-header">
-          <span class="score-badge score-high">
-            Score 7/10
+        <div class="card-top">
+          <span class="pill pill-high">
+            7/10
           </span>
-          <span class="pill">San Mateo County</span>
-          <span class="pill">Contract / Procurement</span>
-          <time class="card-date" datetime="2026-12-08">Meeting: 2026-12-08</time>
+          <span class="pill pill-county">San Mateo County</span>
+          <span class="pill pill-sector">Procurement Watchlist</span>
+          <span class="pill pill-historical">Archive</span>
+          <span class="pill pill-consent">Consent Calendar</span>
+          <span class="pill pill-value">$723K</span>
+          <time class="card-date" datetime="2026-12-08">2026-12-08</time>
         </div>
 
         <h2>Agreement Amendment with [Pro Tier] for Security Screening Services</h2>
-        <p class="signal-summary">San Mateo County adopted a resolution authorizing an agreement amendment with [Pro Tier] to extend security screening services through January 31, 2029. The amendment adds six new security detection gateway locations and increases the not-to-exceed amount by $723,000 for a new total of $900,000, while granting a waiver of competitive requirements.</p>
+        <p class="card-summary">San Mateo County adopted a resolution authorizing an agreement amendment with [Pro Tier] to extend security screening services through January 31, 2029. The amendment adds six new security detection gateway locations and increases the not-to-exceed amount by $723,000 for a new total of $900,000, while granting a waiver of competitive requirements.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (2):</strong> [Pro Tier]</span>
+            <span><strong>Contract Ends:</strong> 2029-01-31</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="68"
         data-county="San Mateo County"
         data-category="Contract / Procurement"
+        data-sector="watchlist"
+        data-upcoming="false"
+        data-consent="true"
+        data-expiring="false"
+        data-date="2026-12-08"
+        data-score="7"
+        data-value="601680.0"
+        data-search="first amendment to agreement with [pro tier] for $601,680 the san mateo county board of supervisors adopted a resolution to execute the first amendment to the agreement with [pro tier]. this amendment adds $601,680 to provide youth transportation and community re-integration support services, bringing the revised total agreement amount to $2,501,040. san mateo county contract / procurement procurement watchlist"
       >
-        <div class="card-header">
-          <span class="score-badge score-high">
-            Score 7/10
+        <div class="card-top">
+          <span class="pill pill-high">
+            7/10
           </span>
-          <span class="pill">San Mateo County</span>
-          <span class="pill">Contract / Procurement</span>
-          <time class="card-date" datetime="2026-12-08">Meeting: 2026-12-08</time>
+          <span class="pill pill-county">San Mateo County</span>
+          <span class="pill pill-sector">Procurement Watchlist</span>
+          <span class="pill pill-historical">Archive</span>
+          <span class="pill pill-consent">Consent Calendar</span>
+          <span class="pill pill-value">$602K</span>
+          <time class="card-date" datetime="2026-12-08">2026-12-08</time>
         </div>
 
         <h2>First Amendment to Agreement with [Pro Tier] for $601,680</h2>
-        <p class="signal-summary">The San Mateo County Board of Supervisors adopted a resolution to execute the First Amendment to the agreement with [Pro Tier]. This amendment adds $601,680 to provide youth transportation and community re-integration support services, bringing the revised total agreement amount to $2,501,040.</p>
+        <p class="card-summary">The San Mateo County Board of Supervisors adopted a resolution to execute the First Amendment to the agreement with [Pro Tier]. This amendment adds $601,680 to provide youth transportation and community re-integration support services, bringing the revised total agreement amount to $2,501,040.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (2):</strong> [Pro Tier]</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="66"
         data-county="San Mateo County"
         data-category="Contract / Procurement"
+        data-sector="major_contracts"
+        data-upcoming="false"
+        data-consent="true"
+        data-expiring="false"
+        data-date="2026-12-08"
+        data-score="7"
+        data-value="2425000.0"
+        data-search="san mateo county approves it procurement and maintenance agreements not to exceed $2,425,000 the san mateo county board of supervisors adopted a resolution authorizing the director/chief information officer to execute contract documents for the procurement and renewal of software, hardware, and maintenance. the total expenditure for these agreements is not to exceed $2,425,000. san mateo county contract / procurement major contracts (≥ $2m)"
       >
-        <div class="card-header">
-          <span class="score-badge score-high">
-            Score 7/10
+        <div class="card-top">
+          <span class="pill pill-high">
+            7/10
           </span>
-          <span class="pill">San Mateo County</span>
-          <span class="pill">Contract / Procurement</span>
-          <time class="card-date" datetime="2026-12-08">Meeting: 2026-12-08</time>
+          <span class="pill pill-county">San Mateo County</span>
+          <span class="pill pill-sector">Major Contracts (≥ $2M)</span>
+          <span class="pill pill-historical">Archive</span>
+          <span class="pill pill-consent">Consent Calendar</span>
+          <span class="pill pill-value">$2.42M</span>
+          <time class="card-date" datetime="2026-12-08">2026-12-08</time>
         </div>
 
         <h2>San Mateo County Approves IT Procurement and Maintenance Agreements Not to Exceed $2,425,000</h2>
-        <p class="signal-summary">The San Mateo County Board of Supervisors adopted a resolution authorizing the Director/Chief Information Officer to execute contract documents for the procurement and renewal of software, hardware, and maintenance. The total expenditure for these agreements is not to exceed $2,425,000.</p>
+        <p class="card-summary">The San Mateo County Board of Supervisors adopted a resolution authorizing the Director/Chief Information Officer to execute contract documents for the procurement and renewal of software, hardware, and maintenance. The total expenditure for these agreements is not to exceed $2,425,000.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (1):</strong> [Pro Tier]</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="65"
         data-county="San Mateo County"
         data-category="Commercial Development"
+        data-sector="land_use"
+        data-upcoming="false"
+        data-consent="true"
+        data-expiring="false"
+        data-date="2026-12-08"
+        data-score="7"
+        data-value="500000.0"
+        data-search="grant agreement for foster youth housing development at 831 monte diablo avenue the san mateo county board of supervisors adopted a resolution authorizing a $500,000 grant agreement and a 25-year affordable housing regulatory agreement with [pro tier] and [pro tier]. the project will develop housing for former foster youth located at 831 monte diablo avenue, san mateo, california. san mateo county commercial development land use, zoning &amp; ceqa"
       >
-        <div class="card-header">
-          <span class="score-badge score-high">
-            Score 7/10
+        <div class="card-top">
+          <span class="pill pill-high">
+            7/10
           </span>
-          <span class="pill">San Mateo County</span>
-          <span class="pill">Commercial Development</span>
-          <time class="card-date" datetime="2026-12-08">Meeting: 2026-12-08</time>
+          <span class="pill pill-county">San Mateo County</span>
+          <span class="pill pill-sector">Land Use, Zoning &amp; CEQA</span>
+          <span class="pill pill-historical">Archive</span>
+          <span class="pill pill-consent">Consent Calendar</span>
+          <span class="pill pill-value">$500K</span>
+          <time class="card-date" datetime="2026-12-08">2026-12-08</time>
         </div>
 
         <h2>Grant Agreement for Foster Youth Housing Development at 831 Monte Diablo Avenue</h2>
-        <p class="signal-summary">The San Mateo County Board of Supervisors adopted a resolution authorizing a $500,000 grant agreement and a 25-year affordable housing regulatory agreement with [Pro Tier] and [Pro Tier]. The project will develop housing for former foster youth located at 831 Monte Diablo Avenue, San Mateo, California.</p>
+        <p class="card-summary">The San Mateo County Board of Supervisors adopted a resolution authorizing a $500,000 grant agreement and a 25-year affordable housing regulatory agreement with [Pro Tier] and [Pro Tier]. The project will develop housing for former foster youth located at 831 Monte Diablo Avenue, San Mateo, California.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (3):</strong> [Pro Tier]</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="63"
         data-county="San Mateo County"
         data-category="Contract / Procurement"
+        data-sector="major_contracts"
+        data-upcoming="false"
+        data-consent="true"
+        data-expiring="true"
+        data-date="2026-12-08"
+        data-score="7"
+        data-value="3475000.0"
+        data-search="san mateo county amends agreement with [pro tier] for $3,475,000 san mateo county adopted a resolution authorizing a second amendment to the agreement with [pro tier] to provide a revenue cycle software solution. the agreement term runs through september 30, 2028, with an increase of $250,000 bringing the total contract amount to not exceed $3,475,000. san mateo county contract / procurement major contracts (≥ $2m)"
       >
-        <div class="card-header">
-          <span class="score-badge score-high">
-            Score 7/10
+        <div class="card-top">
+          <span class="pill pill-high">
+            7/10
           </span>
-          <span class="pill">San Mateo County</span>
-          <span class="pill">Contract / Procurement</span>
-          <time class="card-date" datetime="2026-12-08">Meeting: 2026-12-08</time>
+          <span class="pill pill-county">San Mateo County</span>
+          <span class="pill pill-sector">Major Contracts (≥ $2M)</span>
+          <span class="pill pill-historical">Archive</span>
+          <span class="pill pill-consent">Consent Calendar</span>
+          <span class="pill pill-value">$3.48M</span>
+          <time class="card-date" datetime="2026-12-08">2026-12-08</time>
         </div>
 
         <h2>San Mateo County amends agreement with [Pro Tier] for $3,475,000</h2>
-        <p class="signal-summary">San Mateo County adopted a resolution authorizing a second amendment to the agreement with [Pro Tier] to provide a revenue cycle software solution. The agreement term runs through September 30, 2028, with an increase of $250,000 bringing the total contract amount to not exceed $3,475,000.</p>
+        <p class="card-summary">San Mateo County adopted a resolution authorizing a second amendment to the agreement with [Pro Tier] to provide a revenue cycle software solution. The agreement term runs through September 30, 2028, with an increase of $250,000 bringing the total contract amount to not exceed $3,475,000.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (2):</strong> [Pro Tier]</span>
+            <span><strong>Contract Ends:</strong> 2028-09-30</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="61"
         data-county="San Mateo County"
         data-category="Contract / Procurement"
+        data-sector="watchlist"
+        data-upcoming="false"
+        data-consent="true"
+        data-expiring="true"
+        data-date="2026-12-08"
+        data-score="7"
+        data-value="600000.0"
+        data-search="resolution authorizing $600,000 for non-contract medical service providers for incarcerated persons the san mateo county board of supervisors adopted a resolution authorizing the [pro tier] to pay non-contract medical service providers at non-county facilities for incarcerated persons. the agreement runs from january 1, 2027 to december 31, 2028, with an amount not to exceed $600,000. san mateo county contract / procurement procurement watchlist"
       >
-        <div class="card-header">
-          <span class="score-badge score-high">
-            Score 7/10
+        <div class="card-top">
+          <span class="pill pill-high">
+            7/10
           </span>
-          <span class="pill">San Mateo County</span>
-          <span class="pill">Contract / Procurement</span>
-          <time class="card-date" datetime="2026-12-08">Meeting: 2026-12-08</time>
+          <span class="pill pill-county">San Mateo County</span>
+          <span class="pill pill-sector">Procurement Watchlist</span>
+          <span class="pill pill-historical">Archive</span>
+          <span class="pill pill-consent">Consent Calendar</span>
+          <span class="pill pill-value">$600K</span>
+          <time class="card-date" datetime="2026-12-08">2026-12-08</time>
         </div>
 
         <h2>Resolution authorizing $600,000 for non-contract medical service providers for incarcerated persons</h2>
-        <p class="signal-summary">The San Mateo County Board of Supervisors adopted a resolution authorizing the [Pro Tier] to pay non-contract medical service providers at non-County facilities for incarcerated persons. The agreement runs from January 1, 2027 to December 31, 2028, with an amount not to exceed $600,000.</p>
+        <p class="card-summary">The San Mateo County Board of Supervisors adopted a resolution authorizing the [Pro Tier] to pay non-contract medical service providers at non-County facilities for incarcerated persons. The agreement runs from January 1, 2027 to December 31, 2028, with an amount not to exceed $600,000.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (1):</strong> [Pro Tier]</span>
+            <span><strong>Contract Ends:</strong> 2028-12-31</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="60"
         data-county="San Mateo County"
         data-category="Contract / Procurement"
+        data-sector="watchlist"
+        data-upcoming="false"
+        data-consent="true"
+        data-expiring="true"
+        data-date="2026-12-08"
+        data-score="7"
+        data-value="599768.0"
+        data-search="agreement with [pro tier] for residential care services the san mateo county board of supervisors adopted a resolution authorizing an agreement with [pro tier] dba [pro tier] to provide residential care services. the contract spans from january 1, 2027 through december 31, 2028, with a total amount not to exceed $599,768. san mateo county contract / procurement procurement watchlist"
       >
-        <div class="card-header">
-          <span class="score-badge score-high">
-            Score 7/10
+        <div class="card-top">
+          <span class="pill pill-high">
+            7/10
           </span>
-          <span class="pill">San Mateo County</span>
-          <span class="pill">Contract / Procurement</span>
-          <time class="card-date" datetime="2026-12-08">Meeting: 2026-12-08</time>
+          <span class="pill pill-county">San Mateo County</span>
+          <span class="pill pill-sector">Procurement Watchlist</span>
+          <span class="pill pill-historical">Archive</span>
+          <span class="pill pill-consent">Consent Calendar</span>
+          <span class="pill pill-value">$600K</span>
+          <time class="card-date" datetime="2026-12-08">2026-12-08</time>
         </div>
 
         <h2>Agreement with [Pro Tier] for Residential Care Services</h2>
-        <p class="signal-summary">The San Mateo County Board of Supervisors adopted a resolution authorizing an agreement with [Pro Tier] dba [Pro Tier] to provide residential care services. The contract spans from January 1, 2027 through December 31, 2028, with a total amount not to exceed $599,768.</p>
+        <p class="card-summary">The San Mateo County Board of Supervisors adopted a resolution authorizing an agreement with [Pro Tier] dba [Pro Tier] to provide residential care services. The contract spans from January 1, 2027 through December 31, 2028, with a total amount not to exceed $599,768.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (2):</strong> [Pro Tier]</span>
+            <span><strong>Contract Ends:</strong> 2028-12-31</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="59"
         data-county="San Mateo County"
         data-category="Contract / Procurement"
+        data-sector="watchlist"
+        data-upcoming="false"
+        data-consent="true"
+        data-expiring="true"
+        data-date="2026-12-08"
+        data-score="7"
+        data-value="679484.0"
+        data-search="agreement with [pro tier] llc for residential care services san mateo county approved an agreement with [pro tier] dba [pro tier] for residential care services. the contract spans from january 1, 2027 through december 31, 2028, with a total value not to exceed $679,484. san mateo county contract / procurement procurement watchlist"
       >
-        <div class="card-header">
-          <span class="score-badge score-high">
-            Score 7/10
+        <div class="card-top">
+          <span class="pill pill-high">
+            7/10
           </span>
-          <span class="pill">San Mateo County</span>
-          <span class="pill">Contract / Procurement</span>
-          <time class="card-date" datetime="2026-12-08">Meeting: 2026-12-08</time>
+          <span class="pill pill-county">San Mateo County</span>
+          <span class="pill pill-sector">Procurement Watchlist</span>
+          <span class="pill pill-historical">Archive</span>
+          <span class="pill pill-consent">Consent Calendar</span>
+          <span class="pill pill-value">$679K</span>
+          <time class="card-date" datetime="2026-12-08">2026-12-08</time>
         </div>
 
         <h2>Agreement with [Pro Tier] LLC for residential care services</h2>
-        <p class="signal-summary">San Mateo County approved an agreement with [Pro Tier] dba [Pro Tier] for residential care services. The contract spans from January 1, 2027 through December 31, 2028, with a total value not to exceed $679,484.</p>
+        <p class="card-summary">San Mateo County approved an agreement with [Pro Tier] dba [Pro Tier] for residential care services. The contract spans from January 1, 2027 through December 31, 2028, with a total value not to exceed $679,484.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (2):</strong> [Pro Tier]</span>
+            <span><strong>Contract Ends:</strong> 2028-12-31</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="58"
         data-county="San Mateo County"
         data-category="Contract / Procurement"
+        data-sector="watchlist"
+        data-upcoming="false"
+        data-consent="true"
+        data-expiring="true"
+        data-date="2026-12-08"
+        data-score="7"
+        data-value="657900.0"
+        data-search="agreement with a&amp;a health services for residential and transitional care services for $657,900 san mateo county approved an agreement with a&amp;a health services, llc to provide residential and transitional care services. the contract spans from january 1, 2027 through december 31, 2028, with a total not-to-exceed value of $657,900. san mateo county contract / procurement procurement watchlist"
       >
-        <div class="card-header">
-          <span class="score-badge score-high">
-            Score 7/10
+        <div class="card-top">
+          <span class="pill pill-high">
+            7/10
           </span>
-          <span class="pill">San Mateo County</span>
-          <span class="pill">Contract / Procurement</span>
-          <time class="card-date" datetime="2026-12-08">Meeting: 2026-12-08</time>
+          <span class="pill pill-county">San Mateo County</span>
+          <span class="pill pill-sector">Procurement Watchlist</span>
+          <span class="pill pill-historical">Archive</span>
+          <span class="pill pill-consent">Consent Calendar</span>
+          <span class="pill pill-value">$658K</span>
+          <time class="card-date" datetime="2026-12-08">2026-12-08</time>
         </div>
 
         <h2>Agreement with A&amp;A Health Services for residential and transitional care services for $657,900</h2>
-        <p class="signal-summary">San Mateo County approved an agreement with A&amp;A Health Services, LLC to provide residential and transitional care services. The contract spans from January 1, 2027 through December 31, 2028, with a total not-to-exceed value of $657,900.</p>
+        <p class="card-summary">San Mateo County approved an agreement with A&amp;A Health Services, LLC to provide residential and transitional care services. The contract spans from January 1, 2027 through December 31, 2028, with a total not-to-exceed value of $657,900.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (2):</strong> [Pro Tier]</span>
+            <span><strong>Contract Ends:</strong> 2028-12-31</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="50"
         data-county="Monterey County"
         data-category="Public Works / Infrastructure"
+        data-sector="public_works"
+        data-upcoming="false"
+        data-consent="true"
+        data-expiring="true"
+        data-date="2026-12-08"
+        data-score="7"
+        data-value="4626327.0"
+        data-search="[pro tier] psa amendment no. 8 for davis road bridge replacement the monterey county board of supervisors approved amendment no. 8 to the professional services agreement with [pro tier] for the davis road bridge replacement and road widening project. the amendment extends the term through december 31, 2030, and increases the total contract not-to-exceed amount by $166,596 to $4,626,327. monterey county public works / infrastructure public works &amp; infrastructure"
       >
-        <div class="card-header">
-          <span class="score-badge score-high">
-            Score 7/10
+        <div class="card-top">
+          <span class="pill pill-high">
+            7/10
           </span>
-          <span class="pill">Monterey County</span>
-          <span class="pill">Public Works / Infrastructure</span>
-          <time class="card-date" datetime="2026-12-08">Meeting: 2026-12-08</time>
+          <span class="pill pill-county">Monterey County</span>
+          <span class="pill pill-sector">Public Works &amp; Infrastructure</span>
+          <span class="pill pill-historical">Archive</span>
+          <span class="pill pill-consent">Consent Calendar</span>
+          <span class="pill pill-value">$4.63M</span>
+          <time class="card-date" datetime="2026-12-08">2026-12-08</time>
         </div>
 
         <h2>[Pro Tier] PSA Amendment No. 8 for Davis Road Bridge Replacement</h2>
-        <p class="signal-summary">The Monterey County Board of Supervisors approved Amendment No. 8 to the Professional Services Agreement with [Pro Tier] for the Davis Road Bridge Replacement and Road Widening Project. The amendment extends the term through December 31, 2030, and increases the total contract not-to-exceed amount by $166,596 to $4,626,327.</p>
+        <p class="card-summary">The Monterey County Board of Supervisors approved Amendment No. 8 to the Professional Services Agreement with [Pro Tier] for the Davis Road Bridge Replacement and Road Widening Project. The amendment extends the term through December 31, 2030, and increases the total contract not-to-exceed amount by $166,596 to $4,626,327.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (14):</strong> [Pro Tier]</span>
+            <span><strong>Contract Ends:</strong> 2030-12-31</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="31"
         data-county="Monterey County"
         data-category="Contract / Procurement"
+        data-sector="watchlist"
+        data-upcoming="false"
+        data-consent="true"
+        data-expiring="true"
+        data-date="2026-12-08"
+        data-score="7"
+        data-value="1500000.0"
+        data-search="professional services agreement with [pro tier] for natividad medical center natividad medical center is authorized to execute a 24-month professional and call coverage services agreement with [pro tier] to provide otolaryngology and audiology services. the agreement is valued up to $1,500,000, with allowances for amendments not to exceed $1,650,000 in total. monterey county contract / procurement procurement watchlist"
       >
-        <div class="card-header">
-          <span class="score-badge score-high">
-            Score 7/10
+        <div class="card-top">
+          <span class="pill pill-high">
+            7/10
           </span>
-          <span class="pill">Monterey County</span>
-          <span class="pill">Contract / Procurement</span>
-          <time class="card-date" datetime="2026-12-08">Meeting: 2026-12-08</time>
+          <span class="pill pill-county">Monterey County</span>
+          <span class="pill pill-sector">Procurement Watchlist</span>
+          <span class="pill pill-historical">Archive</span>
+          <span class="pill pill-consent">Consent Calendar</span>
+          <span class="pill pill-value">$1.50M</span>
+          <time class="card-date" datetime="2026-12-08">2026-12-08</time>
         </div>
 
         <h2>Professional Services Agreement with [Pro Tier] for Natividad Medical Center</h2>
-        <p class="signal-summary">Natividad Medical Center is authorized to execute a 24-month professional and call coverage services agreement with [Pro Tier] to provide otolaryngology and audiology services. The agreement is valued up to $1,500,000, with allowances for amendments not to exceed $1,650,000 in total.</p>
+        <p class="card-summary">Natividad Medical Center is authorized to execute a 24-month professional and call coverage services agreement with [Pro Tier] to provide otolaryngology and audiology services. The agreement is valued up to $1,500,000, with allowances for amendments not to exceed $1,650,000 in total.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (2):</strong> [Pro Tier]</span>
+            <span><strong>Contract Ends:</strong> 2028-12-31</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="27"
         data-county="Monterey County"
         data-category="Contract / Procurement"
+        data-sector="watchlist"
+        data-upcoming="false"
+        data-consent="true"
+        data-expiring="true"
+        data-date="2026-12-08"
+        data-score="7"
+        data-value="300000.0"
+        data-search="natividad medical center extends [pro tier] agreement through 2028 with $300k addition the monterey county board of supervisors is authorizing amendment no. 7 to the agreement with [pro tier] for advertising recruitment services on behalf of natividad medical center. this extension adds two years to the term (through december 31, 2028) and increases the total contract value by $300,000 to a new not-to-exceed amount of $2,800,000. monterey county contract / procurement procurement watchlist"
       >
-        <div class="card-header">
-          <span class="score-badge score-high">
-            Score 7/10
+        <div class="card-top">
+          <span class="pill pill-high">
+            7/10
           </span>
-          <span class="pill">Monterey County</span>
-          <span class="pill">Contract / Procurement</span>
-          <time class="card-date" datetime="2026-12-08">Meeting: 2026-12-08</time>
+          <span class="pill pill-county">Monterey County</span>
+          <span class="pill pill-sector">Procurement Watchlist</span>
+          <span class="pill pill-historical">Archive</span>
+          <span class="pill pill-consent">Consent Calendar</span>
+          <span class="pill pill-value">$300K</span>
+          <time class="card-date" datetime="2026-12-08">2026-12-08</time>
         </div>
 
         <h2>Natividad Medical Center extends [Pro Tier] agreement through 2028 with $300k addition</h2>
-        <p class="signal-summary">The Monterey County Board of Supervisors is authorizing Amendment No. 7 to the agreement with [Pro Tier] for advertising recruitment services on behalf of Natividad Medical Center. This extension adds two years to the term (through December 31, 2028) and increases the total contract value by $300,000 to a new not-to-exceed amount of $2,800,000.</p>
+        <p class="card-summary">The Monterey County Board of Supervisors is authorizing Amendment No. 7 to the agreement with [Pro Tier] for advertising recruitment services on behalf of Natividad Medical Center. This extension adds two years to the term (through December 31, 2028) and increases the total contract value by $300,000 to a new not-to-exceed amount of $2,800,000.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (9):</strong> [Pro Tier]</span>
+            <span><strong>Contract Ends:</strong> 2028-12-31</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="96"
         data-county="San Mateo County"
         data-category="Contract / Procurement"
+        data-sector="watchlist"
+        data-upcoming="false"
+        data-consent="true"
+        data-expiring="true"
+        data-date="2026-12-01"
+        data-score="7"
+        data-value="500000.0"
+        data-search="[pro tier] building management systems agreement the san mateo county board of supervisors adopted a resolution authorizing an agreement with [pro tier] for building management systems maintenance, repair, and services. the contract is valued at an amount not to exceed $500,000 for a five-year term running from december 1, 2026 through november 30, 2031. san mateo county contract / procurement procurement watchlist"
       >
-        <div class="card-header">
-          <span class="score-badge score-high">
-            Score 7/10
+        <div class="card-top">
+          <span class="pill pill-high">
+            7/10
           </span>
-          <span class="pill">San Mateo County</span>
-          <span class="pill">Contract / Procurement</span>
-          <time class="card-date" datetime="2026-12-01">Meeting: 2026-12-01</time>
+          <span class="pill pill-county">San Mateo County</span>
+          <span class="pill pill-sector">Procurement Watchlist</span>
+          <span class="pill pill-historical">Archive</span>
+          <span class="pill pill-consent">Consent Calendar</span>
+          <span class="pill pill-value">$500K</span>
+          <time class="card-date" datetime="2026-12-01">2026-12-01</time>
         </div>
 
         <h2>[Pro Tier] Building Management Systems Agreement</h2>
-        <p class="signal-summary">The San Mateo County Board of Supervisors adopted a resolution authorizing an agreement with [Pro Tier] for building management systems maintenance, repair, and services. The contract is valued at an amount not to exceed $500,000 for a five-year term running from December 1, 2026 through November 30, 2031.</p>
+        <p class="card-summary">The San Mateo County Board of Supervisors adopted a resolution authorizing an agreement with [Pro Tier] for building management systems maintenance, repair, and services. The contract is valued at an amount not to exceed $500,000 for a five-year term running from December 1, 2026 through November 30, 2031.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (3):</strong> [Pro Tier]</span>
+            <span><strong>Contract Ends:</strong> 2031-11-30</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="95"
         data-county="San Mateo County"
         data-category="Contract / Procurement"
+        data-sector="watchlist"
+        data-upcoming="false"
+        data-consent="true"
+        data-expiring="true"
+        data-date="2026-12-01"
+        data-score="7"
+        data-value="850000.0"
+        data-search="agreement with [pro tier] for employee benefits broker-consultant services san mateo county adopted a resolution authorizing an agreement with [pro tier] to provide employee benefits broker-consultant services. the contract spans from january 1, 2027 through december 31, 2031, with an aggregate amount not to exceed $850,000. san mateo county contract / procurement procurement watchlist"
       >
-        <div class="card-header">
-          <span class="score-badge score-high">
-            Score 7/10
+        <div class="card-top">
+          <span class="pill pill-high">
+            7/10
           </span>
-          <span class="pill">San Mateo County</span>
-          <span class="pill">Contract / Procurement</span>
-          <time class="card-date" datetime="2026-12-01">Meeting: 2026-12-01</time>
+          <span class="pill pill-county">San Mateo County</span>
+          <span class="pill pill-sector">Procurement Watchlist</span>
+          <span class="pill pill-historical">Archive</span>
+          <span class="pill pill-consent">Consent Calendar</span>
+          <span class="pill pill-value">$850K</span>
+          <time class="card-date" datetime="2026-12-01">2026-12-01</time>
         </div>
 
         <h2>Agreement with [Pro Tier] for Employee Benefits Broker-Consultant Services</h2>
-        <p class="signal-summary">San Mateo County adopted a resolution authorizing an agreement with [Pro Tier] to provide employee benefits broker-consultant services. The contract spans from January 1, 2027 through December 31, 2031, with an aggregate amount not to exceed $850,000.</p>
+        <p class="card-summary">San Mateo County adopted a resolution authorizing an agreement with [Pro Tier] to provide employee benefits broker-consultant services. The contract spans from January 1, 2027 through December 31, 2031, with an aggregate amount not to exceed $850,000.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (2):</strong> [Pro Tier]</span>
+            <span><strong>Contract Ends:</strong> 2031-12-31</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="93"
         data-county="San Mateo County"
         data-category="Contract / Procurement"
+        data-sector="watchlist"
+        data-upcoming="false"
+        data-consent="true"
+        data-expiring="true"
+        data-date="2026-12-01"
+        data-score="7"
+        data-value="750000.0"
+        data-search="agreement with [pro tier] for outreach call services the san mateo county board of supervisors adopted a resolution authorizing a five-year agreement with [pro tier] to provide outreach call services. the contract spans from december 1, 2026 through november 30, 2031, with an amount not to exceed $750,000. san mateo county contract / procurement procurement watchlist"
       >
-        <div class="card-header">
-          <span class="score-badge score-high">
-            Score 7/10
+        <div class="card-top">
+          <span class="pill pill-high">
+            7/10
           </span>
-          <span class="pill">San Mateo County</span>
-          <span class="pill">Contract / Procurement</span>
-          <time class="card-date" datetime="2026-12-01">Meeting: 2026-12-01</time>
+          <span class="pill pill-county">San Mateo County</span>
+          <span class="pill pill-sector">Procurement Watchlist</span>
+          <span class="pill pill-historical">Archive</span>
+          <span class="pill pill-consent">Consent Calendar</span>
+          <span class="pill pill-value">$750K</span>
+          <time class="card-date" datetime="2026-12-01">2026-12-01</time>
         </div>
 
         <h2>Agreement with [Pro Tier] for Outreach Call Services</h2>
-        <p class="signal-summary">The San Mateo County Board of Supervisors adopted a resolution authorizing a five-year agreement with [Pro Tier] to provide outreach call services. The contract spans from December 1, 2026 through November 30, 2031, with an amount not to exceed $750,000.</p>
+        <p class="card-summary">The San Mateo County Board of Supervisors adopted a resolution authorizing a five-year agreement with [Pro Tier] to provide outreach call services. The contract spans from December 1, 2026 through November 30, 2031, with an amount not to exceed $750,000.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (3):</strong> [Pro Tier]</span>
+            <span><strong>Contract Ends:</strong> 2031-11-30</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="92"
         data-county="San Mateo County"
         data-category="Contract / Procurement"
+        data-sector="watchlist"
+        data-upcoming="false"
+        data-consent="true"
+        data-expiring="true"
+        data-date="2026-12-01"
+        data-score="7"
+        data-value="1750000.0"
+        data-search="agreement with [pro tier] for blood products and services totaling $1,750,000 san mateo county adopted a resolution authorizing an agreement with [pro tier] to provide blood products and blood services. the contract spans a five-year term from january 1, 2027 through december 31, 2031, for an amount not to exceed $1,750,000. san mateo county contract / procurement procurement watchlist"
       >
-        <div class="card-header">
-          <span class="score-badge score-high">
-            Score 7/10
+        <div class="card-top">
+          <span class="pill pill-high">
+            7/10
           </span>
-          <span class="pill">San Mateo County</span>
-          <span class="pill">Contract / Procurement</span>
-          <time class="card-date" datetime="2026-12-01">Meeting: 2026-12-01</time>
+          <span class="pill pill-county">San Mateo County</span>
+          <span class="pill pill-sector">Procurement Watchlist</span>
+          <span class="pill pill-historical">Archive</span>
+          <span class="pill pill-consent">Consent Calendar</span>
+          <span class="pill pill-value">$1.75M</span>
+          <time class="card-date" datetime="2026-12-01">2026-12-01</time>
         </div>
 
         <h2>Agreement with [Pro Tier] for blood products and services totaling $1,750,000</h2>
-        <p class="signal-summary">San Mateo County adopted a resolution authorizing an agreement with [Pro Tier] to provide blood products and blood services. The contract spans a five-year term from January 1, 2027 through December 31, 2031, for an amount not to exceed $1,750,000.</p>
+        <p class="card-summary">San Mateo County adopted a resolution authorizing an agreement with [Pro Tier] to provide blood products and blood services. The contract spans a five-year term from January 1, 2027 through December 31, 2031, for an amount not to exceed $1,750,000.</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs (3):</strong> [Pro Tier]</span>
+            <span><strong>Contract Ends:</strong> 2031-12-31</span>
           </div>
-          <a href="#subscribe" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
     </section>
 
     <div class="empty-state" id="empty-state">
-      No signals match the selected County and Category filters.
+      No signals match your current search and filter selection. Click <strong>Reset</strong> to view all signals.
     </div>
 
-    <section class="subscribe-box" id="subscribe" aria-label="Pro Tier Access">
-      <div>
-        <h3>Get Full Pro Briefs &amp; Weekly CSV Exports</h3>
+    <!-- 3-Tier Plans Section -->
+    <section class="tiers-section" id="subscribe" aria-label="Plans and Pricing">
+      <div class="section-heading" id="newsrooms">
+        <h2>Built for Civic Readers, Local Newsrooms &amp; Commercial Teams</h2>
         <p>
-          Pro subscribers receive every Friday brief unlocked with APNs, exact vendor and developer entities,
-          contract valuations, hearing/bid dates, verbatim source quotes, 1-click PDF links, and the full
-          <code>signals_pro.csv</code> export (score ≥ 5).
+          Browse our public historical archive for free, or upgrade to unlock real-time upcoming agendas,
+          APNs, vendor tracking, Consent Calendar spend alerts, verbatim citations, and weekly CSV exports.
         </p>
       </div>
-      <a href="#subscribe" class="cta-btn">Unlock Pro Data</a>
+
+      <div class="tiers-grid">
+        <div class="tier-card">
+          <span class="tier-badge" style="background:#f1f5f9;color:#334155;">Free · Public Archive</span>
+          <h3>Civic Explorer</h3>
+          <div class="tier-audience">For residents, local historians &amp; curious citizens</div>
+          <ul class="tier-features">
+            <li>Interactive historical county project archive</li>
+            <li>Search by county, sector &amp; keywords</li>
+            <li>Top-line weekly spending &amp; zoning metrics</li>
+            <li>Redacted preview of major upcoming items</li>
+            <li>Weekly Top-5 Free Radar email</li>
+          </ul>
+          <a href="#explorer" class="cta-btn" style="background:#334155;">Browse Free Archive</a>
+        </div>
+
+        <div class="tier-card">
+          <span class="tier-badge" style="background:#fef3c7;color:#92400e;">Press · Watchdog Tier</span>
+          <h3>Newsroom &amp; Beat Desk</h3>
+          <div class="tier-audience">For local newspapers, public radio &amp; civic reporters</div>
+          <ul class="tier-features">
+            <li>Unlocked vendor, developer &amp; applicant names</li>
+            <li><strong>Consent Calendar Big-Spend</strong> watchdog flags</li>
+            <li>Verbatim board report quotes &amp; 1-click PDFs</li>
+            <li>Matter <code>[UPDATE]</code> &amp; appeal history tracking</li>
+            <li>Attribution-friendly source data for reporting</li>
+          </ul>
+          <a href="#subscribe" class="cta-btn" style="background:#0f172a;">Unlock Pro Data</a>
+        </div>
+
+        <div class="tier-card featured">
+          <span class="tier-badge" style="background:#eff6ff;color:#1d4ed8;">Commercial Pro</span>
+          <h3>Engineering, Dev &amp; GovCon</h3>
+          <div class="tier-audience">For civil engineers, GCs, developers &amp; CRE teams</div>
+          <ul class="tier-features">
+            <li>Real-time upcoming hearings, RFPs &amp; bid awards</li>
+            <li>Exact <strong>APNs</strong>, zoning changes &amp; CEQA actions</li>
+            <li><strong>Contract expiration</strong> &amp; renewal date pipeline</li>
+            <li>Full vendor lists &amp; 1-click Staff Report PDFs</li>
+            <li>Weekly <code>signals_pro.csv</code> export (Score &ge; 5)</li>
+          </ul>
+          <a href="#subscribe" class="cta-btn">Unlock Pro Data</a>
+        </div>
+      </div>
     </section>
   </main>
 
+  <!-- Slide-Over Detail Drawer -->
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+  <aside class="drawer" id="detail-drawer" aria-hidden="true">
+    <div class="drawer-header">
+      <strong style="font-size:0.9rem;color:var(--ink);">Signal Intelligence Dossier</strong>
+      <button type="button" class="drawer-close" id="drawer-close">Close &times;</button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+
   <footer>
     <div class="container">
-      Municipal Intelligence Pipeline · Static Public Archive · Generated 2026-12-13 17:26:49 UTC
+      Muni Intel &middot; California County Civic Archive &amp; Intelligence Explorer &middot; Generated 2026-12-13 17:52:06 UTC
     </div>
   </footer>
 
+  <script id="signals-data" type="application/json">[{"id": 9, "county_name": "Monterey County", "body_name": "Board of Supervisors", "event_date": "2026-12-15", "is_upcoming": true, "category": "Contract / Procurement", "sector_key": "major_contracts", "sector_label": "Major Contracts (\u2265 $2M)", "signal_score": 10, "contract_value_usd": 24000000.0, "value_display": "$24.00M", "contract_end_date": "2029-12-21", "is_consent_calendar": true, "is_update": false, "has_apns": false, "entity_count": 11, "attachment_count": 11, "free_headline": "Monterey County Awards Countywide Uniformed Security Guard Agreements Totaling $24M", "free_summary": "The Monterey County Board of Supervisors is authorizing agreements with ten vendors to provide uniformed security guard services on an as-needed basis. The initial three-year term runs from December 22, 2026, through December 21, 2029, with an aggregate cap of $24,000,000, plus authorization for potential amendments up to $26,400,000."}, {"id": 2, "county_name": "Monterey County", "body_name": "Board of Supervisors", "event_date": "2026-12-15", "is_upcoming": true, "category": "Contract / Procurement", "sector_key": "major_contracts", "sector_label": "Major Contracts (\u2265 $2M)", "signal_score": 9, "contract_value_usd": 6570492.0, "value_display": "$6.57M", "contract_end_date": "2028-12-31", "is_consent_calendar": true, "is_update": false, "has_apns": false, "entity_count": 2, "attachment_count": 2, "free_headline": "Natividad Medical Center awards $6.57M hospitalist services agreement to [Pro Tier]", "free_summary": "The Monterey County Board of Supervisors is asked to authorize a professional services agreement with [Pro Tier] for hospitalist services at Natividad Medical Center. The contract is valued at $6,570,492 for the two-year period spanning January 1, 2027 to December 31, 2028, with authorization for up to three amendments totaling no more than $7,227,541."}, {"id": 15, "county_name": "Monterey County", "body_name": "Board of Supervisors", "event_date": "2026-12-15", "is_upcoming": true, "category": "Contract / Procurement", "sector_key": "major_contracts", "sector_label": "Major Contracts (\u2265 $2M)", "signal_score": 8, "contract_value_usd": 1500000.0, "value_display": "$1.50M", "contract_end_date": "2031-06-30", "is_consent_calendar": true, "is_update": false, "has_apns": false, "entity_count": 10, "attachment_count": 11, "free_headline": "Monterey County Approves Human Resources Consulting Services Agreements Totaling $1.65 Million", "free_summary": "Monterey County is authorizing as-needed countywide service agreements for Human Resources consulting services with ten different vendors based on RFP #10969. The initial aggregate contract amount is set at $1,500,000 for a five-year term ending June 30, 2031, with potential extensions and a 10% amendment allowance bringing the total maximum to $1,650,000."}, {"id": 13, "county_name": "Monterey County", "body_name": "Board of Supervisors", "event_date": "2026-12-15", "is_upcoming": true, "category": "Public Works / Infrastructure", "sector_key": "public_works", "sector_label": "Public Works & Infrastructure", "signal_score": 8, "contract_value_usd": 3829118.0, "value_display": "$3.83M", "contract_end_date": null, "is_consent_calendar": true, "is_update": false, "has_apns": false, "entity_count": 2, "attachment_count": 5, "free_headline": "Award $3.83M Contract to [Pro Tier] for Prunedale Roundabout Project", "free_summary": "The Monterey County Board of Supervisors is awarding a $3,829,118 construction contract to [Pro Tier] for the San Miguel Canyon Road and Castroville Boulevard Roundabout project (Project No. 1176) in Prunedale. The project replaces an existing stop-controlled intersection with a single-lane roundabout and includes associated roadway widening, lighting, and pedestrian and bicycle safety improvements. An Initial Study/Mitigated Negative Declaration (IS/MND) was previously adopted for the project under CEQA."}, {"id": 11, "county_name": "Monterey County", "body_name": "Board of Supervisors", "event_date": "2026-12-15", "is_upcoming": true, "category": "Contract / Procurement", "sector_key": "major_contracts", "sector_label": "Major Contracts (\u2265 $2M)", "signal_score": 8, "contract_value_usd": 23500000.0, "value_display": "$23.50M", "contract_end_date": null, "is_consent_calendar": true, "is_update": false, "has_apns": false, "entity_count": 8, "attachment_count": 17, "free_headline": "Monterey County Approves $3.5M Increase for Countywide Security Guard Services Agreements", "free_summary": "Monterey County Board of Supervisors approved a renewal and amendment of multiple County Service Agreements for Security Guard Services, including a $3,500,000 increase based on RFP #10744. This brings the total aggregate contract amount to an impressive not-to-exceed value of $23,500,000, effective retroactively from July 1, 2026."}, {"id": 1, "county_name": "Monterey County", "body_name": "Board of Supervisors", "event_date": "2026-12-15", "is_upcoming": true, "category": "Environmental / CEQA", "sector_key": "land_use", "sector_label": "Land Use, Zoning & CEQA", "signal_score": 8, "contract_value_usd": null, "value_display": null, "contract_end_date": null, "is_consent_calendar": false, "is_update": false, "has_apns": false, "entity_count": 4, "attachment_count": 15, "free_headline": "Point Lobos ParkIt! Shuttle and Reservation System Appeal and CEQA Review", "free_summary": "The Board of Supervisors will hold a public hearing to consider an appeal against the Planning Commission's approval of the ParkIt! project. The project includes a day-use reservation system for Point Lobos State Natural Reserve, a shuttle system serving the reserve and Marathon Flats, and a 100-stall parking lot with site improvements, alongside reviewing the Mitigated Negative Declaration under CEQA."}, {"id": 14, "county_name": "Monterey County", "body_name": "Board of Supervisors", "event_date": "2026-12-15", "is_upcoming": true, "category": "Public Works / Infrastructure", "sector_key": "public_works", "sector_label": "Public Works & Infrastructure", "signal_score": 7, "contract_value_usd": 1800000.0, "value_display": "$1.80M", "contract_end_date": null, "is_consent_calendar": true, "is_update": false, "has_apns": false, "entity_count": 3, "attachment_count": 3, "free_headline": "County of Monterey to enter into Caltrans agreement for $1,800,000 SRPS Project", "free_summary": "The Board of Supervisors is considering a resolution to authorize a Fund Transfer Agreement with Caltrans to receive $1,800,000 in State funding for the Scenic Road Protection Structure Project. The Director of Public Works, Facilities and Parks will be authorized to execute the agreement."}, {"id": 12, "county_name": "Monterey County", "body_name": "Board of Supervisors", "event_date": "2026-12-15", "is_upcoming": true, "category": "Contract / Procurement", "sector_key": "watchlist", "sector_label": "Procurement Watchlist", "signal_score": 7, "contract_value_usd": 581769.0, "value_display": "$582K", "contract_end_date": null, "is_consent_calendar": true, "is_update": false, "has_apns": false, "entity_count": 4, "attachment_count": 6, "free_headline": "[Pro Tier] Change Order #3 and Fiber Repair for County Solar Projects", "free_summary": "The Monterey County Board of Supervisors retroactively approved Change Order #3 with [Pro Tier] for $581,769 to complete solar projects at 168 W. Alisal St. and 1590 Moffett St. Additionally, the Board authorized a $26,942 quote from [Pro Tier] for essential fiber line repairs funded through solar project contingencies."}, {"id": 19, "county_name": "Monterey County", "body_name": "County of Monterey Planning Commission", "event_date": "2026-12-09", "is_upcoming": false, "category": "Zoning / Land Use", "sector_key": "land_use", "sector_label": "Land Use, Zoning & CEQA", "signal_score": 8, "contract_value_usd": null, "value_display": null, "contract_end_date": null, "is_consent_calendar": false, "is_update": false, "has_apns": false, "entity_count": 3, "attachment_count": 5, "free_headline": "County of Monterey considers SB 9 ordinances for two-unit developments and urban lot splits.", "free_summary": "The County of Monterey Planning Commission is holding a public hearing to recommend that the Board of Supervisors adopt ordinances and General Plan/LCP amendments implementing Senate Bill 9 (SB 9). The action establishes a new objective ministerial approval process for two-unit residential developments and urban lot splits in single-family zones across unincorporated urbanized areas. The project is recommended to be found statutorily exempt from CEQA pursuant to Guidelines section 15282(h)."}, {"id": 16, "county_name": "Monterey County", "body_name": "County of Monterey Planning Commission", "event_date": "2026-12-09", "is_upcoming": false, "category": "Zoning / Land Use", "sector_key": "land_use", "sector_label": "Land Use, Zoning & CEQA", "signal_score": 7, "contract_value_usd": null, "value_display": null, "contract_end_date": null, "is_consent_calendar": false, "is_update": false, "has_apns": false, "entity_count": 3, "attachment_count": 12, "free_headline": "10-year permit renewal for [Pro Tier] auto dismantling facility in Moss Landing", "free_summary": "The Monterey County Planning Commission is holding a public hearing to consider a 10-year permit renewal for the [Pro Tier] auto dismantling and parts sales operation located on Dolan Road in Moss Landing. The project involves utilizing a previously adopted Mitigated Negative Declaration with no further environmental review required under CEQA Guidelines section 15162."}, {"id": 82, "county_name": "San Mateo County", "body_name": "BOARD OF SUPERVISORS", "event_date": "2026-12-08", "is_upcoming": false, "category": "Contract / Procurement", "sector_key": "major_contracts", "sector_label": "Major Contracts (\u2265 $2M)", "signal_score": 10, "contract_value_usd": 44420100.1, "value_display": "$44.42M", "contract_end_date": "2033-12-14", "is_consent_calendar": false, "is_update": false, "has_apns": false, "entity_count": 2, "attachment_count": 4, "free_headline": "[Pro Tier] 7-Year $44.4M Agreement for RTIC, DFR, and Sheriff Equipment", "free_summary": "The San Mateo County Board of Supervisors considered a seven-year agreement with [Pro Tier] valued at $44,420,100.10 for integration hardware, software, and professional services to establish a Real-Time Information Center (RTIC) and Drone as First Responder (DFR) program, alongside renewals for body-worn cameras, in-car cameras, Tasers, and digital evidence management. The matter was tabled and continued to a future date following substitute motions."}, {"id": 72, "county_name": "San Mateo County", "body_name": "BOARD OF SUPERVISORS", "event_date": "2026-12-08", "is_upcoming": false, "category": "Public Works / Infrastructure", "sector_key": "public_works", "sector_label": "Public Works & Infrastructure", "signal_score": 10, "contract_value_usd": 10119000.0, "value_display": "$10.12M", "contract_end_date": null, "is_consent_calendar": true, "is_update": false, "has_apns": false, "entity_count": 2, "attachment_count": 3, "free_headline": "County Office Building 1 Renovation Work Package 2 Agreement Award", "free_summary": "The San Mateo County Board of Supervisors adopted a resolution approving plans and authorizing an agreement with [Pro Tier] for the County Office Building 1 Renovation and Modernization Work Package 2 Project. The contract amount is not to exceed $10,119,000, with an authorized change order allowance bringing total potential expenditures up to $11,130,900."}, {"id": 86, "county_name": "San Mateo County", "body_name": "BOARD OF SUPERVISORS", "event_date": "2026-12-08", "is_upcoming": false, "category": "Contract / Procurement", "sector_key": "major_contracts", "sector_label": "Major Contracts (\u2265 $2M)", "signal_score": 8, "contract_value_usd": 3800000.0, "value_display": "$3.80M", "contract_end_date": "2029-06-30", "is_consent_calendar": true, "is_update": false, "has_apns": false, "entity_count": 2, "attachment_count": 2, "free_headline": "Agreement amendment with [Pro Tier] for Rapid Re-housing Services", "free_summary": "San Mateo County authorized an agreement amendment with [Pro Tier] for Rapid Re-housing Services, increasing the fiscal obligation by $3,800,000 for a total not to exceed $9,311,114. The contract term is extended by two years through June 30, 2029, to add enhanced services for families experiencing homelessness."}, {"id": 74, "county_name": "San Mateo County", "body_name": "BOARD OF SUPERVISORS", "event_date": "2026-12-08", "is_upcoming": false, "category": "Contract / Procurement", "sector_key": "major_contracts", "sector_label": "Major Contracts (\u2265 $2M)", "signal_score": 8, "contract_value_usd": 3442343.0, "value_display": "$3.44M", "contract_end_date": "2035-12-31", "is_consent_calendar": true, "is_update": false, "has_apns": false, "entity_count": 3, "attachment_count": 2, "free_headline": "[Pro Tier] Cogeneration Maintenance Agreement Amendment", "free_summary": "San Mateo County adopted a resolution authorizing a third amendment to the agreement with [Pro Tier] to continue maintaining the cogeneration system at the [Pro Tier]. The amendment increases the not-to-exceed amount by $3,442,343 for a new total of $6,042,343 and extends the contract term through December 31, 2035."}, {"id": 53, "county_name": "Monterey County", "body_name": "Board of Supervisors", "event_date": "2026-12-08", "is_upcoming": false, "category": "Contract / Procurement", "sector_key": "major_contracts", "sector_label": "Major Contracts (\u2265 $2M)", "signal_score": 8, "contract_value_usd": 4498009.0, "value_display": "$4.50M", "contract_end_date": "2031-12-31", "is_consent_calendar": true, "is_update": false, "has_apns": false, "entity_count": 2, "attachment_count": 3, "free_headline": "Monterey County Sheriff's Office to accept $4,498,009 Proposition 64 Grant Agreement", "free_summary": "The Monterey County Board of Supervisors is requested to authorize the Sheriff's Office to accept a $4,498,009 grant from the State of California Board of State and Community Corrections under the Proposition 64 Public Health and Safety Grant Program. The funds will be used to reduce illegal cannabis cultivation and improve community safety through December 31, 2031, with associated budget amendments for personnel and equipment."}, {"id": 37, "county_name": "Monterey County", "body_name": "Board of Supervisors", "event_date": "2026-12-08", "is_upcoming": false, "category": "Contract / Procurement", "sector_key": "major_contracts", "sector_label": "Major Contracts (\u2265 $2M)", "signal_score": 8, "contract_value_usd": 1717575.0, "value_display": "$1.72M", "contract_end_date": "2027-12-07", "is_consent_calendar": true, "is_update": false, "has_apns": false, "entity_count": 3, "attachment_count": 2, "free_headline": "Agreement with [Pro Tier] for Medi-Cal Public Benefit Determinations", "free_summary": "The Monterey County Board of Supervisors approved an agreement with [Pro Tier] to assist with public benefit determinations for the Medi-Cal program. The contract spans from December 8, 2026, through December 7, 2027, with a total value of $1,717,575 and provisions for up to three administrative amendments."}, {"id": 32, "county_name": "Monterey County", "body_name": "Board of Supervisors", "event_date": "2026-12-08", "is_upcoming": false, "category": "Contract / Procurement", "sector_key": "major_contracts", "sector_label": "Major Contracts (\u2265 $2M)", "signal_score": 8, "contract_value_usd": 1548582.0, "value_display": "$1.55M", "contract_end_date": "2031-10-31", "is_consent_calendar": true, "is_update": false, "has_apns": false, "entity_count": 4, "attachment_count": 2, "free_headline": "[Pro Tier] LLC Agreement for Natividad Medical Center Copy Machine Lease and Print Services", "free_summary": "The Monterey County Board of Supervisors is asked to authorize a retroactive agreement with [Pro Tier] dba [Pro Tier] for copy machine lease and print services at Natividad Medical Center. The contract has a maximum obligation of $1,548,582 for the period of November 1, 2026 through October 31, 2031, with provisions for future amendments."}, {"id": 75, "county_name": "San Mateo County", "body_name": "BOARD OF SUPERVISORS", "event_date": "2026-12-08", "is_upcoming": false, "category": "Contract / Procurement", "sector_key": "watchlist", "sector_label": "Procurement Watchlist", "signal_score": 7, "contract_value_usd": 723000.0, "value_display": "$723K", "contract_end_date": "2029-01-31", "is_consent_calendar": true, "is_update": false, "has_apns": false, "entity_count": 2, "attachment_count": 2, "free_headline": "Agreement Amendment with [Pro Tier] for Security Screening Services", "free_summary": "San Mateo County adopted a resolution authorizing an agreement amendment with [Pro Tier] to extend security screening services through January 31, 2029. The amendment adds six new security detection gateway locations and increases the not-to-exceed amount by $723,000 for a new total of $900,000, while granting a waiver of competitive requirements."}, {"id": 68, "county_name": "San Mateo County", "body_name": "BOARD OF SUPERVISORS", "event_date": "2026-12-08", "is_upcoming": false, "category": "Contract / Procurement", "sector_key": "watchlist", "sector_label": "Procurement Watchlist", "signal_score": 7, "contract_value_usd": 601680.0, "value_display": "$602K", "contract_end_date": null, "is_consent_calendar": true, "is_update": false, "has_apns": false, "entity_count": 2, "attachment_count": 2, "free_headline": "First Amendment to Agreement with [Pro Tier] for $601,680", "free_summary": "The San Mateo County Board of Supervisors adopted a resolution to execute the First Amendment to the agreement with [Pro Tier]. This amendment adds $601,680 to provide youth transportation and community re-integration support services, bringing the revised total agreement amount to $2,501,040."}, {"id": 66, "county_name": "San Mateo County", "body_name": "BOARD OF SUPERVISORS", "event_date": "2026-12-08", "is_upcoming": false, "category": "Contract / Procurement", "sector_key": "major_contracts", "sector_label": "Major Contracts (\u2265 $2M)", "signal_score": 7, "contract_value_usd": 2425000.0, "value_display": "$2.42M", "contract_end_date": null, "is_consent_calendar": true, "is_update": false, "has_apns": false, "entity_count": 1, "attachment_count": 1, "free_headline": "San Mateo County Approves IT Procurement and Maintenance Agreements Not to Exceed $2,425,000", "free_summary": "The San Mateo County Board of Supervisors adopted a resolution authorizing the Director/Chief Information Officer to execute contract documents for the procurement and renewal of software, hardware, and maintenance. The total expenditure for these agreements is not to exceed $2,425,000."}, {"id": 65, "county_name": "San Mateo County", "body_name": "BOARD OF SUPERVISORS", "event_date": "2026-12-08", "is_upcoming": false, "category": "Commercial Development", "sector_key": "land_use", "sector_label": "Land Use, Zoning & CEQA", "signal_score": 7, "contract_value_usd": 500000.0, "value_display": "$500K", "contract_end_date": null, "is_consent_calendar": true, "is_update": false, "has_apns": false, "entity_count": 3, "attachment_count": 3, "free_headline": "Grant Agreement for Foster Youth Housing Development at 831 Monte Diablo Avenue", "free_summary": "The San Mateo County Board of Supervisors adopted a resolution authorizing a $500,000 grant agreement and a 25-year affordable housing regulatory agreement with [Pro Tier] and [Pro Tier]. The project will develop housing for former foster youth located at 831 Monte Diablo Avenue, San Mateo, California."}, {"id": 63, "county_name": "San Mateo County", "body_name": "BOARD OF SUPERVISORS", "event_date": "2026-12-08", "is_upcoming": false, "category": "Contract / Procurement", "sector_key": "major_contracts", "sector_label": "Major Contracts (\u2265 $2M)", "signal_score": 7, "contract_value_usd": 3475000.0, "value_display": "$3.48M", "contract_end_date": "2028-09-30", "is_consent_calendar": true, "is_update": false, "has_apns": false, "entity_count": 2, "attachment_count": 2, "free_headline": "San Mateo County amends agreement with [Pro Tier] for $3,475,000", "free_summary": "San Mateo County adopted a resolution authorizing a second amendment to the agreement with [Pro Tier] to provide a revenue cycle software solution. The agreement term runs through September 30, 2028, with an increase of $250,000 bringing the total contract amount to not exceed $3,475,000."}, {"id": 61, "county_name": "San Mateo County", "body_name": "BOARD OF SUPERVISORS", "event_date": "2026-12-08", "is_upcoming": false, "category": "Contract / Procurement", "sector_key": "watchlist", "sector_label": "Procurement Watchlist", "signal_score": 7, "contract_value_usd": 600000.0, "value_display": "$600K", "contract_end_date": "2028-12-31", "is_consent_calendar": true, "is_update": false, "has_apns": false, "entity_count": 2, "attachment_count": 1, "free_headline": "Resolution authorizing $600,000 for non-contract medical service providers for incarcerated persons", "free_summary": "The San Mateo County Board of Supervisors adopted a resolution authorizing the [Pro Tier] to pay non-contract medical service providers at non-County facilities for incarcerated persons. The agreement runs from January 1, 2027 to December 31, 2028, with an amount not to exceed $600,000."}, {"id": 60, "county_name": "San Mateo County", "body_name": "BOARD OF SUPERVISORS", "event_date": "2026-12-08", "is_upcoming": false, "category": "Contract / Procurement", "sector_key": "watchlist", "sector_label": "Procurement Watchlist", "signal_score": 7, "contract_value_usd": 599768.0, "value_display": "$600K", "contract_end_date": "2028-12-31", "is_consent_calendar": true, "is_update": false, "has_apns": false, "entity_count": 3, "attachment_count": 2, "free_headline": "Agreement with [Pro Tier] for Residential Care Services", "free_summary": "The San Mateo County Board of Supervisors adopted a resolution authorizing an agreement with [Pro Tier] dba [Pro Tier] to provide residential care services. The contract spans from January 1, 2027 through December 31, 2028, with a total amount not to exceed $599,768."}, {"id": 59, "county_name": "San Mateo County", "body_name": "BOARD OF SUPERVISORS", "event_date": "2026-12-08", "is_upcoming": false, "category": "Contract / Procurement", "sector_key": "watchlist", "sector_label": "Procurement Watchlist", "signal_score": 7, "contract_value_usd": 679484.0, "value_display": "$679K", "contract_end_date": "2028-12-31", "is_consent_calendar": true, "is_update": false, "has_apns": false, "entity_count": 2, "attachment_count": 2, "free_headline": "Agreement with [Pro Tier] LLC for residential care services", "free_summary": "San Mateo County approved an agreement with [Pro Tier] dba [Pro Tier] for residential care services. The contract spans from January 1, 2027 through December 31, 2028, with a total value not to exceed $679,484."}, {"id": 58, "county_name": "San Mateo County", "body_name": "BOARD OF SUPERVISORS", "event_date": "2026-12-08", "is_upcoming": false, "category": "Contract / Procurement", "sector_key": "watchlist", "sector_label": "Procurement Watchlist", "signal_score": 7, "contract_value_usd": 657900.0, "value_display": "$658K", "contract_end_date": "2028-12-31", "is_consent_calendar": true, "is_update": false, "has_apns": false, "entity_count": 1, "attachment_count": 2, "free_headline": "Agreement with A&A Health Services for residential and transitional care services for $657,900", "free_summary": "San Mateo County approved an agreement with A&A Health Services, LLC to provide residential and transitional care services. The contract spans from January 1, 2027 through December 31, 2028, with a total not-to-exceed value of $657,900."}, {"id": 50, "county_name": "Monterey County", "body_name": "Board of Supervisors", "event_date": "2026-12-08", "is_upcoming": false, "category": "Public Works / Infrastructure", "sector_key": "public_works", "sector_label": "Public Works & Infrastructure", "signal_score": 7, "contract_value_usd": 4626327.0, "value_display": "$4.63M", "contract_end_date": "2030-12-31", "is_consent_calendar": true, "is_update": false, "has_apns": false, "entity_count": 2, "attachment_count": 14, "free_headline": "[Pro Tier] PSA Amendment No. 8 for Davis Road Bridge Replacement", "free_summary": "The Monterey County Board of Supervisors approved Amendment No. 8 to the Professional Services Agreement with [Pro Tier] for the Davis Road Bridge Replacement and Road Widening Project. The amendment extends the term through December 31, 2030, and increases the total contract not-to-exceed amount by $166,596 to $4,626,327."}, {"id": 31, "county_name": "Monterey County", "body_name": "Board of Supervisors", "event_date": "2026-12-08", "is_upcoming": false, "category": "Contract / Procurement", "sector_key": "watchlist", "sector_label": "Procurement Watchlist", "signal_score": 7, "contract_value_usd": 1500000.0, "value_display": "$1.50M", "contract_end_date": "2028-12-31", "is_consent_calendar": true, "is_update": false, "has_apns": false, "entity_count": 2, "attachment_count": 2, "free_headline": "Professional Services Agreement with [Pro Tier] for Natividad Medical Center", "free_summary": "Natividad Medical Center is authorized to execute a 24-month professional and call coverage services agreement with [Pro Tier] to provide otolaryngology and audiology services. The agreement is valued up to $1,500,000, with allowances for amendments not to exceed $1,650,000 in total."}, {"id": 27, "county_name": "Monterey County", "body_name": "Board of Supervisors", "event_date": "2026-12-08", "is_upcoming": false, "category": "Contract / Procurement", "sector_key": "watchlist", "sector_label": "Procurement Watchlist", "signal_score": 7, "contract_value_usd": 300000.0, "value_display": "$300K", "contract_end_date": "2028-12-31", "is_consent_calendar": true, "is_update": false, "has_apns": false, "entity_count": 2, "attachment_count": 9, "free_headline": "Natividad Medical Center extends [Pro Tier] agreement through 2028 with $300k addition", "free_summary": "The Monterey County Board of Supervisors is authorizing Amendment No. 7 to the agreement with [Pro Tier] for advertising recruitment services on behalf of Natividad Medical Center. This extension adds two years to the term (through December 31, 2028) and increases the total contract value by $300,000 to a new not-to-exceed amount of $2,800,000."}, {"id": 96, "county_name": "San Mateo County", "body_name": "BOARD OF SUPERVISORS", "event_date": "2026-12-01", "is_upcoming": false, "category": "Contract / Procurement", "sector_key": "watchlist", "sector_label": "Procurement Watchlist", "signal_score": 7, "contract_value_usd": 500000.0, "value_display": "$500K", "contract_end_date": "2031-11-30", "is_consent_calendar": true, "is_update": false, "has_apns": false, "entity_count": 2, "attachment_count": 3, "free_headline": "[Pro Tier] Building Management Systems Agreement", "free_summary": "The San Mateo County Board of Supervisors adopted a resolution authorizing an agreement with [Pro Tier] for building management systems maintenance, repair, and services. The contract is valued at an amount not to exceed $500,000 for a five-year term running from December 1, 2026 through November 30, 2031."}, {"id": 95, "county_name": "San Mateo County", "body_name": "BOARD OF SUPERVISORS", "event_date": "2026-12-01", "is_upcoming": false, "category": "Contract / Procurement", "sector_key": "watchlist", "sector_label": "Procurement Watchlist", "signal_score": 7, "contract_value_usd": 850000.0, "value_display": "$850K", "contract_end_date": "2031-12-31", "is_consent_calendar": true, "is_update": false, "has_apns": false, "entity_count": 2, "attachment_count": 2, "free_headline": "Agreement with [Pro Tier] for Employee Benefits Broker-Consultant Services", "free_summary": "San Mateo County adopted a resolution authorizing an agreement with [Pro Tier] to provide employee benefits broker-consultant services. The contract spans from January 1, 2027 through December 31, 2031, with an aggregate amount not to exceed $850,000."}, {"id": 93, "county_name": "San Mateo County", "body_name": "BOARD OF SUPERVISORS", "event_date": "2026-12-01", "is_upcoming": false, "category": "Contract / Procurement", "sector_key": "watchlist", "sector_label": "Procurement Watchlist", "signal_score": 7, "contract_value_usd": 750000.0, "value_display": "$750K", "contract_end_date": "2031-11-30", "is_consent_calendar": true, "is_update": false, "has_apns": false, "entity_count": 1, "attachment_count": 3, "free_headline": "Agreement with [Pro Tier] for Outreach Call Services", "free_summary": "The San Mateo County Board of Supervisors adopted a resolution authorizing a five-year agreement with [Pro Tier] to provide outreach call services. The contract spans from December 1, 2026 through November 30, 2031, with an amount not to exceed $750,000."}, {"id": 92, "county_name": "San Mateo County", "body_name": "BOARD OF SUPERVISORS", "event_date": "2026-12-01", "is_upcoming": false, "category": "Contract / Procurement", "sector_key": "watchlist", "sector_label": "Procurement Watchlist", "signal_score": 7, "contract_value_usd": 1750000.0, "value_display": "$1.75M", "contract_end_date": "2031-12-31", "is_consent_calendar": true, "is_update": false, "has_apns": false, "entity_count": 2, "attachment_count": 3, "free_headline": "Agreement with [Pro Tier] for blood products and services totaling $1,750,000", "free_summary": "San Mateo County adopted a resolution authorizing an agreement with [Pro Tier] to provide blood products and blood services. The contract spans a five-year term from January 1, 2027 through December 31, 2031, for an amount not to exceed $1,750,000."}]</script>
   <script>
     (function () {
+      const upgradeUrl = "#subscribe";
+      const rawSignals = JSON.parse(document.getElementById("signals-data").textContent || "[]");
+      const signalMap = new Map(rawSignals.map((s) => [String(s.id), s]));
+
+      const listEl = document.getElementById("signal-list");
+      const cards = Array.from(document.querySelectorAll(".signal-card"));
+      const tabBtns = Array.from(document.querySelectorAll(".tab-btn"));
+      const searchInput = document.getElementById("search-input");
       const countySelect = document.getElementById("county-filter");
       const categorySelect = document.getElementById("category-filter");
+      const sortSelect = document.getElementById("sort-select");
       const resetBtn = document.getElementById("reset-filters");
-      const cards = Array.from(document.querySelectorAll(".signal-card"));
       const countEl = document.getElementById("visible-count");
       const emptyEl = document.getElementById("empty-state");
+
+      const drawer = document.getElementById("detail-drawer");
+      const backdrop = document.getElementById("drawer-backdrop");
+      const drawerBody = document.getElementById("drawer-body");
+      const drawerClose = document.getElementById("drawer-close");
+
+      let activeTab = "all";
       const total = cards.length;
 
-      function applyFilters() {
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function applyFiltersAndSort() {
+        const q = (searchInput.value || "").trim().toLowerCase();
         const selectedCounty = countySelect.value;
         const selectedCategory = categorySelect.value;
-        let visible = 0;
+        const sortBy = sortSelect.value;
 
-        for (const card of cards) {
+        const sorted = [...cards].sort((a, b) => {
+          if (sortBy === "score") {
+            return Number(b.dataset.score) - Number(a.dataset.score) || b.dataset.date.localeCompare(a.dataset.date);
+          }
+          if (sortBy === "value") {
+            return Number(b.dataset.value) - Number(a.dataset.value) || Number(b.dataset.score) - Number(a.dataset.score);
+          }
+          return b.dataset.date.localeCompare(a.dataset.date) || Number(b.dataset.score) - Number(a.dataset.score);
+        });
+
+        let visible = 0;
+        for (const card of sorted) {
+          listEl.appendChild(card);
+
+          const matchTab =
+            activeTab === "all" ||
+            (activeTab === "upcoming" && card.dataset.upcoming === "true") ||
+            (activeTab === "historical" && card.dataset.upcoming === "false") ||
+            (activeTab === "consent" && card.dataset.consent === "true") ||
+            (activeTab === "expiring" && card.dataset.expiring === "true");
+
           const matchCounty = !selectedCounty || card.dataset.county === selectedCounty;
           const matchCategory = !selectedCategory || card.dataset.category === selectedCategory;
-          const show = matchCounty && matchCategory;
+          const matchSearch = !q || (card.dataset.search || "").includes(q);
+
+          const show = matchTab && matchCounty && matchCategory && matchSearch;
           card.style.display = show ? "" : "none";
           if (show) visible += 1;
         }
@@ -1352,12 +2274,92 @@
         emptyEl.style.display = visible === 0 ? "block" : "none";
       }
 
-      countySelect.addEventListener("change", applyFilters);
-      categorySelect.addEventListener("change", applyFilters);
+      function openDrawer(signalId) {
+        const sig = signalMap.get(String(signalId));
+        if (!sig) return;
+
+        const statusBadge = sig.is_upcoming
+          ? '<span class="pill pill-upcoming">Upcoming / Active</span>'
+          : '<span class="pill pill-historical">Historical Archive</span>';
+        const consentBadge = sig.is_consent_calendar
+          ? '<span class="pill pill-consent">Consent Calendar</span>'
+          : "";
+        const valDisplay = sig.value_display || "Not stated";
+        const expDisplay = sig.contract_end_date || "Not stated";
+
+        drawerBody.innerHTML =
+          '<div style="display:flex;flex-wrap:wrap;gap:0.45rem;align-items:center;">' +
+            '<span class="pill ' + (sig.signal_score >= 9 ? 'pill-critical' : 'pill-high') + '">Score ' + sig.signal_score + '/10</span>' +
+            '<span class="pill pill-county">' + escapeHtml(sig.county_name) + '</span>' +
+            statusBadge + consentBadge +
+          '</div>' +
+          '<h3 class="drawer-title">' + escapeHtml(sig.free_headline) + '</h3>' +
+          '<p style="color:var(--ink-secondary);font-size:0.94rem;line-height:1.6;">' + escapeHtml(sig.free_summary) + '</p>' +
+          '<div class="drawer-meta-grid">' +
+            '<div class="drawer-meta-item"><strong>Meeting Date</strong>' + escapeHtml(sig.event_date) + '</div>' +
+            '<div class="drawer-meta-item"><strong>Sector</strong>' + escapeHtml(sig.sector_label) + '</div>' +
+            '<div class="drawer-meta-item"><strong>Body</strong>' + escapeHtml(sig.body_name) + '</div>' +
+            '<div class="drawer-meta-item"><strong>Est. Value</strong>' + escapeHtml(valDisplay) + '</div>' +
+            '<div class="drawer-meta-item"><strong>Contract Expiration</strong>' + escapeHtml(expDisplay) + '</div>' +
+            '<div class="drawer-meta-item"><strong>Source Packet</strong>' + sig.attachment_count + ' document(s)</div>' +
+          '</div>' +
+          '<div class="pro-vault">' +
+            '<h4>Pro Commercial &amp; Newsroom Intelligence</h4>' +
+            '<div class="vault-row"><span>Assessor Parcel Numbers (APNs)</span><span class="vault-lock">Unlock Pro Data</span></div>' +
+            '<div class="vault-row"><span>Vendors / Developers (' + sig.entity_count + ' named)</span><span class="vault-lock">Unlock Pro Data</span></div>' +
+            '<div class="vault-row"><span>Verbatim Quote &amp; Board Citation</span><span class="vault-lock">Unlock Pro Data</span></div>' +
+            '<div class="vault-row"><span>1-Click Staff Report PDFs (' + sig.attachment_count + ')</span><span class="vault-lock">Unlock Pro Data</span></div>' +
+            '<a href="' + escapeHtml(upgradeUrl) + '" class="cta-btn" style="width:100%;">Unlock Pro Data &rarr;</a>' +
+          '</div>';
+
+        drawer.classList.add("open");
+        backdrop.classList.add("open");
+        drawer.setAttribute("aria-hidden", "false");
+      }
+
+      function closeDrawer() {
+        drawer.classList.remove("open");
+        backdrop.classList.remove("open");
+        drawer.setAttribute("aria-hidden", "true");
+      }
+
+      for (const btn of tabBtns) {
+        btn.addEventListener("click", function () {
+          tabBtns.forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          activeTab = btn.dataset.tab || "all";
+          applyFiltersAndSort();
+        });
+      }
+
+      for (const card of cards) {
+        card.addEventListener("click", function () { openDrawer(card.dataset.id); });
+        card.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openDrawer(card.dataset.id);
+          }
+        });
+      }
+
+      searchInput.addEventListener("input", applyFiltersAndSort);
+      countySelect.addEventListener("change", applyFiltersAndSort);
+      categorySelect.addEventListener("change", applyFiltersAndSort);
+      sortSelect.addEventListener("change", applyFiltersAndSort);
       resetBtn.addEventListener("click", function () {
+        activeTab = "all";
+        tabBtns.forEach((b) => b.classList.toggle("active", b.dataset.tab === "all"));
+        searchInput.value = "";
         countySelect.value = "";
         categorySelect.value = "";
-        applyFilters();
+        sortSelect.value = "newest";
+        applyFiltersAndSort();
+      });
+
+      drawerClose.addEventListener("click", closeDrawer);
+      backdrop.addEventListener("click", closeDrawer);
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") closeDrawer();
       });
     })();
   </script>

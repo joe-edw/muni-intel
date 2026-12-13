@@ -628,10 +628,10 @@ def test_editorial_bucketing_and_bespoke_html_newsletters() -> None:
             upgrade_url="https://muniintel.example/pro",
         )
 
-        # Verify all 4 editorial sections & KPI strip appear in both emails
+        # Verify Top-5 Executive Radar & 4-sector snapshot appear in both emails
         for marker in (
-            "This Week at a Glance",
-            "01 &middot; Land Use, Zoning &amp; Commercial Development",
+            "Top 5 Signals This Week",
+            "01 &middot; Land Use, Zoning &amp; Commercial Dev",
             "02 &middot; Public Works &amp; Capital Infrastructure",
             "03 &middot; Major Contracts &amp; Procurement",
             "04 &middot; Notable Procurement Watchlist",
@@ -641,12 +641,13 @@ def test_editorial_bucketing_and_bespoke_html_newsletters() -> None:
 
         # Pro unlocks APNs, entities, and Legistar PDF links
         assert "133-172-012" in pro_html
-        assert "Open Source Document" in pro_html
+        assert "Open Staff Report PDF" in pro_html
         assert "legistar.granicus.com" in pro_html
 
         # Free redacts APNs, private vendors, and Legistar PDF links
         for forbidden in ("133-172-012", "Pick-N-Pull", "Granite Rock", "legistar.granicus.com", ".pdf"):
             assert forbidden not in free_html
         assert "Unlock Pro Data" in free_html
+        assert "Browse Free Archive" in free_html
 
 

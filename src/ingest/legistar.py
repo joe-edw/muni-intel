@@ -66,6 +66,7 @@ class AgendaItem(BaseModel):
     agenda_note: str | None = None
     action_name: str | None = None
     action_text: str | None = None
+    is_consent_calendar: bool = False
     last_modified_utc: str | None = None
     attachments: list[AttachmentInfo] = Field(default_factory=list)
 
@@ -333,11 +334,28 @@ class LegistarClient:
                         )
                     )
 
+            in_consent_section = False
             for item in raw_items:
                 title = str(item.get("EventItemTitle") or "").strip()
                 matter_id = item.get("EventItemMatterId")
                 if not title:
                     continue
+                if matter_id is None:
+                    upper_title = title.upper()
+                    if "CONSENT" in upper_title:
+                        in_consent_section = True
+                    elif any(
+                        marker in upper_title
+                        for marker in (
+                            "REGULAR",
+                            "SCHEDULED",
+                            "PUBLIC HEARING",
+                            "CLOSED SESSION",
+                            "ADJOURN",
+                            "MATTERS SET",
+                        )
+                    ):
+                        in_consent_section = False
                 # Skip short procedural section dividers without an associated matter
                 if matter_id is None and len(title) < 40:
                     continue
@@ -345,6 +363,8 @@ class LegistarClient:
                 attachments: list[AttachmentInfo] = []
                 if matter_id is not None:
                     attachments = self.get_matter_attachments(county.legistar_slug, int(matter_id))
+
+                is_consent = bool(item.get("EventItemConsent")) or in_consent_section
 
                 agenda_items.append(
                     AgendaItem(
@@ -371,6 +391,7 @@ class LegistarClient:
                         agenda_note=item.get("EventItemAgendaNote"),
                         action_name=item.get("EventItemActionName"),
                         action_text=item.get("EventItemActionText"),
+                        is_consent_calendar=is_consent,
                         last_modified_utc=item.get("EventItemLastModifiedUtc"),
                         attachments=attachments,
                     )
@@ -406,8 +427,9 @@ class LegistarClient:
                     remaining = max_chars - total_len
                     if remaining <= 0:
                         break
-                    chunks.append(page_text[:remaining])
-                    total_len += len(chunks[-1])
+                    chunk = f"[Page {page_idx + 1}]\n{page_text}"[:remaining]
+                    chunks.append(chunk)
+                    total_len += len(chunk)
                 return "\n\n".join(chunks).strip()
             finally:
                 doc.close()

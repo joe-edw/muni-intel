@@ -42,6 +42,8 @@ CREATE TABLE IF NOT EXISTS signals (
     key_entities_json TEXT NOT NULL,
     summary TEXT NOT NULL,
     hearing_or_bid_date TEXT,
+    contract_end_date TEXT,
+    is_consent_calendar INTEGER NOT NULL DEFAULT 0,
     source_quote TEXT NOT NULL,
     raw_title TEXT NOT NULL,
     published_in_issue TEXT,
@@ -97,6 +99,8 @@ class StoredSignal(BaseModel):
     key_entities: list[str] = Field(default_factory=list)
     summary: str
     hearing_or_bid_date: str | None = None
+    contract_end_date: str | None = None
+    is_consent_calendar: bool = False
     source_quote: str
     raw_title: str
     published_in_issue: str | None = None
@@ -145,6 +149,12 @@ class SignalStore:
             }
             if "published_in_issue" not in existing_cols:
                 self._conn.execute("ALTER TABLE signals ADD COLUMN published_in_issue TEXT")
+            if "contract_end_date" not in existing_cols:
+                self._conn.execute("ALTER TABLE signals ADD COLUMN contract_end_date TEXT")
+            if "is_consent_calendar" not in existing_cols:
+                self._conn.execute(
+                    "ALTER TABLE signals ADD COLUMN is_consent_calendar INTEGER NOT NULL DEFAULT 0"
+                )
             self._conn.execute(
                 """
                 CREATE INDEX IF NOT EXISTS idx_signals_published_issue
@@ -213,7 +223,8 @@ class SignalStore:
                     matched_keywords_json, source_url, attachments_json,
                     category, signal_score, headline, apns_json, zoning_change,
                     contract_value_usd, key_entities_json, summary,
-                    hearing_or_bid_date, source_quote, raw_title,
+                    hearing_or_bid_date, contract_end_date, is_consent_calendar,
+                    source_quote, raw_title,
                     published_in_issue, created_at, updated_at
                 ) VALUES (
                     ?, ?, ?, ?,
@@ -223,6 +234,7 @@ class SignalStore:
                     ?, ?, ?, ?, ?,
                     ?, ?, ?,
                     ?, ?, ?,
+                    ?, ?,
                     NULL, ?, ?
                 )
                 """,
@@ -251,6 +263,8 @@ class SignalStore:
                     json.dumps(signal.key_entities),
                     signal.summary,
                     signal.hearing_or_bid_date,
+                    signal.contract_end_date,
+                    1 if item.is_consent_calendar else 0,
                     signal.source_quote,
                     item.title,
                     now_iso,
@@ -297,6 +311,10 @@ class SignalStore:
             key_entities=json.loads(row["key_entities_json"] or "[]"),
             summary=row["summary"],
             hearing_or_bid_date=row["hearing_or_bid_date"],
+            contract_end_date=row["contract_end_date"] if "contract_end_date" in keys else None,
+            is_consent_calendar=(
+                bool(row["is_consent_calendar"]) if "is_consent_calendar" in keys else False
+            ),
             source_quote=row["source_quote"],
             raw_title=row["raw_title"],
             published_in_issue=row["published_in_issue"] if "published_in_issue" in keys else None,

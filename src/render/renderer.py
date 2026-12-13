@@ -17,6 +17,7 @@ TEMPLATE_DIR = Path(__file__).resolve().parent
 
 PRO_TIER_PLACEHOLDER = "[Pro Tier]"
 DEFAULT_UPGRADE_URL = "#subscribe"
+DEFAULT_ARCHIVE_URL = "https://joe-edw.github.io/muni-intel/"
 MAJOR_CONTRACT_THRESHOLD_USD = 2_000_000.0
 
 
@@ -322,6 +323,8 @@ def _build_free_view_models(signals: list[StoredSignal]) -> list[dict[str, Any]]
                 "category": sig.category,
                 "signal_score": sig.signal_score,
                 "contract_value_usd": sig.contract_value_usd,
+                "contract_end_date": sig.contract_end_date,
+                "is_consent_calendar": sig.is_consent_calendar,
                 "is_update": sig.is_update,
                 "free_headline": free_headline,
                 "free_summary": free_summary,
@@ -405,6 +408,18 @@ def render_pro_brief(
     )
 
 
+def _compute_bucket_volumes(buckets: dict[str, list[Any]]) -> dict[str, float]:
+    volumes: dict[str, float] = {}
+    for key, items in buckets.items():
+        total = 0.0
+        for item in items:
+            val = item.contract_value_usd if hasattr(item, "contract_value_usd") else item.get("contract_value_usd")
+            if val is not None:
+                total += float(val)
+        volumes[key] = total
+    return volumes
+
+
 def render_free_email_html(
     brief_signals: list[StoredSignal],
     csv_signals: list[StoredSignal],
@@ -415,18 +430,21 @@ def render_free_email_html(
     issue_id: str | None = None,
     report_date: date | None = None,
     upgrade_url: str | None = None,
+    archive_url: str | None = None,
 ) -> str:
-    """Render the bespoke inline-styled HTML newsletter for Free subscribers."""
+    """Render the slim Top-5 Executive Radar HTML email for Free subscribers."""
     env = _make_jinja_env(autoescape=True)
     template = env.get_template("email_free.html.j2")
 
     effective_date = report_date or date.today()
     resolved_issue = issue_id or format_iso_week(effective_date)
     resolved_upgrade = (upgrade_url or os.getenv("UPGRADE_URL") or DEFAULT_UPGRADE_URL).strip() or DEFAULT_UPGRADE_URL
+    resolved_archive = (archive_url or os.getenv("ARCHIVE_URL") or DEFAULT_ARCHIVE_URL).strip() or DEFAULT_ARCHIVE_URL
     metrics = compute_brief_metrics(brief_signals, csv_signals)
     free_models = _build_free_view_models(brief_signals)
     buckets = bucket_signals(free_models)
-    takeaways = select_top_takeaways(free_models, limit=3)
+    bucket_volumes = _compute_bucket_volumes(buckets)
+    top_radar = select_top_takeaways(free_models, limit=5)
 
     return _compact_email_html(
         template.render(
@@ -439,8 +457,10 @@ def render_free_email_html(
             metrics=metrics,
             brief_signals=free_models,
             buckets=buckets,
-            takeaways=takeaways,
+            bucket_volumes=bucket_volumes,
+            top_radar=top_radar,
             upgrade_url=resolved_upgrade,
+            archive_url=resolved_archive,
             generated_at_utc=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
         )
     )
@@ -457,16 +477,23 @@ def render_pro_email_html(
     dry_run: bool = True,
     issue_id: str | None = None,
     report_date: date | None = None,
+    archive_url: str | None = None,
 ) -> str:
-    """Render the bespoke inline-styled HTML newsletter for Pro subscribers."""
+    """Render the slim Top-5 Executive Radar HTML email for Pro subscribers (+ CSV attached)."""
     env = _make_jinja_env(autoescape=True)
     template = env.get_template("email_pro.html.j2")
 
     effective_date = report_date or date.today()
     resolved_issue = issue_id or format_iso_week(effective_date)
+    resolved_archive = (archive_url or os.getenv("ARCHIVE_URL") or DEFAULT_ARCHIVE_URL).strip() or DEFAULT_ARCHIVE_URL
     metrics = compute_brief_metrics(brief_signals, csv_signals)
     buckets = bucket_signals(brief_signals)
-    takeaways = select_top_takeaways(brief_signals, limit=3)
+    bucket_volumes = _compute_bucket_volumes(buckets)
+    top_radar = select_top_takeaways(brief_signals, limit=5)
+    consent_alerts = [
+        s for s in brief_signals
+        if s.is_consent_calendar and (s.contract_value_usd or 0) >= 500_000
+    ][:3]
 
     return _compact_email_html(
         template.render(
@@ -481,7 +508,10 @@ def render_pro_email_html(
             dry_run=dry_run,
             brief_signals=brief_signals,
             buckets=buckets,
-            takeaways=takeaways,
+            bucket_volumes=bucket_volumes,
+            top_radar=top_radar,
+            consent_alerts=consent_alerts,
+            archive_url=resolved_archive,
             generated_at_utc=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
         )
     )
@@ -559,6 +589,8 @@ CSV_COLUMNS = [
     "zoning_change",
     "key_entities",
     "hearing_or_bid_date",
+    "contract_end_date",
+    "is_consent_calendar",
     "summary",
     "source_quote",
     "source_url",
@@ -603,6 +635,8 @@ def write_pro_csv(
                     "zoning_change": sig.zoning_change or "",
                     "key_entities": "; ".join(sig.key_entities),
                     "hearing_or_bid_date": sig.hearing_or_bid_date or "",
+                    "contract_end_date": sig.contract_end_date or "",
+                    "is_consent_calendar": "TRUE" if sig.is_consent_calendar else "FALSE",
                     "summary": sig.summary,
                     "source_quote": sig.source_quote,
                     "source_url": sig.source_url or "",

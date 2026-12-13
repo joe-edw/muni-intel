@@ -3,123 +3,188 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Municipal Intelligence Archive — California County Land Use, Public Works &amp; Contract Signals</title>
-  <meta name="description" content="Weekly California county commercial development, rezoning, CEQA, public works, and major procurement signals extracted from live Planning Commission and Board of Supervisors agendas." />
-  <meta property="og:title" content="Municipal Intelligence Archive — High-Priority County Signals" />
+  <title>Muni Intel — Interactive California County Civic Archive &amp; Project Explorer</title>
+  <meta name="description" content="Searchable California county archive and intelligence radar covering land use, rezoning, CEQA, public works infrastructure, and major procurement contracts." />
+  <meta property="og:title" content="Muni Intel — California Municipal Intelligence Explorer" />
   <meta property="og:description" content="{{ metrics.total_signals }} high-priority county signals totaling {{ metrics.total_contract_volume_usd | usd }} across {{ counties | join(', ') }}." />
   <meta property="og:type" content="website" />
   <style>
     :root {
-      --bg: #f6f8fb;
+      --bg: #f1f5f9;
       --surface: #ffffff;
+      --surface-soft: #f8fafc;
       --ink: #0f172a;
-      --muted: #475569;
+      --ink-secondary: #334155;
+      --muted: #64748b;
       --border: #e2e8f0;
+      --border-strong: #cbd5e1;
       --accent: #1d4ed8;
       --accent-dark: #1e40af;
-      --accent-soft: #eff6ff;
-      --badge-high: #991b1b;
-      --badge-high-bg: #fef2f2;
-      --badge-mid: #1e40af;
-      --badge-mid-bg: #eff6ff;
-      --lock-bg: #f8fafc;
+      --emerald: #059669;
+      --emerald-bg: #ecfdf5;
+      --purple: #6d28d9;
+      --purple-bg: #f5f3ff;
+      --sky: #0369a1;
+      --sky-bg: #f0f9ff;
+      --amber: #b45309;
+      --amber-bg: #fffbeb;
+      --crimson: #991b1b;
+      --crimson-bg: #fef2f2;
       --radius: 12px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.08);
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       background: var(--bg);
       color: var(--ink);
-      line-height: 1.6;
+      line-height: 1.55;
       -webkit-font-smoothing: antialiased;
     }
 
-    .hero {
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #1e3a8a 100%);
-      color: #f8fafc;
-      padding: 2.75rem 1.25rem 2.25rem;
-      border-bottom: 1px solid #1e293b;
-    }
-
     .container {
-      max-width: 1080px;
+      max-width: 1140px;
       margin: 0 auto;
       padding: 0 1.25rem;
     }
 
-    .hero-top {
+    /* Sticky App Navbar */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      color: #f8fafc;
+    }
+
+    .nav-inner {
       display: flex;
-      flex-wrap: wrap;
+      align-items: center;
       justify-content: space-between;
-      align-items: flex-start;
       gap: 1rem;
+      height: 60px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      text-decoration: none;
+      color: #ffffff;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-size: 1.05rem;
+    }
+
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      font-size: 0.8rem;
+      font-weight: 900;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+    }
+
+    .nav-links a {
+      color: #cbd5e1;
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .nav-links a:hover { color: #ffffff; }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      background: var(--accent);
+      color: #ffffff !important;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.86rem;
+      padding: 0.55rem 1.05rem;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .cta-btn:hover { background: var(--accent-dark); }
+
+    .cta-btn-outline {
+      background: transparent;
+      color: #f8fafc !important;
+      border-color: rgba(148, 163, 184, 0.4);
+    }
+
+    .cta-btn-outline:hover { background: rgba(255, 255, 255, 0.08); }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 58%, #1e3a8a 100%);
+      color: #f8fafc;
+      padding: 2.5rem 0 3.25rem;
     }
 
     .eyebrow {
-      display: inline-block;
-      font-size: 0.75rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.74rem;
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
       color: #93c5fd;
-      margin-bottom: 0.5rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #34d399;
+      display: inline-block;
     }
 
     .hero h1 {
-      margin: 0 0 0.5rem;
-      font-size: clamp(1.6rem, 3.2vw, 2.35rem);
-      line-height: 1.2;
-      letter-spacing: -0.02em;
+      margin: 0 0 0.6rem;
+      font-size: clamp(1.65rem, 3.2vw, 2.4rem);
+      line-height: 1.18;
+      letter-spacing: -0.025em;
+      max-width: 780px;
     }
 
     .hero p {
       margin: 0;
       color: #cbd5e1;
-      max-width: 680px;
+      max-width: 720px;
       font-size: 0.98rem;
     }
 
-    .hero-meta {
-      margin-top: 1rem;
-      font-size: 0.85rem;
-      color: #94a3b8;
-    }
-
-    .cta-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      background: var(--accent);
-      color: #ffffff;
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 0.88rem;
-      padding: 0.6rem 1.05rem;
-      border-radius: 8px;
-      border: 1px solid transparent;
-      transition: background 0.15s ease, transform 0.1s ease;
-      white-space: nowrap;
-    }
-
-    .cta-btn:hover {
-      background: var(--accent-dark);
-    }
-
-    .cta-btn-sm {
-      padding: 0.42rem 0.8rem;
-      font-size: 0.82rem;
-    }
-
+    /* KPI Strip */
     .metrics-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-      gap: 0.9rem;
-      margin: -1.5rem auto 1.5rem;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 0.85rem;
+      margin: -2rem auto 1.5rem;
       position: relative;
       z-index: 2;
     }
@@ -128,294 +193,563 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 1rem 1.15rem;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+      padding: 1rem 1.1rem;
+      box-shadow: var(--shadow-sm);
     }
 
     .metric-label {
-      font-size: 0.78rem;
-      font-weight: 600;
+      font-size: 0.72rem;
+      font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
       color: var(--muted);
-      margin-bottom: 0.25rem;
     }
 
     .metric-value {
       font-size: 1.45rem;
-      font-weight: 700;
-      color: var(--ink);
+      font-weight: 800;
+      margin-top: 0.2rem;
       letter-spacing: -0.02em;
     }
 
+    .metric-sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 0.15rem;
+    }
+
+    /* View Tabs */
+    .tabs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .tab-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-secondary);
+      border-radius: 999px;
+      padding: 0.45rem 0.95rem;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover { border-color: var(--border-strong); color: var(--ink); }
+
+    .tab-btn.active {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+
+    .tab-count {
+      font-size: 0.74rem;
+      padding: 0.08rem 0.42rem;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+    }
+
+    .tab-btn.active .tab-count {
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+    }
+
+    /* Filter Toolbar */
     .filter-bar {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 1rem 1.15rem;
-      margin-bottom: 1.5rem;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.9rem;
+      padding: 0.95rem 1.1rem;
+      margin-bottom: 1.25rem;
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1.1fr 0.9fr auto;
+      gap: 0.75rem;
+      align-items: end;
+      box-shadow: var(--shadow-sm);
     }
 
     .filter-group {
       display: flex;
       flex-direction: column;
       gap: 0.25rem;
-      min-width: 190px;
-      flex: 1 1 200px;
     }
 
     .filter-group label {
-      font-size: 0.76rem;
-      font-weight: 600;
+      font-size: 0.71rem;
+      font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
       color: var(--muted);
     }
 
+    .filter-group input,
     .filter-group select {
-      appearance: none;
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
+      background: var(--surface-soft);
+      border: 1px solid var(--border-strong);
       border-radius: 8px;
-      padding: 0.55rem 0.75rem;
-      font-size: 0.92rem;
+      padding: 0.52rem 0.72rem;
+      font-size: 0.88rem;
       color: var(--ink);
-      cursor: pointer;
+      width: 100%;
     }
 
-    .filter-status {
-      margin-left: auto;
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      font-size: 0.88rem;
-      color: var(--muted);
+    .filter-group input:focus,
+    .filter-group select:focus {
+      outline: 2px solid rgba(29, 78, 216, 0.25);
+      border-color: var(--accent);
     }
 
     .reset-btn {
-      background: transparent;
-      border: 1px solid #cbd5e1;
+      background: var(--surface-soft);
+      border: 1px solid var(--border-strong);
       border-radius: 8px;
-      padding: 0.45rem 0.75rem;
+      padding: 0.52rem 0.85rem;
       font-size: 0.84rem;
-      color: var(--ink);
+      font-weight: 600;
+      color: var(--ink-secondary);
       cursor: pointer;
     }
 
-    .reset-btn:hover {
-      background: #f1f5f9;
+    .reset-btn:hover { background: #e2e8f0; color: var(--ink); }
+
+    .results-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.85rem;
+      font-size: 0.84rem;
+      color: var(--muted);
     }
 
+    /* Signal Feed Cards */
     .signal-list {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 1rem;
+      gap: 0.75rem;
       margin-bottom: 2.5rem;
     }
 
     .signal-card {
       background: var(--surface);
       border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
       border-radius: var(--radius);
-      padding: 1.25rem 1.35rem;
-      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+      padding: 1.05rem 1.25rem;
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease;
     }
 
-    .card-header {
+    .signal-card:hover {
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-md);
+      border-color: var(--border-strong);
+    }
+
+    .signal-card[data-sector="land_use"] { border-left-color: var(--purple); }
+    .signal-card[data-sector="public_works"] { border-left-color: var(--sky); }
+    .signal-card[data-sector="major_contracts"] { border-left-color: var(--emerald); }
+    .signal-card[data-sector="watchlist"] { border-left-color: var(--muted); }
+
+    .card-top {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 0.5rem;
-      margin-bottom: 0.65rem;
-      font-size: 0.82rem;
-    }
-
-    .score-badge {
-      display: inline-flex;
-      align-items: center;
-      font-weight: 700;
-      padding: 0.2rem 0.55rem;
-      border-radius: 999px;
-      font-size: 0.78rem;
-    }
-
-    .score-critical {
-      background: var(--badge-high-bg);
-      color: var(--badge-high);
-      border: 1px solid #fecaca;
-    }
-
-    .score-high {
-      background: var(--badge-mid-bg);
-      color: var(--badge-mid);
-      border: 1px solid #bfdbfe;
+      gap: 0.45rem;
+      margin-bottom: 0.5rem;
+      font-size: 0.77rem;
     }
 
     .pill {
-      display: inline-block;
-      padding: 0.18rem 0.55rem;
-      border-radius: 6px;
-      background: #f1f5f9;
-      color: #334155;
-      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.74rem;
     }
 
-    .pill-update {
-      background: #fef3c7;
-      color: #92400e;
-      border: 1px solid #fde68a;
-    }
+    .pill-critical { background: var(--crimson-bg); color: var(--crimson); border: 1px solid #fecaca; }
+    .pill-high { background: #eff6ff; color: var(--accent); border: 1px solid #bfdbfe; }
+    .pill-county { background: #f1f5f9; color: var(--ink-secondary); border-radius: 6px; }
+    .pill-sector { background: var(--surface-soft); color: var(--muted); border: 1px solid var(--border); border-radius: 6px; }
+    .pill-value { background: var(--emerald-bg); color: #065f46; border: 1px solid #a7f3d0; border-radius: 6px; }
+    .pill-upcoming { background: #dbeafe; color: #1e40af; border-radius: 6px; }
+    .pill-historical { background: #f1f5f9; color: #475569; border-radius: 6px; }
+    .pill-consent { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; border-radius: 6px; }
+    .pill-update { background: #fce7f3; color: #9d174d; border-radius: 6px; }
 
     .card-date {
-      color: var(--muted);
       margin-left: auto;
-      font-weight: 500;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.8rem;
     }
 
     .signal-card h2 {
-      margin: 0 0 0.55rem;
-      font-size: 1.15rem;
+      margin: 0 0 0.4rem;
+      font-size: 1.06rem;
       line-height: 1.35;
       color: var(--ink);
     }
 
-    .signal-summary {
-      margin: 0 0 1rem;
-      color: #334155;
-      font-size: 0.95rem;
+    .card-summary {
+      margin: 0 0 0.75rem;
+      font-size: 0.9rem;
+      color: var(--ink-secondary);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
 
-    .pro-gate {
+    .card-footer {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 0.85rem;
-      background: var(--lock-bg);
-      border: 1px dashed #cbd5e1;
-      border-radius: 10px;
-      padding: 0.8rem 1rem;
-    }
-
-    .pro-gate-fields {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.65rem 1.25rem;
-      font-size: 0.83rem;
+      gap: 0.65rem;
+      padding-top: 0.65rem;
+      border-top: 1px solid #f1f5f9;
+      font-size: 0.8rem;
       color: var(--muted);
     }
 
-    .pro-gate-fields strong {
-      color: var(--ink);
+    .lock-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 0.9rem;
+    }
+
+    .inspect-link {
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.82rem;
     }
 
     .empty-state {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 2.25rem;
+      padding: 2.5rem 1.5rem;
       text-align: center;
       color: var(--muted);
       display: none;
+      margin-bottom: 2rem;
     }
 
-    .subscribe-box {
-      background: #0f172a;
-      color: #f8fafc;
-      border-radius: var(--radius);
-      padding: 2rem 1.5rem;
-      margin: 2rem 0 2.5rem;
+    /* Slide-Over Detail Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.48);
+      z-index: 60;
+      display: none;
+    }
+
+    .drawer-backdrop.open { display: block; }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      height: 100vh;
+      width: min(540px, 100vw);
+      background: var(--surface);
+      z-index: 70;
+      box-shadow: -8px 0 32px rgba(15, 23, 42, 0.18);
+      transform: translateX(100%);
+      transition: transform 0.2s ease;
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
+    }
+
+    .drawer.open { transform: translateX(0); }
+
+    .drawer-header {
+      padding: 1.15rem 1.35rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 1.25rem;
+      gap: 1rem;
+      background: var(--surface-soft);
     }
 
-    .subscribe-box h3 {
-      margin: 0 0 0.35rem;
-      font-size: 1.25rem;
+    .drawer-close {
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 0.35rem 0.7rem;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--ink);
     }
 
-    .subscribe-box p {
-      margin: 0;
-      color: #cbd5e1;
-      max-width: 640px;
-      font-size: 0.93rem;
+    .drawer-body {
+      padding: 1.35rem;
+      overflow-y: auto;
+      flex: 1;
     }
+
+    .drawer-title {
+      margin: 0.6rem 0 0.75rem;
+      font-size: 1.22rem;
+      line-height: 1.32;
+    }
+
+    .drawer-meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+      margin: 1rem 0;
+      padding: 0.9rem;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.83rem;
+    }
+
+    .drawer-meta-item strong {
+      display: block;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .pro-vault {
+      margin-top: 1.25rem;
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 12px;
+      padding: 1.15rem 1.2rem;
+    }
+
+    .pro-vault h4 {
+      margin: 0 0 0.65rem;
+      font-size: 0.95rem;
+      color: #93c5fd;
+    }
+
+    .vault-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.45rem 0;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      font-size: 0.83rem;
+    }
+
+    .vault-row:last-of-type { border-bottom: none; margin-bottom: 0.9rem; }
+
+    .vault-lock {
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: rgba(59, 130, 246, 0.22);
+      color: #bfdbfe;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+    }
+
+    /* 3-Tier Audience & Pricing Section */
+    .tiers-section {
+      margin: 2.5rem 0 3rem;
+    }
+
+    .section-heading {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .section-heading h2 {
+      margin: 0 0 0.4rem;
+      font-size: 1.65rem;
+      letter-spacing: -0.02em;
+    }
+
+    .section-heading p {
+      margin: 0 auto;
+      max-width: 660px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .tiers-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.1rem;
+    }
+
+    .tier-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .tier-card.featured {
+      border: 2px solid var(--accent);
+      box-shadow: var(--shadow-md);
+      position: relative;
+    }
+
+    .tier-badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 0.2rem 0.55rem;
+      border-radius: 5px;
+      margin-bottom: 0.65rem;
+      width: fit-content;
+    }
+
+    .tier-card h3 { margin: 0 0 0.25rem; font-size: 1.2rem; }
+    .tier-audience { font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
+
+    .tier-features {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 1.35rem;
+      font-size: 0.88rem;
+      color: var(--ink-secondary);
+      flex: 1;
+    }
+
+    .tier-features li {
+      padding: 0.35rem 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .tier-features li:last-child { border-bottom: none; }
 
     footer {
       border-top: 1px solid var(--border);
       padding: 1.5rem 0 2.5rem;
       color: var(--muted);
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       text-align: center;
     }
 
-    @media (max-width: 640px) {
-      .hero {
-        padding: 2rem 0.5rem 2.25rem;
+    @media (max-width: 860px) {
+      .filter-bar {
+        grid-template-columns: 1fr 1fr;
       }
-      .card-date {
-        margin-left: 0;
+      .nav-links a:not(.cta-btn) { display: none; }
+    }
+
+    @media (max-width: 540px) {
+      .filter-bar {
+        grid-template-columns: 1fr;
       }
-      .filter-status {
-        margin-left: 0;
-        width: 100%;
-        justify-content: space-between;
-      }
+      .card-date { margin-left: 0; }
     }
   </style>
 </head>
 <body>
-  <header class="hero">
-    <div class="container">
-      <div class="hero-top">
-        <div>
-          <span class="eyebrow">California Municipal Intelligence · Public Archive</span>
-          <h1>County Land Use, Public Works &amp; Contract Signals</h1>
-          <p>
-            High-priority commercial development, zoning, CEQA, infrastructure, and procurement signals
-            extracted weekly from live California county Planning Commission and Board of Supervisors agendas.
-          </p>
-          <div class="hero-meta">
-            Issue <strong>{{ issue_id }}</strong> · Updated {{ report_date }} · Showing all signals scored ≥ 7/10 (newest first)
-          </div>
-        </div>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">
+        <span class="brand-mark">MI</span>
+        <span>Muni Intel</span>
+      </a>
+      <div class="nav-links">
+        <a href="#explorer">Explorer</a>
+        <a href="#newsrooms">For Newsrooms</a>
+        <a href="#subscribe">Plans &amp; Pricing</a>
         <a href="{{ upgrade_url }}" class="cta-btn">Unlock Pro Data</a>
       </div>
     </div>
+  </nav>
+
+  <header class="hero" id="top">
+    <div class="container">
+      <div class="eyebrow">
+        <span class="live-dot"></span>
+        California Civic Archive &amp; Deal Radar &middot; Issue {{ issue_id }} &middot; Updated {{ report_date }}
+      </div>
+      <h1>Search County Land Use, Public Works &amp; Contract Intelligence</h1>
+      <p>
+        Explore our interactive public archive of California county Planning Commission and Board of Supervisors
+        decisions. Civil engineers, developers, contractors, and newsrooms unlock real-time upcoming bids, APNs,
+        vendor tracking, Consent Calendar spend alerts, and weekly CSV exports.
+      </p>
+    </div>
   </header>
 
-  <main class="container">
-    <section class="metrics-grid" aria-label="Weekly Metrics">
+  <main class="container" id="explorer">
+    <!-- Executive KPI Strip -->
+    <section class="metrics-grid" aria-label="Platform Metrics">
       <div class="metric-card">
-        <div class="metric-label">Tracked Contract Volume</div>
-        <div class="metric-value">{{ metrics.total_contract_volume_usd | usd_compact }}</div>
+        <div class="metric-label">Tracked Volume</div>
+        <div class="metric-value" style="color:var(--emerald);">{{ metrics.total_contract_volume_usd | usd_compact }}</div>
+        <div class="metric-sub">{{ counties | join(' & ') }}</div>
       </div>
       <div class="metric-card">
-        <div class="metric-label">High-Priority Signals (≥ 7)</div>
+        <div class="metric-label">High-Priority Signals</div>
         <div class="metric-value">{{ metrics.total_signals }}</div>
+        <div class="metric-sub">Scored &ge; 7/10</div>
       </div>
       <div class="metric-card">
-        <div class="metric-label">Zoning &amp; CEQA Signals</div>
-        <div class="metric-value">{{ metrics.zoning_and_ceqa_count }}</div>
+        <div class="metric-label">Upcoming / Historical</div>
+        <div class="metric-value" style="color:var(--accent);">{{ metrics.upcoming_count }} / {{ metrics.historical_count }}</div>
+        <div class="metric-sub">Active hearings vs archive</div>
       </div>
       <div class="metric-card">
-        <div class="metric-label">Public Works Signals</div>
-        <div class="metric-value">{{ metrics.public_works_count }}</div>
+        <div class="metric-label">Land Use &amp; PW</div>
+        <div class="metric-value" style="color:var(--purple);">{{ metrics.zoning_and_ceqa_count }} / {{ metrics.public_works_count }}</div>
+        <div class="metric-sub">Zoning/CEQA &amp; Infrastructure</div>
       </div>
       <div class="metric-card">
-        <div class="metric-label">Contract / Procurement</div>
-        <div class="metric-value">{{ metrics.contract_count }}</div>
+        <div class="metric-label">Consent Spend Watch</div>
+        <div class="metric-value" style="color:var(--amber);">{{ metrics.consent_count }}</div>
+        <div class="metric-sub">Consent calendar items</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Renewal Dates Tracked</div>
+        <div class="metric-value">{{ metrics.expiring_count }}</div>
+        <div class="metric-sub">Known contract expirations</div>
       </div>
     </section>
 
-    <section class="filter-bar" aria-label="Filter Signals">
+    <!-- View Mode Tabs -->
+    <div class="tabs-bar" role="tablist" aria-label="Archive Views">
+      <button type="button" class="tab-btn active" data-tab="all">
+        All High-Priority <span class="tab-count">{{ metrics.total_signals }}</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="upcoming">
+        Upcoming &amp; Active <span class="tab-count">{{ metrics.upcoming_count }}</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="historical">
+        Historical Archive <span class="tab-count">{{ metrics.historical_count }}</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="consent">
+        Consent Calendar Watch <span class="tab-count">{{ metrics.consent_count }}</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="expiring">
+        Expiring Contracts <span class="tab-count">{{ metrics.expiring_count }}</span>
+      </button>
+    </div>
+
+    <!-- Search & Filter Bar -->
+    <section class="filter-bar" aria-label="Search and Filter Signals">
+      <div class="filter-group">
+        <label for="search-input">Search Projects, Roads, Ordinances</label>
+        <input type="search" id="search-input" placeholder="e.g., Prunedale, SB 9, roundabout, hospital, solar..." />
+      </div>
       <div class="filter-group">
         <label for="county-filter">County</label>
         <select id="county-filter">
@@ -426,7 +760,7 @@
         </select>
       </div>
       <div class="filter-group">
-        <label for="category-filter">Category</label>
+        <label for="category-filter">Sector / Category</label>
         <select id="category-filter">
           <option value="">All Categories ({{ categories | length }})</option>
           {% for category in categories %}
@@ -434,88 +768,224 @@
           {% endfor %}
         </select>
       </div>
-      <div class="filter-status">
-        <span id="visible-count">Showing {{ signals | length }} of {{ signals | length }} signals</span>
-        <button type="button" id="reset-filters" class="reset-btn">Reset</button>
+      <div class="filter-group">
+        <label for="sort-select">Sort By</label>
+        <select id="sort-select">
+          <option value="newest">Newest Meeting First</option>
+          <option value="score">Highest Signal Score</option>
+          <option value="value">Largest Contract Value</option>
+        </select>
       </div>
+      <button type="button" id="reset-filters" class="reset-btn">Reset</button>
     </section>
 
+    <div class="results-meta">
+      <span id="visible-count">Showing {{ signals | length }} of {{ signals | length }} signals</span>
+      <span>Click any signal to open the Intelligence Drawer &rarr;</span>
+    </div>
+
+    <!-- Signal Feed -->
     <section class="signal-list" id="signal-list" aria-label="High-Priority Signals">
       {% for sig in signals %}
       <article
         class="signal-card"
+        tabindex="0"
+        role="button"
+        data-id="{{ sig.id }}"
         data-county="{{ sig.county_name }}"
         data-category="{{ sig.category }}"
+        data-sector="{{ sig.sector_key }}"
+        data-upcoming="{{ 'true' if sig.is_upcoming else 'false' }}"
+        data-consent="{{ 'true' if sig.is_consent_calendar else 'false' }}"
+        data-expiring="{{ 'true' if sig.contract_end_date else 'false' }}"
+        data-date="{{ sig.event_date }}"
+        data-score="{{ sig.signal_score }}"
+        data-value="{{ sig.contract_value_usd if sig.contract_value_usd is not none else -1 }}"
+        data-search="{{ (sig.free_headline ~ ' ' ~ sig.free_summary ~ ' ' ~ sig.county_name ~ ' ' ~ sig.category ~ ' ' ~ sig.sector_label) | lower }}"
       >
-        <div class="card-header">
-          <span class="score-badge {{ 'score-critical' if sig.signal_score >= 9 else 'score-high' }}">
-            Score {{ sig.signal_score }}/10
+        <div class="card-top">
+          <span class="pill {{ 'pill-critical' if sig.signal_score >= 9 else 'pill-high' }}">
+            {{ sig.signal_score }}/10
           </span>
-          <span class="pill">{{ sig.county_name }}</span>
-          <span class="pill">{{ sig.category }}</span>
+          <span class="pill pill-county">{{ sig.county_name }}</span>
+          <span class="pill pill-sector">{{ sig.sector_label }}</span>
+          {% if sig.is_upcoming %}
+          <span class="pill pill-upcoming">Upcoming</span>
+          {% else %}
+          <span class="pill pill-historical">Archive</span>
+          {% endif %}
+          {% if sig.is_consent_calendar %}
+          <span class="pill pill-consent">Consent Calendar</span>
+          {% endif %}
           {% if sig.is_update %}
           <span class="pill pill-update">[UPDATE]</span>
           {% endif %}
-          <time class="card-date" datetime="{{ sig.event_date }}">Meeting: {{ sig.event_date }}</time>
+          {% if sig.value_display %}
+          <span class="pill pill-value">{{ sig.value_display }}</span>
+          {% endif %}
+          <time class="card-date" datetime="{{ sig.event_date }}">{{ sig.event_date }}</time>
         </div>
 
         <h2>{{ sig.free_headline }}</h2>
-        <p class="signal-summary">{{ sig.free_summary }}</p>
+        <p class="card-summary">{{ sig.free_summary }}</p>
 
-        <div class="pro-gate">
-          <div class="pro-gate-fields">
-            <span><strong>APNs:</strong> Locked</span>
-            <span><strong>Vendors / Developers:</strong> Locked</span>
-            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+        <div class="card-footer">
+          <div class="lock-chips">
+            <span><strong>APNs:</strong> [Pro Tier]</span>
+            <span><strong>Vendors:</strong> [Pro Tier]</span>
+            <span><strong>PDFs ({{ sig.attachment_count }}):</strong> [Pro Tier]</span>
+            {% if sig.contract_end_date %}
+            <span><strong>Contract Ends:</strong> {{ sig.contract_end_date }}</span>
+            {% endif %}
           </div>
-          <a href="{{ upgrade_url }}" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+          <span class="inspect-link">Inspect Deal &rarr;</span>
         </div>
       </article>
       {% endfor %}
     </section>
 
     <div class="empty-state" id="empty-state">
-      No signals match the selected County and Category filters.
+      No signals match your current search and filter selection. Click <strong>Reset</strong> to view all signals.
     </div>
 
-    <section class="subscribe-box" id="subscribe" aria-label="Pro Tier Access">
-      <div>
-        <h3>Get Full Pro Briefs &amp; Weekly CSV Exports</h3>
+    <!-- 3-Tier Plans Section -->
+    <section class="tiers-section" id="subscribe" aria-label="Plans and Pricing">
+      <div class="section-heading" id="newsrooms">
+        <h2>Built for Civic Readers, Local Newsrooms &amp; Commercial Teams</h2>
         <p>
-          Pro subscribers receive every Friday brief unlocked with APNs, exact vendor and developer entities,
-          contract valuations, hearing/bid dates, verbatim source quotes, 1-click PDF links, and the full
-          <code>signals_pro.csv</code> export (score ≥ 5).
+          Browse our public historical archive for free, or upgrade to unlock real-time upcoming agendas,
+          APNs, vendor tracking, Consent Calendar spend alerts, verbatim citations, and weekly CSV exports.
         </p>
       </div>
-      <a href="{{ upgrade_url }}" class="cta-btn">Unlock Pro Data</a>
+
+      <div class="tiers-grid">
+        <div class="tier-card">
+          <span class="tier-badge" style="background:#f1f5f9;color:#334155;">Free · Public Archive</span>
+          <h3>Civic Explorer</h3>
+          <div class="tier-audience">For residents, local historians &amp; curious citizens</div>
+          <ul class="tier-features">
+            <li>Interactive historical county project archive</li>
+            <li>Search by county, sector &amp; keywords</li>
+            <li>Top-line weekly spending &amp; zoning metrics</li>
+            <li>Redacted preview of major upcoming items</li>
+            <li>Weekly Top-5 Free Radar email</li>
+          </ul>
+          <a href="#explorer" class="cta-btn" style="background:#334155;">Browse Free Archive</a>
+        </div>
+
+        <div class="tier-card">
+          <span class="tier-badge" style="background:#fef3c7;color:#92400e;">Press · Watchdog Tier</span>
+          <h3>Newsroom &amp; Beat Desk</h3>
+          <div class="tier-audience">For local newspapers, public radio &amp; civic reporters</div>
+          <ul class="tier-features">
+            <li>Unlocked vendor, developer &amp; applicant names</li>
+            <li><strong>Consent Calendar Big-Spend</strong> watchdog flags</li>
+            <li>Verbatim board report quotes &amp; 1-click PDFs</li>
+            <li>Matter <code>[UPDATE]</code> &amp; appeal history tracking</li>
+            <li>Attribution-friendly source data for reporting</li>
+          </ul>
+          <a href="{{ upgrade_url }}" class="cta-btn" style="background:#0f172a;">Unlock Pro Data</a>
+        </div>
+
+        <div class="tier-card featured">
+          <span class="tier-badge" style="background:#eff6ff;color:#1d4ed8;">Commercial Pro</span>
+          <h3>Engineering, Dev &amp; GovCon</h3>
+          <div class="tier-audience">For civil engineers, GCs, developers &amp; CRE teams</div>
+          <ul class="tier-features">
+            <li>Real-time upcoming hearings, RFPs &amp; bid awards</li>
+            <li>Exact <strong>APNs</strong>, zoning changes &amp; CEQA actions</li>
+            <li><strong>Contract expiration</strong> &amp; renewal date pipeline</li>
+            <li>Full vendor lists &amp; 1-click Staff Report PDFs</li>
+            <li>Weekly <code>signals_pro.csv</code> export (Score &ge; 5)</li>
+          </ul>
+          <a href="{{ upgrade_url }}" class="cta-btn">Unlock Pro Data</a>
+        </div>
+      </div>
     </section>
   </main>
 
+  <!-- Slide-Over Detail Drawer -->
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+  <aside class="drawer" id="detail-drawer" aria-hidden="true">
+    <div class="drawer-header">
+      <strong style="font-size:0.9rem;color:var(--ink);">Signal Intelligence Dossier</strong>
+      <button type="button" class="drawer-close" id="drawer-close">Close &times;</button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+
   <footer>
     <div class="container">
-      Municipal Intelligence Pipeline · Static Public Archive · Generated {{ generated_at_utc }} UTC
+      Muni Intel &middot; California County Civic Archive &amp; Intelligence Explorer &middot; Generated {{ generated_at_utc }} UTC
     </div>
   </footer>
 
+  <script id="signals-data" type="application/json">{{ signals_json | safe }}</script>
   <script>
     (function () {
+      const upgradeUrl = {{ upgrade_url | tojson }};
+      const rawSignals = JSON.parse(document.getElementById("signals-data").textContent || "[]");
+      const signalMap = new Map(rawSignals.map((s) => [String(s.id), s]));
+
+      const listEl = document.getElementById("signal-list");
+      const cards = Array.from(document.querySelectorAll(".signal-card"));
+      const tabBtns = Array.from(document.querySelectorAll(".tab-btn"));
+      const searchInput = document.getElementById("search-input");
       const countySelect = document.getElementById("county-filter");
       const categorySelect = document.getElementById("category-filter");
+      const sortSelect = document.getElementById("sort-select");
       const resetBtn = document.getElementById("reset-filters");
-      const cards = Array.from(document.querySelectorAll(".signal-card"));
       const countEl = document.getElementById("visible-count");
       const emptyEl = document.getElementById("empty-state");
+
+      const drawer = document.getElementById("detail-drawer");
+      const backdrop = document.getElementById("drawer-backdrop");
+      const drawerBody = document.getElementById("drawer-body");
+      const drawerClose = document.getElementById("drawer-close");
+
+      let activeTab = "all";
       const total = cards.length;
 
-      function applyFilters() {
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function applyFiltersAndSort() {
+        const q = (searchInput.value || "").trim().toLowerCase();
         const selectedCounty = countySelect.value;
         const selectedCategory = categorySelect.value;
-        let visible = 0;
+        const sortBy = sortSelect.value;
 
-        for (const card of cards) {
+        const sorted = [...cards].sort((a, b) => {
+          if (sortBy === "score") {
+            return Number(b.dataset.score) - Number(a.dataset.score) || b.dataset.date.localeCompare(a.dataset.date);
+          }
+          if (sortBy === "value") {
+            return Number(b.dataset.value) - Number(a.dataset.value) || Number(b.dataset.score) - Number(a.dataset.score);
+          }
+          return b.dataset.date.localeCompare(a.dataset.date) || Number(b.dataset.score) - Number(a.dataset.score);
+        });
+
+        let visible = 0;
+        for (const card of sorted) {
+          listEl.appendChild(card);
+
+          const matchTab =
+            activeTab === "all" ||
+            (activeTab === "upcoming" && card.dataset.upcoming === "true") ||
+            (activeTab === "historical" && card.dataset.upcoming === "false") ||
+            (activeTab === "consent" && card.dataset.consent === "true") ||
+            (activeTab === "expiring" && card.dataset.expiring === "true");
+
           const matchCounty = !selectedCounty || card.dataset.county === selectedCounty;
           const matchCategory = !selectedCategory || card.dataset.category === selectedCategory;
-          const show = matchCounty && matchCategory;
+          const matchSearch = !q || (card.dataset.search || "").includes(q);
+
+          const show = matchTab && matchCounty && matchCategory && matchSearch;
           card.style.display = show ? "" : "none";
           if (show) visible += 1;
         }
@@ -524,12 +994,92 @@
         emptyEl.style.display = visible === 0 ? "block" : "none";
       }
 
-      countySelect.addEventListener("change", applyFilters);
-      categorySelect.addEventListener("change", applyFilters);
+      function openDrawer(signalId) {
+        const sig = signalMap.get(String(signalId));
+        if (!sig) return;
+
+        const statusBadge = sig.is_upcoming
+          ? '<span class="pill pill-upcoming">Upcoming / Active</span>'
+          : '<span class="pill pill-historical">Historical Archive</span>';
+        const consentBadge = sig.is_consent_calendar
+          ? '<span class="pill pill-consent">Consent Calendar</span>'
+          : "";
+        const valDisplay = sig.value_display || "Not stated";
+        const expDisplay = sig.contract_end_date || "Not stated";
+
+        drawerBody.innerHTML =
+          '<div style="display:flex;flex-wrap:wrap;gap:0.45rem;align-items:center;">' +
+            '<span class="pill ' + (sig.signal_score >= 9 ? 'pill-critical' : 'pill-high') + '">Score ' + sig.signal_score + '/10</span>' +
+            '<span class="pill pill-county">' + escapeHtml(sig.county_name) + '</span>' +
+            statusBadge + consentBadge +
+          '</div>' +
+          '<h3 class="drawer-title">' + escapeHtml(sig.free_headline) + '</h3>' +
+          '<p style="color:var(--ink-secondary);font-size:0.94rem;line-height:1.6;">' + escapeHtml(sig.free_summary) + '</p>' +
+          '<div class="drawer-meta-grid">' +
+            '<div class="drawer-meta-item"><strong>Meeting Date</strong>' + escapeHtml(sig.event_date) + '</div>' +
+            '<div class="drawer-meta-item"><strong>Sector</strong>' + escapeHtml(sig.sector_label) + '</div>' +
+            '<div class="drawer-meta-item"><strong>Body</strong>' + escapeHtml(sig.body_name) + '</div>' +
+            '<div class="drawer-meta-item"><strong>Est. Value</strong>' + escapeHtml(valDisplay) + '</div>' +
+            '<div class="drawer-meta-item"><strong>Contract Expiration</strong>' + escapeHtml(expDisplay) + '</div>' +
+            '<div class="drawer-meta-item"><strong>Source Packet</strong>' + sig.attachment_count + ' document(s)</div>' +
+          '</div>' +
+          '<div class="pro-vault">' +
+            '<h4>Pro Commercial &amp; Newsroom Intelligence</h4>' +
+            '<div class="vault-row"><span>Assessor Parcel Numbers (APNs)</span><span class="vault-lock">Unlock Pro Data</span></div>' +
+            '<div class="vault-row"><span>Vendors / Developers (' + sig.entity_count + ' named)</span><span class="vault-lock">Unlock Pro Data</span></div>' +
+            '<div class="vault-row"><span>Verbatim Quote &amp; Board Citation</span><span class="vault-lock">Unlock Pro Data</span></div>' +
+            '<div class="vault-row"><span>1-Click Staff Report PDFs (' + sig.attachment_count + ')</span><span class="vault-lock">Unlock Pro Data</span></div>' +
+            '<a href="' + escapeHtml(upgradeUrl) + '" class="cta-btn" style="width:100%;">Unlock Pro Data &rarr;</a>' +
+          '</div>';
+
+        drawer.classList.add("open");
+        backdrop.classList.add("open");
+        drawer.setAttribute("aria-hidden", "false");
+      }
+
+      function closeDrawer() {
+        drawer.classList.remove("open");
+        backdrop.classList.remove("open");
+        drawer.setAttribute("aria-hidden", "true");
+      }
+
+      for (const btn of tabBtns) {
+        btn.addEventListener("click", function () {
+          tabBtns.forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          activeTab = btn.dataset.tab || "all";
+          applyFiltersAndSort();
+        });
+      }
+
+      for (const card of cards) {
+        card.addEventListener("click", function () { openDrawer(card.dataset.id); });
+        card.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openDrawer(card.dataset.id);
+          }
+        });
+      }
+
+      searchInput.addEventListener("input", applyFiltersAndSort);
+      countySelect.addEventListener("change", applyFiltersAndSort);
+      categorySelect.addEventListener("change", applyFiltersAndSort);
+      sortSelect.addEventListener("change", applyFiltersAndSort);
       resetBtn.addEventListener("click", function () {
+        activeTab = "all";
+        tabBtns.forEach((b) => b.classList.toggle("active", b.dataset.tab === "all"));
+        searchInput.value = "";
         countySelect.value = "";
         categorySelect.value = "";
-        applyFilters();
+        sortSelect.value = "newest";
+        applyFiltersAndSort();
+      });
+
+      drawerClose.addEventListener("click", closeDrawer);
+      backdrop.addEventListener("click", closeDrawer);
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") closeDrawer();
       });
     })();
   </script>

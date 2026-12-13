@@ -73,6 +73,10 @@ class MunicipalSignal(BaseModel):
         default=None,
         description="Relevant hearing, meeting, or bid deadline date (prefer YYYY-MM-DD); otherwise null.",
     )
+    contract_end_date: str | None = Field(
+        default=None,
+        description="Contract expiration or term end date (prefer YYYY-MM-DD) if stated in the agenda or report; otherwise null.",
+    )
     source_quote: str = Field(
         description="Short verbatim quote (1-2 sentences) from the agenda item or attachment grounding the key signal."
     )
@@ -170,6 +174,7 @@ def build_analysis_prompt(
         f"Matter File: {item.matter_file or 'N/A'}",
         f"Matter Type: {item.matter_type or 'N/A'}",
         f"Matter Status: {item.matter_status or 'N/A'}",
+        f"Consent Calendar: {'Yes' if item.is_consent_calendar else 'No'}",
         f"Matched Triage Keywords: {', '.join(matched_keywords)}",
         f"Attachment Titles: {attachment_names}",
         "",
