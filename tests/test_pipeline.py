@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import csv
+import json
 import tempfile
 from datetime import date
 from pathlib import Path
@@ -28,7 +29,7 @@ from src.render.renderer import (
     render_pro_email_html,
     write_pro_csv,
 )
-from src.render.site import generate_public_archive
+from src.render.site import _classify_chronicle_bucket, generate_public_archive
 
 
 def _sample_item(**overrides) -> AgendaItem:
@@ -496,27 +497,43 @@ def test_public_archive_html_enforces_free_tier_gate_and_filters() -> None:
         )
         assert out_file.exists()
         api_file = html_path.parent / "api.html"
+        data_json_file = html_path.parent / "data" / "chronicle.json"
+        data_js_file = html_path.parent / "data" / "chronicle.js"
         assert api_file.exists()
+        assert data_json_file.exists()
+        assert data_js_file.exists()
 
         html = out_file.read_text(encoding="utf-8")
         api_html = api_file.read_text(encoding="utf-8")
+        data_json_raw = data_json_file.read_text(encoding="utf-8")
+        data_js_raw = data_js_file.read_text(encoding="utf-8")
+        records = json.loads(data_json_raw)
 
-        # Only the 2 place-evolution entries are rendered, newest first (San Mateo 2026-12-12 before Monterey 2026-12-08)
-        assert html.count('class="timeline-entry"') == 2
-        assert "Routine Admin Item Should Stay Hidden" not in html
-        assert html.index("San Mateo County") < html.index("2026-12-08")
+        # Only the 2 place-evolution entries are emitted, newest first (San Mateo 2026-12-12 before Monterey 2026-12-08)
+        assert len(records) == 2
+        assert records[0]["county_name"] == "San Mateo County"
+        assert records[0]["event_date"] == "2026-12-12"
+        assert records[1]["county_name"] == "Monterey County"
+        assert records[1]["event_date"] == "2026-12-08"
+        assert "Routine Admin Item Should Stay Hidden" not in data_json_raw
+        assert data_js_raw.startswith("window.__CHRONICLE_DATA__ = ")
 
-        # Chronicle is editorial (no [Pro Tier] spam) with subtle Data & API link to api.html
+        # Chronicle is editorial (no [Pro Tier] spam), includes Asset Buckets, and subtle Data & API link
         assert "[Pro Tier]" not in html
+        assert "[Pro Tier]" not in data_json_raw
         assert 'href="api.html"' in html
-        assert 'id="theme-filter"' in html
+        assert 'id="bucket-grid"' in html
+        assert 'data-bucket="bridges"' in html
+        assert 'data-bucket="highways"' in html
+        assert '<script src="data/chronicle.js"></script>' in html
         assert "California County Chronicle" in html
 
         # Companion api.html carries the Pro Data & API tiers and upgrade URL
         assert 'href="https://muniintel.example/pro"' in api_html
         assert "Programmatic API" in api_html
 
-        # Free-tier gate: ZERO Pro-tier APNs, private vendor names, or Legistar PDF URLs leaked
+        # Free-tier gate: ZERO Pro-tier APNs, private vendor names, or Legistar PDF URLs leaked anywhere
+        combined_public = html + "\n" + data_json_raw + "\n" + data_js_raw
         for forbidden in (
             "133-172-012",
             "052-331-040",
@@ -527,7 +544,7 @@ def test_public_archive_html_enforces_free_tier_gate_and_filters() -> None:
             "sanmateocounty.legistar1.com",
             ".pdf",
         ):
-            assert forbidden not in html
+            assert forbidden not in combined_public
 
 
 def test_publish_formats_resend_payloads_and_csv_attachment() -> None:
@@ -712,6 +729,21 @@ def test_landmark_backfill_scoring_and_corridor_media_rendering() -> None:
         assert "sample_point_lobos.jpg" in html
         assert "CC BY-SA 4.0" in html
         assert "[Pro Tier]" not in html
+
+
+def test_chronicle_asset_bucket_classification() -> None:
+    cases = [
+        ("Bixby Creek Bridge — Built 1932", "Caltrans State Highway Bridge Inventory", "Public Works / Infrastructure", "bridges"),
+        ("California State Route 1 — 1968 Four-Lane Freeway Upgrade", "California Highway History Archive", "Public Works / Infrastructure", "highways"),
+        ("Old Fisherman's Wharf — Built 1845", "Wikipedia Historical Landmark", "Public Works / Infrastructure", "wharves_water"),
+        ("Adopt 2023–2031 Housing Element & General Plan Update", "Board of Supervisors", "Zoning / Land Use", "planning"),
+        ("Colton Hall Civic Museum", "National Register of Historic Places", "Zoning / Land Use", "buildings"),
+    ]
+    for headline, body_name, category, expected_bucket in cases:
+        sig = SimpleNamespace(headline=headline, body_name=body_name, category=category)
+        bucket_key, _ = _classify_chronicle_bucket(sig)
+        assert bucket_key == expected_bucket
+
 
 
 

@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>California County Chronicle ({{ span_label }}) — Interactive Civic &amp; Infrastructure History</title>
-  <meta name="description" content="An interactive multi-decade chronicle ({{ span_label }}) documenting how California counties evolve—roads, bridges, land use, housing, coastal planning, and public buildings over time." />
+  <title>California County Chronicle ({{ span_label }}) — Interactive Infrastructure &amp; Civic Encyclopedia</title>
+  <meta name="description" content="Explore {{ total_records }} documented bridges, highways, wharves, historic buildings, and county plans across {{ counties | join(' and ') }} ({{ span_label }})." />
   <meta property="og:title" content="California County Chronicle ({{ span_label }})" />
-  <meta property="og:description" content="Explore {{ signals | length }} documented land use, infrastructure, and civic milestones across {{ counties | join(' and ') }} ({{ span_label }})." />
+  <meta property="og:description" content="Explore {{ total_records }} documented bridges, highways, wharves, landmarks, and county plans across {{ counties | join(' and ') }} ({{ span_label }})." />
   <meta property="og:type" content="website" />
   <style>
     :root {
@@ -18,14 +18,19 @@
       --muted: #78716c;
       --rule: #e4ddd1;
       --rule-strong: #cfc5b4;
+
+      /* Asset Bucket Palette */
       --highway: #1f4d36;
       --highway-soft: #edf5f0;
-      --bronze: #8a4f24;
-      --bronze-soft: #faf2ea;
+      --bridge: #8c3b1b;
+      --bridge-soft: #fdf0ea;
       --coast: #1d4e6b;
-      --coast-soft: #eef6fa;
-      --civic: #475569;
-      --civic-soft: #f1f5f9;
+      --coast-soft: #edf5fa;
+      --building: #6b4e23;
+      --building-soft: #f9f2e4;
+      --planning: #3b4963;
+      --planning-soft: #eef2f7;
+
       --serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
       --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     }
@@ -37,22 +42,22 @@
       background: var(--paper);
       color: var(--ink);
       font-family: var(--sans);
-      line-height: 1.65;
+      line-height: 1.62;
       -webkit-font-smoothing: antialiased;
     }
 
-    .container { max-width: 1000px; margin: 0 auto; padding: 0 1.25rem; }
+    .container { max-width: 1060px; margin: 0 auto; padding: 0 1.25rem; }
 
     /* Quiet Editorial Top Bar */
-    .topbar { background: #ffffff; border-bottom: 1px solid var(--rule); }
+    .topbar { background: #ffffff; border-bottom: 1px solid var(--rule); position: sticky; top: 0; z-index: 30; }
     .topbar-inner {
       display: flex; align-items: center; justify-content: space-between;
-      gap: 1rem; min-height: 58px; flex-wrap: wrap; padding: 0.5rem 0;
+      gap: 1rem; min-height: 56px; flex-wrap: wrap; padding: 0.45rem 0;
     }
     .site-title {
       display: inline-flex; align-items: center; gap: 0.55rem;
       text-decoration: none; color: var(--ink); font-family: var(--serif);
-      font-size: 1.15rem; font-weight: 700;
+      font-size: 1.12rem; font-weight: 700;
     }
     .route-shield {
       display: inline-flex; align-items: center; justify-content: center;
@@ -60,369 +65,389 @@
       font-size: 0.68rem; font-weight: 800; letter-spacing: 0.06em;
       padding: 0.22rem 0.48rem; border-radius: 5px;
     }
-    .topnav { display: flex; align-items: center; gap: 1.35rem; font-size: 0.87rem; }
+    .topnav { display: flex; align-items: center; gap: 1.3rem; font-size: 0.86rem; }
     .topnav a { color: var(--ink-soft); text-decoration: none; font-weight: 500; }
     .topnav a:hover { color: var(--highway); text-decoration: underline; text-underline-offset: 4px; }
-    .topnav a.subtle-api { color: var(--muted); border-left: 1px solid var(--rule); padding-left: 1.2rem; }
+    .topnav a.subtle-api { color: var(--muted); border-left: 1px solid var(--rule); padding-left: 1.15rem; }
 
     /* Editorial Masthead */
-    .masthead { padding: 2.5rem 0 2rem; border-bottom: 2px solid var(--ink); margin-bottom: 1.75rem; }
+    .masthead { padding: 2.2rem 0 1.75rem; border-bottom: 2px solid var(--ink); margin-bottom: 1.5rem; }
     .masthead-kicker {
-      font-size: 0.74rem; font-weight: 700; text-transform: uppercase;
-      letter-spacing: 0.1em; color: var(--highway); margin-bottom: 0.55rem;
+      font-size: 0.73rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.1em; color: var(--highway); margin-bottom: 0.5rem;
     }
     .masthead h1 {
-      margin: 0 0 0.65rem; font-family: var(--serif);
-      font-size: clamp(1.9rem, 3.6vw, 2.7rem); line-height: 1.18; font-weight: 700;
+      margin: 0 0 0.6rem; font-family: var(--serif);
+      font-size: clamp(1.85rem, 3.4vw, 2.55rem); line-height: 1.16; font-weight: 700;
       letter-spacing: -0.02em;
     }
-    .masthead-deck { margin: 0; max-width: 740px; font-size: 1.02rem; color: var(--ink-soft); }
+    .masthead-deck { margin: 0; max-width: 780px; font-size: 1rem; color: var(--ink-soft); }
     .masthead-stats {
-      display: flex; flex-wrap: wrap; gap: 0.65rem 1.75rem;
-      margin-top: 1.3rem; padding-top: 0.95rem; border-top: 1px solid var(--rule);
+      display: flex; flex-wrap: wrap; gap: 0.55rem 1.75rem;
+      margin-top: 1.15rem; padding-top: 0.85rem; border-top: 1px solid var(--rule);
       font-size: 0.84rem; color: var(--muted);
     }
     .masthead-stats strong { color: var(--ink); }
+
+    /* Asset Bucket Selector Grid */
+    .section-kicker {
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--muted); margin: 0 0 0.65rem;
+    }
+    .bucket-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1.4rem;
+    }
+    .bucket-card {
+      background: var(--card);
+      border: 1.5px solid var(--rule);
+      border-radius: 10px;
+      padding: 0.9rem 1rem;
+      text-align: left;
+      cursor: pointer;
+      font-family: var(--sans);
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.35rem;
+    }
+    .bucket-card:hover {
+      transform: translateY(-1px);
+      border-color: var(--rule-strong);
+      box-shadow: 0 4px 12px rgba(28, 25, 23, 0.06);
+    }
+    .bucket-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .bucket-name {
+      font-family: var(--serif);
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .bucket-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      background: var(--ink);
+    }
+    .bucket-card[data-bucket="bridges"] .bucket-dot { background: var(--bridge); }
+    .bucket-card[data-bucket="highways"] .bucket-dot { background: var(--highway); }
+    .bucket-card[data-bucket="wharves_water"] .bucket-dot { background: var(--coast); }
+    .bucket-card[data-bucket="buildings"] .bucket-dot { background: var(--building); }
+    .bucket-card[data-bucket="planning"] .bucket-dot { background: var(--planning); }
+
+    .bucket-count {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.12rem 0.52rem;
+      border-radius: 999px;
+      background: var(--cream);
+      color: var(--ink-soft);
+      white-space: nowrap;
+    }
+    .bucket-desc {
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.4;
+      margin: 0;
+    }
+    .bucket-card.active {
+      background: var(--highway);
+      border-color: var(--highway);
+      box-shadow: 0 6px 16px rgba(31, 77, 54, 0.18);
+    }
+    .bucket-card.active[data-bucket="bridges"] { background: var(--bridge); border-color: var(--bridge); }
+    .bucket-card.active[data-bucket="highways"] { background: var(--highway); border-color: var(--highway); }
+    .bucket-card.active[data-bucket="wharves_water"] { background: var(--coast); border-color: var(--coast); }
+    .bucket-card.active[data-bucket="buildings"] { background: var(--building); border-color: var(--building); }
+    .bucket-card.active[data-bucket="planning"] { background: var(--planning); border-color: var(--planning); }
+    .bucket-card.active .bucket-name,
+    .bucket-card.active .bucket-desc { color: #ffffff; }
+    .bucket-card.active .bucket-desc { opacity: 0.88; }
+    .bucket-card.active .bucket-dot { background: #ffffff; }
+    .bucket-card.active .bucket-count { background: rgba(255, 255, 255, 0.2); color: #ffffff; }
 
     /* Visual Archival Plates Gallery */
     .plates-strip {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 0.9rem;
-      margin-bottom: 1.75rem;
+      gap: 0.8rem;
+      margin-bottom: 1.5rem;
     }
-
     .plate-card {
-      background: var(--card);
-      border: 1px solid var(--rule);
-      border-radius: 10px;
-      overflow: hidden;
-      cursor: pointer;
+      background: var(--card); border: 1px solid var(--rule); border-radius: 10px;
+      overflow: hidden; cursor: pointer; text-align: left; padding: 0; font-family: var(--sans);
       transition: transform 0.14s ease, box-shadow 0.15s ease, border-color 0.15s ease;
-      text-align: left;
-      padding: 0;
-      font-family: var(--sans);
     }
+    .plate-card:hover { transform: translateY(-2px); border-color: var(--highway); box-shadow: 0 6px 18px rgba(28, 25, 23, 0.08); }
+    .plate-img-wrap { width: 100%; height: 118px; background: var(--cream); overflow: hidden; }
+    .plate-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .plate-meta { padding: 0.58rem 0.78rem; }
+    .plate-place { font-family: var(--serif); font-weight: 700; font-size: 0.9rem; color: var(--ink); }
+    .plate-sub { font-size: 0.71rem; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    .plate-card:hover {
-      transform: translateY(-2px);
-      border-color: var(--highway);
-      box-shadow: 0 6px 18px rgba(28, 25, 23, 0.08);
-    }
-
-    .plate-img-wrap {
-      width: 100%;
-      height: 132px;
-      background: var(--cream);
-      overflow: hidden;
-      position: relative;
-    }
-
-    .plate-img-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    .plate-meta {
-      padding: 0.65rem 0.8rem;
-    }
-
-    .plate-place {
-      font-family: var(--serif);
-      font-weight: 700;
-      font-size: 0.92rem;
-      color: var(--ink);
-    }
-
-    .plate-sub {
-      font-size: 0.72rem;
-      color: var(--muted);
-      margin-top: 2px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    /* County & Decade Switchers */
+    /* County & Era Switchers */
     .switcher-row {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.75rem;
-      margin-bottom: 1rem;
+      display: flex; flex-wrap: wrap; justify-content: space-between;
+      align-items: center; gap: 0.7rem; margin-bottom: 0.9rem;
     }
-
-    .btn-group { display: flex; flex-wrap: wrap; gap: 0.45rem; }
-
+    .btn-group { display: flex; flex-wrap: wrap; gap: 0.4rem; }
     .county-btn, .decade-btn {
-      background: var(--card);
-      border: 1px solid var(--rule-strong);
-      color: var(--ink-soft);
-      padding: 0.45rem 0.95rem;
-      border-radius: 999px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
+      background: var(--card); border: 1px solid var(--rule-strong); color: var(--ink-soft);
+      padding: 0.4rem 0.88rem; border-radius: 999px; font-size: 0.83rem; font-weight: 600; cursor: pointer;
     }
     .county-btn:hover, .decade-btn:hover { border-color: var(--highway); color: var(--highway); }
     .county-btn.active { background: var(--highway); color: #ffffff; border-color: var(--highway); }
     .decade-btn.active { background: var(--ink); color: #ffffff; border-color: var(--ink); }
 
-    /* Controls Panel */
+    /* Search & Filter Panel */
     .controls-panel {
       background: var(--card); border: 1px solid var(--rule); border-radius: 10px;
-      padding: 1rem 1.15rem; margin-bottom: 1.5rem;
+      padding: 1rem 1.1rem; margin-bottom: 1.35rem;
     }
-    .corridor-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-bottom: 0.85rem; }
+    .search-row {
+      display: grid;
+      grid-template-columns: 1.8fr 1fr auto auto;
+      gap: 0.6rem;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+    .search-row input[type="search"], .search-row select {
+      background: var(--paper); border: 1px solid var(--rule-strong); border-radius: 7px;
+      padding: 0.54rem 0.78rem; font-size: 0.89rem; color: var(--ink); width: 100%;
+    }
+    .search-row input[type="search"]:focus, .search-row select:focus {
+      outline: none; border-color: var(--highway); box-shadow: 0 0 0 2px rgba(31, 77, 54, 0.12);
+    }
+    .photo-toggle {
+      display: inline-flex; align-items: center; gap: 0.42rem;
+      background: var(--paper); border: 1px solid var(--rule-strong); border-radius: 7px;
+      padding: 0.48rem 0.75rem; font-size: 0.82rem; font-weight: 600; color: var(--ink-soft);
+      cursor: pointer; white-space: nowrap; user-select: none;
+    }
+    .photo-toggle input { accent-color: var(--highway); margin: 0; }
+    .reset-link {
+      background: transparent; border: 1px solid var(--rule-strong); border-radius: 7px;
+      padding: 0.52rem 0.85rem; font-size: 0.82rem; font-weight: 600; color: var(--ink-soft); cursor: pointer;
+    }
+    .reset-link:hover { background: var(--cream); }
+
+    .quick-row {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 0.38rem;
+      margin-bottom: 0.75rem; font-size: 0.76rem; color: var(--muted);
+    }
+    .quick-pill {
+      background: var(--cream); border: 1px solid var(--rule); color: var(--ink-soft);
+      border-radius: 999px; padding: 0.16rem 0.6rem; font-size: 0.75rem; font-weight: 600; cursor: pointer;
+    }
+    .quick-pill:hover { border-color: var(--highway); color: var(--highway); background: var(--highway-soft); }
+
+    .corridor-row {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 0.36rem;
+      padding-top: 0.7rem; border-top: 1px solid var(--rule);
+    }
     .corridor-label {
-      font-size: 0.71rem; font-weight: 700; text-transform: uppercase;
-      letter-spacing: 0.06em; color: var(--muted); margin-right: 0.3rem;
+      font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--muted); margin-right: 0.25rem;
     }
     .corridor-chip {
       background: var(--paper); border: 1px solid var(--rule); color: var(--ink-soft);
-      border-radius: 6px; padding: 0.26rem 0.62rem; font-size: 0.79rem; font-weight: 500; cursor: pointer;
+      border-radius: 6px; padding: 0.22rem 0.56rem; font-size: 0.77rem; font-weight: 500; cursor: pointer;
     }
     .corridor-chip:hover { border-color: var(--rule-strong); color: var(--ink); }
     .corridor-chip.active { background: var(--ink); color: #ffffff; border-color: var(--ink); }
 
-    .search-row { display: grid; grid-template-columns: 1.6fr 1fr auto; gap: 0.65rem; align-items: center; }
-    .search-row input, .search-row select {
-      background: var(--paper); border: 1px solid var(--rule-strong); border-radius: 7px;
-      padding: 0.5rem 0.75rem; font-size: 0.88rem; color: var(--ink); width: 100%;
-    }
-    .reset-link {
-      background: transparent; border: 1px solid var(--rule-strong); border-radius: 7px;
-      padding: 0.5rem 0.85rem; font-size: 0.82rem; font-weight: 600; color: var(--ink-soft); cursor: pointer;
-    }
-    .reset-link:hover { background: var(--cream); }
-
-    /* Active Corridor Photo Banner (shown when filtering to a place/county) */
+    /* Active Corridor Photo Banner */
     .corridor-banner {
-      display: none;
-      background: var(--card);
-      border: 1px solid var(--rule);
-      border-radius: 10px;
-      overflow: hidden;
-      margin-bottom: 1.4rem;
-      grid-template-columns: 280px 1fr;
+      display: none; background: var(--card); border: 1px solid var(--rule); border-radius: 10px;
+      overflow: hidden; margin-bottom: 1.3rem; grid-template-columns: 270px 1fr;
     }
     .corridor-banner.visible { display: grid; }
-    .corridor-banner img { width: 100%; height: 100%; min-height: 155px; max-height: 190px; object-fit: cover; display: block; }
-    .corridor-banner-body { padding: 1rem 1.25rem; display: flex; flex-direction: column; justify-content: center; }
-    .corridor-banner-body h3 { margin: 0 0 0.3rem; font-family: var(--serif); font-size: 1.15rem; }
-    .corridor-banner-body p { margin: 0 0 0.5rem; font-size: 0.86rem; color: var(--ink-soft); }
-    .photo-credit { font-size: 0.73rem; color: var(--muted); }
+    .corridor-banner img { width: 100%; height: 100%; min-height: 150px; max-height: 185px; object-fit: cover; display: block; }
+    .corridor-banner-body { padding: 0.95rem 1.2rem; display: flex; flex-direction: column; justify-content: center; }
+    .corridor-banner-body h3 { margin: 0 0 0.28rem; font-family: var(--serif); font-size: 1.1rem; }
+    .corridor-banner-body p { margin: 0 0 0.45rem; font-size: 0.85rem; color: var(--ink-soft); }
+    .photo-credit { font-size: 0.72rem; color: var(--muted); }
     .photo-credit a { color: var(--muted); text-decoration: underline; }
 
     .timeline-meta {
-      display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 1rem; font-size: 0.83rem; color: var(--muted);
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 0.5rem; margin-bottom: 0.95rem; font-size: 0.84rem; color: var(--muted);
     }
+    .timeline-meta strong { color: var(--ink); }
 
-    /* Vertical Archival Timeline with Year Chapters */
-    .timeline { position: relative; padding-left: 2.1rem; margin-bottom: 3rem; }
+    /* Vertical Archival Timeline */
+    .timeline { position: relative; padding-left: 2.05rem; margin-bottom: 1.5rem; }
     .timeline::before {
       content: ""; position: absolute; left: 8px; top: 8px; bottom: 8px;
       width: 2px; background: var(--rule-strong);
     }
-
     .year-chapter {
-      position: relative;
-      margin: 1.6rem 0 0.85rem;
-      display: flex;
-      align-items: center;
-      gap: 0.65rem;
+      position: relative; margin: 1.5rem 0 0.8rem;
+      display: flex; align-items: center; gap: 0.65rem;
     }
-
     .year-chapter:first-child { margin-top: 0; }
-
     .year-badge {
-      background: var(--ink);
-      color: #faf8f4;
-      font-family: var(--serif);
-      font-size: 0.95rem;
-      font-weight: 700;
-      padding: 0.18rem 0.7rem;
-      border-radius: 6px;
-      letter-spacing: 0.02em;
+      background: var(--ink); color: #faf8f4; font-family: var(--serif);
+      font-size: 0.94rem; font-weight: 700; padding: 0.16rem 0.68rem; border-radius: 6px;
     }
+    .year-rule { flex: 1; height: 1px; background: var(--rule); }
 
-    .year-rule {
-      flex: 1;
-      height: 1px;
-      background: var(--rule);
-    }
-
-    .timeline-entry { position: relative; margin-bottom: 1.05rem; }
-
+    .timeline-entry { position: relative; margin-bottom: 0.95rem; }
     .timeline-dot {
-      position: absolute; left: -2.1rem; top: 1.2rem;
-      width: 18px; height: 18px; border-radius: 999px;
+      position: absolute; left: -2.05rem; top: 1.15rem;
+      width: 17px; height: 17px; border-radius: 999px;
       background: var(--paper); border: 3px solid var(--highway); z-index: 2;
     }
-    .timeline-entry[data-theme="land_use"] .timeline-dot { border-color: var(--bronze); }
-    .timeline-entry[data-theme="environment"] .timeline-dot { border-color: var(--coast); }
-    .timeline-entry[data-theme="civic"] .timeline-dot { border-color: var(--civic); }
+    .timeline-entry[data-bucket="bridges"] .timeline-dot { border-color: var(--bridge); }
+    .timeline-entry[data-bucket="highways"] .timeline-dot { border-color: var(--highway); }
+    .timeline-entry[data-bucket="wharves_water"] .timeline-dot { border-color: var(--coast); }
+    .timeline-entry[data-bucket="buildings"] .timeline-dot { border-color: var(--building); }
+    .timeline-entry[data-bucket="planning"] .timeline-dot { border-color: var(--planning); }
 
     .story-card {
       background: var(--card); border: 1px solid var(--rule); border-radius: 10px;
-      padding: 1.1rem 1.3rem; cursor: pointer;
+      padding: 1.02rem 1.25rem; cursor: pointer;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
     .story-card:hover { border-color: var(--rule-strong); box-shadow: 0 4px 14px rgba(28, 25, 23, 0.06); }
-
-    .story-card-inner {
-      display: flex;
-      gap: 1.1rem;
-      align-items: flex-start;
-    }
-
-    .story-card-main {
-      flex: 1;
-      min-width: 0;
-    }
-
+    .story-card-inner { display: flex; gap: 1rem; align-items: flex-start; }
+    .story-card-main { flex: 1; min-width: 0; }
     .story-thumb {
-      width: 132px;
-      height: 92px;
-      flex-shrink: 0;
-      border-radius: 7px;
-      overflow: hidden;
-      border: 1px solid var(--rule);
-      background: var(--cream);
+      width: 132px; height: 92px; flex-shrink: 0; border-radius: 7px;
+      overflow: hidden; border: 1px solid var(--rule); background: var(--cream);
     }
+    .story-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-    .story-thumb img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    .ref-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-      margin-top: 0.5rem;
-      background: var(--highway);
-      color: #ffffff;
-      text-decoration: none;
-      font-size: 0.83rem;
-      font-weight: 600;
-      padding: 0.5rem 0.9rem;
-      border-radius: 7px;
-    }
-    .ref-btn:hover { background: #163a28; }
-
-    .story-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin-bottom: 0.45rem; font-size: 0.77rem; }
+    .story-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.42rem; margin-bottom: 0.4rem; font-size: 0.76rem; }
     .story-date { font-weight: 700; color: var(--ink); }
 
-    .tag { display: inline-block; padding: 0.12rem 0.5rem; border-radius: 4px; font-weight: 600; font-size: 0.73rem; }
-    .tag-infra { background: var(--highway-soft); color: var(--highway); }
-    .tag-land_use { background: var(--bronze-soft); color: var(--bronze); }
-    .tag-environment { background: var(--coast-soft); color: var(--coast); }
-    .tag-civic { background: var(--civic-soft); color: var(--civic); }
+    .tag { display: inline-block; padding: 0.12rem 0.5rem; border-radius: 4px; font-weight: 600; font-size: 0.72rem; }
+    .tag-bridges { background: var(--bridge-soft); color: var(--bridge); }
+    .tag-highways { background: var(--highway-soft); color: var(--highway); }
+    .tag-wharves_water { background: var(--coast-soft); color: var(--coast); }
+    .tag-buildings { background: var(--building-soft); color: var(--building); }
+    .tag-planning { background: var(--planning-soft); color: var(--planning); }
     .tag-place { background: var(--cream); color: var(--ink-soft); }
+    .tag-upcoming { background: var(--highway-soft); color: var(--highway); }
 
     .story-card h2 {
-      margin: 0 0 0.42rem; font-family: var(--serif); font-size: 1.14rem;
-      line-height: 1.35; color: var(--ink); font-weight: 700;
+      margin: 0 0 0.38rem; font-family: var(--serif); font-size: 1.11rem;
+      line-height: 1.33; color: var(--ink); font-weight: 700;
     }
     .story-excerpt {
-      margin: 0 0 0.6rem; font-size: 0.92rem; color: var(--ink-soft); line-height: 1.58;
+      margin: 0 0 0.55rem; font-size: 0.9rem; color: var(--ink-soft); line-height: 1.56;
       display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
     }
     .story-foot {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 0.5rem; font-size: 0.79rem; color: var(--muted);
+      gap: 0.5rem; font-size: 0.78rem; color: var(--muted);
     }
     .read-more { color: var(--highway); font-weight: 600; }
+
+    /* Pagination Bar */
+    .pager-bar {
+      display: flex; justify-content: center; align-items: center; gap: 0.75rem;
+      margin: 0.5rem 0 2.6rem; flex-wrap: wrap;
+    }
+    .load-more-btn {
+      background: var(--card); border: 1.5px solid var(--highway); color: var(--highway);
+      border-radius: 8px; padding: 0.62rem 1.35rem; font-size: 0.88rem; font-weight: 700;
+      cursor: pointer; transition: background 0.14s ease, color 0.14s ease;
+    }
+    .load-more-btn:hover { background: var(--highway); color: #ffffff; }
+    .pager-info { font-size: 0.82rem; color: var(--muted); }
 
     .empty-state {
       background: var(--card); border: 1px solid var(--rule); border-radius: 10px;
       padding: 2rem; text-align: center; color: var(--muted); display: none; margin-bottom: 2rem;
     }
 
-    /* Editorial Story Reader Drawer with Archival Photo Plate */
+    /* Editorial Story Reader Drawer */
     .drawer-backdrop { position: fixed; inset: 0; background: rgba(28, 25, 23, 0.42); z-index: 60; display: none; }
     .drawer-backdrop.open { display: block; }
-
     .drawer {
-      position: fixed; top: 0; right: 0; height: 100vh; width: min(580px, 100vw);
-      background: var(--paper); z-index: 70; box-shadow: -8px 0 32px rgba(28, 25, 23, 0.16);
+      position: fixed; top: 0; right: 0; height: 100vh; width: min(590px, 100vw);
+      background: var(--paper); z-index: 70; box-shadow: -8px 0 32px rgba(28, 25, 23, 0.18);
       transform: translateX(100%); transition: transform 0.2s ease; display: flex; flex-direction: column;
     }
     .drawer.open { transform: translateX(0); }
-
     .drawer-head {
-      padding: 1rem 1.35rem; background: #ffffff; border-bottom: 1px solid var(--rule);
+      padding: 0.95rem 1.35rem; background: #ffffff; border-bottom: 1px solid var(--rule);
       display: flex; justify-content: space-between; align-items: center;
     }
     .drawer-close {
       background: var(--paper); border: 1px solid var(--rule-strong); border-radius: 6px;
-      padding: 0.32rem 0.7rem; font-size: 0.84rem; font-weight: 600; cursor: pointer; color: var(--ink);
+      padding: 0.32rem 0.72rem; font-size: 0.84rem; font-weight: 600; cursor: pointer; color: var(--ink);
     }
-    .drawer-body { padding: 1.45rem; overflow-y: auto; flex: 1; }
-    .drawer-body h3 { margin: 0.55rem 0 0.8rem; font-family: var(--serif); font-size: 1.38rem; line-height: 1.3; }
+    .drawer-body { padding: 1.4rem; overflow-y: auto; flex: 1; }
+    .drawer-body h3 { margin: 0.5rem 0 0.75rem; font-family: var(--serif); font-size: 1.36rem; line-height: 1.28; }
 
     .archival-figure {
-      margin: 0 0 1.15rem;
-      background: #ffffff;
-      border: 1px solid var(--rule);
-      border-radius: 9px;
-      overflow: hidden;
+      margin: 0 0 1.1rem; background: #ffffff; border: 1px solid var(--rule);
+      border-radius: 9px; overflow: hidden;
     }
-    .archival-figure img {
-      width: 100%;
-      max-height: 240px;
-      object-fit: cover;
-      display: block;
-    }
-    .archival-figure figcaption {
-      padding: 0.65rem 0.85rem;
-      font-size: 0.77rem;
-      color: var(--muted);
-      line-height: 1.45;
-    }
+    .archival-figure img { width: 100%; max-height: 250px; object-fit: cover; display: block; }
+    .archival-figure figcaption { padding: 0.6rem 0.85rem; font-size: 0.76rem; color: var(--muted); line-height: 1.45; }
 
     .fact-sheet {
       background: #ffffff; border: 1px solid var(--rule); border-radius: 8px;
-      padding: 0.9rem 1rem; margin: 1.1rem 0; display: grid; grid-template-columns: 1fr 1fr;
-      gap: 0.7rem; font-size: 0.84rem;
+      padding: 0.85rem 1rem; margin: 1.05rem 0; display: grid; grid-template-columns: 1fr 1fr;
+      gap: 0.68rem; font-size: 0.84rem;
     }
     .fact-sheet strong {
-      display: block; font-size: 0.69rem; text-transform: uppercase;
+      display: block; font-size: 0.68rem; text-transform: uppercase;
       letter-spacing: 0.06em; color: var(--muted);
     }
 
-    .related-list { margin-top: 1.4rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
+    .ref-btn {
+      display: inline-flex; align-items: center; gap: 0.35rem; margin-top: 0.45rem;
+      background: var(--highway); color: #ffffff; text-decoration: none;
+      font-size: 0.83rem; font-weight: 600; padding: 0.52rem 0.95rem; border-radius: 7px;
+    }
+    .ref-btn:hover { background: #163a28; }
+
+    .related-list { margin-top: 1.35rem; padding-top: 0.95rem; border-top: 1px solid var(--rule); }
     .related-item {
       display: block; width: 100%; text-align: left; background: #ffffff;
-      border: 1px solid var(--rule); border-radius: 8px; padding: 0.65rem 0.85rem;
-      margin-top: 0.5rem; cursor: pointer; font-family: var(--sans);
+      border: 1px solid var(--rule); border-radius: 8px; padding: 0.62rem 0.85rem;
+      margin-top: 0.48rem; cursor: pointer; font-family: var(--sans);
     }
     .related-item:hover { border-color: var(--highway); }
 
     /* About & Quiet Footer */
     .about-box {
-      border-top: 1px solid var(--rule-strong); padding: 2rem 0 1.75rem;
-      display: grid; grid-template-columns: 1.5fr 1fr; gap: 1.75rem;
-      font-size: 0.9rem; color: var(--ink-soft);
+      border-top: 1px solid var(--rule-strong); padding: 1.9rem 0 1.6rem;
+      display: grid; grid-template-columns: 1.4fr 1fr; gap: 1.75rem;
+      font-size: 0.89rem; color: var(--ink-soft);
     }
-    .about-box h3 { margin: 0 0 0.45rem; font-family: var(--serif); font-size: 1.1rem; color: var(--ink); }
+    .about-box h3 { margin: 0 0 0.45rem; font-family: var(--serif); font-size: 1.08rem; color: var(--ink); }
 
     .footer-bar {
-      border-top: 1px solid var(--rule); padding: 1.25rem 0 2.5rem;
+      border-top: 1px solid var(--rule); padding: 1.2rem 0 2.4rem;
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
       gap: 0.75rem; font-size: 0.82rem; color: var(--muted);
     }
     .footer-bar a { color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
     .footer-bar a:hover { color: var(--highway); }
 
-    @media (max-width: 720px) {
+    @media (max-width: 860px) {
+      .bucket-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .search-row { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 640px) {
+      .bucket-grid { grid-template-columns: 1fr; }
       .search-row { grid-template-columns: 1fr; }
       .about-box { grid-template-columns: 1fr; }
       .corridor-banner { grid-template-columns: 1fr; }
@@ -441,9 +466,9 @@
         <span>California County Chronicle</span>
       </a>
       <nav class="topnav" aria-label="Primary Navigation">
+        <a href="#buckets">Asset Buckets</a>
         <a href="#timeline">Timeline</a>
-        <a href="#places">Corridors</a>
-        <a href="#about">About</a>
+        <a href="#about">Sources</a>
         <a href="api.html" class="subtle-api">Data &amp; API</a>
       </nav>
     </div>
@@ -451,22 +476,46 @@
 
   <header class="masthead" id="top">
     <div class="container">
-      <div class="masthead-kicker">Living Civic &amp; Infrastructure Archive &middot; {{ span_label }} &middot; Updated {{ report_date }}</div>
-      <h1>How California Counties Evolve, Decade by Decade</h1>
+      <div class="masthead-kicker">Living Infrastructure &amp; Civic Encyclopedia &middot; {{ span_label }} &middot; Updated {{ report_date }}</div>
+      <h1>Every Bridge, Highway, Wharf &amp; Landmark—Across Centuries</h1>
       <p class="masthead-deck">
-        An ongoing public chronicle documenting the highways, bridges, general plans, coastal permits,
-        historic landmarks, and community buildings shaping {{ counties | join(' and ') }} from {{ span_label }}.
+        Explore how {{ counties | join(' and ') }} were built and upgraded over time. Pick an asset bucket below—or
+        search any highway, bridge, wharf, mission, or town—to trace construction dates, widening milestones, archival
+        photographs, and public source records.
       </p>
       <div class="masthead-stats">
-        <span><strong>{{ signals | length }}</strong> documented milestones</span>
-        <span><strong>{{ span_label }}</strong> archival span</span>
+        <span><strong>{{ total_records }}</strong> documented assets &amp; milestones</span>
+        <span><strong>{{ span_label }}</strong> historical span</span>
+        <span><strong>{{ photo_count }}</strong> landmark photographs</span>
         <span><strong>{{ counties | length }}</strong> California counties</span>
-        <span><strong>{{ corridors | length }}</strong> corridors &amp; communities</span>
       </div>
     </div>
   </header>
 
-  <main class="container" id="timeline">
+  <main class="container">
+    <!-- Asset Bucket Selector Grid -->
+    <section id="buckets" aria-label="Browse by Infrastructure & Civic Asset Bucket">
+      <div class="section-kicker">1. Choose an Asset Bucket to Explore</div>
+      <div class="bucket-grid" id="bucket-grid" role="tablist">
+        <button type="button" class="bucket-card active" data-bucket="" role="tab" aria-selected="true">
+          <div class="bucket-card-top">
+            <span class="bucket-name"><span class="bucket-dot"></span>All Assets</span>
+            <span class="bucket-count" data-bucket-count="">{{ total_records }}</span>
+          </div>
+          <p class="bucket-desc">Complete multi-century timeline across bridges, roads, wharves, landmarks &amp; plans</p>
+        </button>
+        {% for b in bucket_summaries %}
+        <button type="button" class="bucket-card" data-bucket="{{ b.key }}" role="tab" aria-selected="false">
+          <div class="bucket-card-top">
+            <span class="bucket-name"><span class="bucket-dot"></span>{{ b.label }}</span>
+            <span class="bucket-count" data-bucket-count="{{ b.key }}">{{ b.count }}</span>
+          </div>
+          <p class="bucket-desc">{{ b.description }}</p>
+        </button>
+        {% endfor %}
+      </div>
+    </section>
+
     {% if featured_plates %}
     <!-- Visual Corridor Plates Gallery -->
     <section id="places" class="plates-strip" aria-label="Featured California Corridors">
@@ -484,10 +533,10 @@
     </section>
     {% endif %}
 
-    <!-- County & Decade Switchers -->
-    <div class="switcher-row">
+    <!-- County & Era Switchers -->
+    <div class="switcher-row" id="timeline">
       <div class="btn-group" role="tablist" aria-label="Select County">
-        <button type="button" class="county-btn active" data-county="">All Counties ({{ signals | length }})</button>
+        <button type="button" class="county-btn active" data-county="">All Counties ({{ total_records }})</button>
         {% for county, cnt in county_counts %}
         <button type="button" class="county-btn" data-county="{{ county }}">{{ county }} ({{ cnt }})</button>
         {% endfor %}
@@ -501,26 +550,42 @@
       </div>
     </div>
 
-    <!-- Corridor Pills & Search -->
-    <section class="controls-panel" aria-label="Filter Chronicle">
+    <!-- Search, Sort & Corridor Filters -->
+    <section class="controls-panel" aria-label="Search & Filter Encyclopedia">
+      <div class="search-row">
+        <input
+          type="search"
+          id="search-input"
+          placeholder="Search any bridge, road, wharf, town, or year (e.g., Bixby Creek, Highway 1, 4 lanes, Wharf, 1932)..."
+        />
+        <select id="sort-select" aria-label="Sort timeline">
+          <option value="desc">Newest First (2026 &rarr; 1700s)</option>
+          <option value="asc">Oldest First (Evolution Over Time)</option>
+        </select>
+        <label class="photo-toggle">
+          <input type="checkbox" id="photos-only" />
+          <span>Photos only</span>
+        </label>
+        <button type="button" id="reset-btn" class="reset-link">Reset</button>
+      </div>
+
+      <div class="quick-row">
+        <span>Try searching:</span>
+        <button type="button" class="quick-pill" data-quick-search="Highway 1">Highway 1</button>
+        <button type="button" class="quick-pill" data-quick-search="Bixby">Bixby Creek Bridge</button>
+        <button type="button" class="quick-pill" data-quick-search="Wharf">Fisherman's Wharf</button>
+        <button type="button" class="quick-pill" data-quick-search="U.S. Route 101">U.S. 101</button>
+        <button type="button" class="quick-pill" data-quick-search="Dumbarton">Dumbarton Bridge</button>
+        <button type="button" class="quick-pill" data-quick-search="San Mateo-Hayward">San Mateo Bridge</button>
+        <button type="button" class="quick-pill" data-quick-search="Tunnel">Devil's Slide Tunnel</button>
+      </div>
+
       <div class="corridor-row">
         <span class="corridor-label">Corridor / Area:</span>
         <button type="button" class="corridor-chip active" data-corridor="">All Places</button>
         {% for place in corridors %}
         <button type="button" class="corridor-chip" data-corridor="{{ place }}">{{ place }}</button>
         {% endfor %}
-      </div>
-
-      <div class="search-row">
-        <input type="search" id="search-input" placeholder="Search highways, bridges, general plans, towns, years (e.g., 2010, Highway 1, Bridge)..." />
-        <select id="theme-filter" aria-label="Filter by theme">
-          <option value="">All Themes</option>
-          <option value="infra">Roads, Bridges &amp; Infrastructure</option>
-          <option value="land_use">Land Use, Zoning &amp; Historic Sites</option>
-          <option value="environment">Coast, Water &amp; Environment</option>
-          <option value="civic">Community Buildings &amp; Housing</option>
-        </select>
-        <button type="button" id="reset-btn" class="reset-link">Reset</button>
       </div>
     </section>
 
@@ -535,63 +600,21 @@
     </section>
 
     <div class="timeline-meta">
-      <span id="visible-count">Showing {{ signals | length }} milestones ({{ span_label }})</span>
-      <span>Click any milestone to read the full record &amp; archival photo</span>
+      <span id="visible-count">Showing <strong>{{ total_records }}</strong> documented assets &amp; milestones ({{ span_label }})</span>
+      <span>Click any card to open the full story, archival photo &amp; public source link</span>
     </div>
 
-    <!-- Vertical Multi-Decade Timeline with Year Chapters -->
-    <section class="timeline" id="timeline-list" aria-label="Chronological Project Timeline">
-      {% set ns = namespace(last_year='') %}
-      {% for sig in signals %}
-      {% if sig.year != ns.last_year %}
-        {% set ns.last_year = sig.year %}
-        <div class="year-chapter" data-year-header="{{ sig.year }}">
-          <span class="year-badge">{{ sig.year }}</span>
-          <span class="year-rule"></span>
-        </div>
-      {% endif %}
-      <article
-        class="timeline-entry"
-        data-id="{{ sig.id }}"
-        data-county="{{ sig.county_name }}"
-        data-corridor="{{ sig.corridor }}"
-        data-decade="{{ sig.decade }}"
-        data-year="{{ sig.year }}"
-        data-theme="{{ sig.theme_key }}"
-        data-search="{{ (sig.year ~ ' ' ~ sig.headline ~ ' ' ~ sig.summary ~ ' ' ~ sig.county_name ~ ' ' ~ sig.corridor ~ ' ' ~ sig.theme_label ~ ' ' ~ sig.body_name) | lower }}"
-      >
-        <span class="timeline-dot" aria-hidden="true"></span>
-        <div class="story-card" tabindex="0" role="button">
-          <div class="story-card-inner">
-            <div class="story-card-main">
-              <div class="story-kicker">
-                <time class="story-date" datetime="{{ sig.event_date }}">{{ sig.event_date_display }}</time>
-                <span class="tag tag-place">{{ sig.county_name }} &middot; {{ sig.corridor }}</span>
-                <span class="tag tag-{{ sig.theme_key }}">{{ sig.theme_label }}</span>
-                {% if sig.is_upcoming %}
-                <span class="tag tag-place" style="background:#edf5f0;color:#1f4d36;">Upcoming Agenda</span>
-                {% endif %}
-              </div>
-              <h2>{{ sig.headline }}</h2>
-              <p class="story-excerpt">{{ sig.summary }}</p>
-              <div class="story-foot">
-                <span>{{ sig.body_name }}{% if sig.value_display %} &middot; Est. scale: {{ sig.value_display }}{% endif %}</span>
-                <span class="read-more">Read chronicle entry &rarr;</span>
-              </div>
-            </div>
-            {% if sig.card_thumb %}
-            <div class="story-thumb">
-              <img src="{{ sig.card_thumb }}" alt="{{ sig.headline }}" loading="lazy" />
-            </div>
-            {% endif %}
-          </div>
-        </div>
-      </article>
-      {% endfor %}
-    </section>
+    <!-- Dynamically Rendered Paginated Multi-Century Timeline -->
+    <section class="timeline" id="timeline-list" aria-label="Chronological Infrastructure & Civic Timeline"></section>
+
+    <div class="pager-bar" id="pager-bar" style="display:none;">
+      <button type="button" class="load-more-btn" id="load-more-btn">Load More Records</button>
+      <span class="pager-info" id="pager-info"></span>
+    </div>
 
     <div class="empty-state" id="empty-state">
-      No milestones match your current era, place, or keyword filter. Click <strong>Reset</strong> to view the full {{ span_label }} timeline.
+      No bridges, highways, or landmarks match your current bucket, era, or keyword filter.
+      Click <strong>Reset</strong> to return to the full {{ span_label }} encyclopedia.
     </div>
 
     <!-- About This Archive -->
@@ -599,26 +622,27 @@
       <div>
         <h3>About the California County Chronicle</h3>
         <p style="margin:0;">
-          Inspired by regional highway and civic history archives, this project documents how California's
-          counties physically evolve across decades—tracking road alignments, bridge replacements, general
-          plans, coastal permits, historic landmarks, and civic buildings directly from official county records.
+          Inspired by regional California highway and civic history archives, this open encyclopedia tracks
+          how counties physically evolve across centuries—unifying official state and local bridge inventories,
+          freeway widening histories, wharves, dams, historic landmarks, and active county planning decisions
+          into one searchable timeline.
         </p>
       </div>
       <div>
-        <h3>Sources &amp; Archival Imagery</h3>
+        <h3>Open Public Data Sources</h3>
         <p style="margin:0;">
-          Project records are compiled from public county legislative archives ({{ span_label }}) and updated
-          automatically every Friday. Corridor photography is sourced exclusively from public-domain and
-          Creative Commons collections on Wikimedia Commons with full photographer attribution.
+          Compiled from the Caltrans State &amp; Local Bridge Inventories (data.ca.gov), National Register of
+          Historic Places, Wikipedia &amp; Wikidata historical records, digitized county reports on the Internet
+          Archive, public county legislative records ({{ span_label }}), and Wikimedia Commons photography.
         </p>
       </div>
     </section>
 
     <!-- Quiet, Dignified Footer with Subtle Data & API Link -->
     <footer class="footer-bar">
-      <span>California County Chronicle &middot; Public Civic Archive ({{ span_label }}) &middot; Updated {{ report_date }}</span>
+      <span>California County Chronicle &middot; Open Civic Encyclopedia ({{ span_label }}) &middot; Updated {{ report_date }}</span>
       <span>
-        Need structured datasets, APNs, upcoming bid alerts, or JSON/CSV feeds?
+        Need commercial parcel APNs, upcoming bid alerts, or JSON/CSV API feeds?
         <a href="api.html">Pro Data &amp; API Access &rarr;</a>
       </span>
     </footer>
@@ -634,25 +658,61 @@
     <div class="drawer-body" id="drawer-body"></div>
   </aside>
 
+  {% if external_data_script %}
+  <script src="{{ external_data_script }}"></script>
+  {% else %}
   <script id="chronicle-data" type="application/json">{{ signals_json | safe }}</script>
+  {% endif %}
   <script id="media-data" type="application/json">{{ media_json | safe }}</script>
   <script>
     (function () {
-      const entriesData = JSON.parse(document.getElementById("chronicle-data").textContent || "[]");
-      const mediaData = JSON.parse(document.getElementById("media-data").textContent || "{}");
-      const entryMap = new Map(entriesData.map((item) => [String(item.id), item]));
+      const PAGE_SIZE = 60;
 
-      const entryEls = Array.from(document.querySelectorAll(".timeline-entry"));
-      const yearHeaders = Array.from(document.querySelectorAll(".year-chapter"));
+      let entriesData = [];
+      if (Array.isArray(window.__CHRONICLE_DATA__)) {
+        entriesData = window.__CHRONICLE_DATA__;
+      } else {
+        const inlineEl = document.getElementById("chronicle-data");
+        if (inlineEl) {
+          entriesData = JSON.parse(inlineEl.textContent || "[]");
+        }
+      }
+      const mediaData = JSON.parse(document.getElementById("media-data").textContent || "{}");
+
+      // Pre-build search blobs & lookup map for <5ms filtering across 1,300+ records
+      const entryMap = new Map();
+      for (const item of entriesData) {
+        item._search = (
+          (item.year || "") + " " +
+          (item.headline || "") + " " +
+          (item.summary || "") + " " +
+          (item.county_name || "") + " " +
+          (item.corridor || "") + " " +
+          (item.bucket_label || "") + " " +
+          (item.body_name || "") + " " +
+          (item.zoning_plain || "")
+        ).toLowerCase();
+        entryMap.set(String(item.id), item);
+      }
+
+      const timelineList = document.getElementById("timeline-list");
+      const pagerBar = document.getElementById("pager-bar");
+      const loadMoreBtn = document.getElementById("load-more-btn");
+      const pagerInfo = document.getElementById("pager-info");
+      const countEl = document.getElementById("visible-count");
+      const emptyEl = document.getElementById("empty-state");
+
+      const bucketCards = Array.from(document.querySelectorAll(".bucket-card"));
       const countyBtns = Array.from(document.querySelectorAll(".county-btn"));
       const decadeBtns = Array.from(document.querySelectorAll(".decade-btn"));
       const corridorChips = Array.from(document.querySelectorAll(".corridor-chip"));
       const plateCards = Array.from(document.querySelectorAll(".plate-card"));
+      const quickPills = Array.from(document.querySelectorAll(".quick-pill"));
+
       const searchInput = document.getElementById("search-input");
-      const themeSelect = document.getElementById("theme-filter");
+      const sortSelect = document.getElementById("sort-select");
+      const photosOnlyCheck = document.getElementById("photos-only");
       const resetBtn = document.getElementById("reset-btn");
-      const countEl = document.getElementById("visible-count");
-      const emptyEl = document.getElementById("empty-state");
 
       const bannerEl = document.getElementById("corridor-banner");
       const bannerImg = document.getElementById("banner-img");
@@ -665,9 +725,12 @@
       const drawerBody = document.getElementById("drawer-body");
       const drawerClose = document.getElementById("drawer-close");
 
+      let activeBucket = "";
       let activeCounty = "";
       let activeDecade = "";
       let activeCorridor = "";
+      let filteredEntries = [];
+      let renderedCount = 0;
 
       function esc(str) {
         return String(str || "")
@@ -698,71 +761,167 @@
           bannerTitle.textContent = matched.corridor + " — " + matched.county_name;
           bannerCaption.textContent = matched.caption || matched.title;
           bannerCredit.innerHTML =
-            'Archival / landscape photo: ' + esc(matched.author || 'Wikimedia Commons') +
-            ' (' + esc(matched.license_name || 'CC') + ')' +
-            (matched.commons_page_url ? ' &middot; <a href="' + esc(matched.commons_page_url) + '" target="_blank" rel="noopener">Wikimedia Commons</a>' : '');
+            "Archival / landscape photo: " + esc(matched.author || "Wikimedia Commons") +
+            " (" + esc(matched.license_name || "CC") + ")" +
+            (matched.commons_page_url ? ' &middot; <a href="' + esc(matched.commons_page_url) + '" target="_blank" rel="noopener">Wikimedia Commons</a>' : "");
           bannerEl.classList.add("visible");
         } else {
           bannerEl.classList.remove("visible");
         }
       }
 
-      function applyFilters() {
-        const q = (searchInput.value || "").trim().toLowerCase();
-        const theme = themeSelect.value;
-        let visible = 0;
-        const visibleYears = new Set();
-
-        for (const el of entryEls) {
-          const okCounty = !activeCounty || el.dataset.county === activeCounty;
-          const okDecade = !activeDecade || el.dataset.decade === activeDecade;
-          const okCorridor = !activeCorridor || el.dataset.corridor === activeCorridor;
-          const okTheme = !theme || el.dataset.theme === theme;
-          const okQuery = !q || (el.dataset.search || "").includes(q);
-          const show = okCounty && okDecade && okCorridor && okTheme && okQuery;
-          el.style.display = show ? "" : "none";
-          if (show) {
-            visible += 1;
-            visibleYears.add(el.dataset.year);
-          }
+      function renderBatch(reset) {
+        if (reset) {
+          timelineList.innerHTML = "";
+          renderedCount = 0;
         }
 
-        for (const yh of yearHeaders) {
-          yh.style.display = visibleYears.has(yh.dataset.yearHeader) ? "" : "none";
+        const slice = filteredEntries.slice(renderedCount, renderedCount + PAGE_SIZE);
+        if (slice.length === 0 && renderedCount === 0) {
+          emptyEl.style.display = "block";
+          pagerBar.style.display = "none";
+          return;
+        }
+
+        emptyEl.style.display = "none";
+        let lastYear = renderedCount > 0 ? filteredEntries[renderedCount - 1].year : "";
+        const chunks = [];
+
+        for (const sig of slice) {
+          if (sig.year !== lastYear) {
+            lastYear = sig.year;
+            chunks.push(
+              '<div class="year-chapter" data-year-header="' + esc(sig.year) + '">' +
+                '<span class="year-badge">' + esc(sig.year) + '</span>' +
+                '<span class="year-rule"></span>' +
+              '</div>'
+            );
+          }
+
+          const thumbHtml = sig.card_thumb
+            ? '<div class="story-thumb"><img src="' + esc(sig.card_thumb) + '" alt="' + esc(sig.headline) + '" loading="lazy" onerror="this.parentElement.style.display=\'none\'" /></div>'
+            : "";
+
+          const upcomingTag = sig.is_upcoming
+            ? '<span class="tag tag-upcoming">Upcoming Agenda</span>'
+            : "";
+
+          const sourcePill = sig.reference_url
+            ? '<span class="tag tag-place">Source Link</span>'
+            : "";
+
+          const footLeft = esc(sig.body_name) + (sig.value_display ? " &middot; Est. scale: " + esc(sig.value_display) : "");
+
+          chunks.push(
+            '<article class="timeline-entry" data-id="' + esc(sig.id) + '" data-bucket="' + esc(sig.bucket_key) + '">' +
+              '<span class="timeline-dot" aria-hidden="true"></span>' +
+              '<div class="story-card" tabindex="0" role="button">' +
+                '<div class="story-card-inner">' +
+                  '<div class="story-card-main">' +
+                    '<div class="story-kicker">' +
+                      '<time class="story-date" datetime="' + esc(sig.event_date) + '">' + esc(sig.event_date_display) + '</time>' +
+                      '<span class="tag tag-place">' + esc(sig.county_name) + ' &middot; ' + esc(sig.corridor) + '</span>' +
+                      '<span class="tag tag-' + esc(sig.bucket_key) + '">' + esc(sig.bucket_label) + '</span>' +
+                      upcomingTag +
+                      sourcePill +
+                    '</div>' +
+                    '<h2>' + esc(sig.headline) + '</h2>' +
+                    '<p class="story-excerpt">' + esc(sig.summary) + '</p>' +
+                    '<div class="story-foot">' +
+                      '<span>' + footLeft + '</span>' +
+                      '<span class="read-more">Read story &amp; source &rarr;</span>' +
+                    '</div>' +
+                  '</div>' +
+                  thumbHtml +
+                '</div>' +
+              '</div>' +
+            '</article>'
+          );
+        }
+
+        timelineList.insertAdjacentHTML("beforeend", chunks.join(""));
+        renderedCount += slice.length;
+
+        const remaining = filteredEntries.length - renderedCount;
+        if (remaining > 0) {
+          pagerBar.style.display = "flex";
+          const nextBatch = Math.min(PAGE_SIZE, remaining);
+          loadMoreBtn.textContent = "Load " + nextBatch + " More Records (" + remaining + " remaining)";
+          pagerInfo.textContent = "Showing " + renderedCount + " of " + filteredEntries.length + " matching records";
+        } else {
+          pagerBar.style.display = "none";
+        }
+      }
+
+      function applyFilters() {
+        const rawQ = (searchInput.value || "").trim().toLowerCase();
+        const terms = rawQ ? rawQ.split(/\s+/).filter(Boolean) : [];
+        const photosOnly = photosOnlyCheck.checked;
+        const sortOrder = sortSelect.value;
+
+        filteredEntries = entriesData.filter((item) => {
+          if (activeBucket && item.bucket_key !== activeBucket) return false;
+          if (activeCounty && item.county_name !== activeCounty) return false;
+          if (activeDecade && item.decade !== activeDecade) return false;
+          if (activeCorridor && item.corridor !== activeCorridor) return false;
+          if (photosOnly && !item.card_thumb) return false;
+          for (const t of terms) {
+            if (!item._search.includes(t)) return false;
+          }
+          return true;
+        });
+
+        if (sortOrder === "asc") {
+          filteredEntries = filteredEntries.slice().sort((a, b) => (a.event_date || "").localeCompare(b.event_date || ""));
+        } else {
+          filteredEntries = filteredEntries.slice().sort((a, b) => (b.event_date || "").localeCompare(a.event_date || ""));
         }
 
         updateCorridorBanner();
-        countEl.textContent = "Showing " + visible + " of " + entryEls.length + " milestones";
-        emptyEl.style.display = visible === 0 ? "block" : "none";
+
+        const activeBucketLabel = activeBucket
+          ? (bucketCards.find((b) => b.dataset.bucket === activeBucket)?.querySelector(".bucket-name")?.textContent || activeBucket)
+          : "All Assets";
+
+        countEl.innerHTML =
+          "Showing <strong>" + filteredEntries.length.toLocaleString() + "</strong> of " +
+          entriesData.length.toLocaleString() + " records" +
+          (activeBucket ? " in <strong>" + esc(activeBucketLabel) + "</strong>" : "");
+
+        renderBatch(true);
       }
 
       function openStory(id) {
         const sig = entryMap.get(String(id));
         if (!sig) return;
 
+        const hasDirectPhoto = Boolean(sig.card_thumb);
         const mediaHtml = (sig.media && sig.media.image_url)
           ? '<figure class="archival-figure">' +
-              '<img src="' + esc(sig.media.image_url) + '" alt="' + esc(sig.corridor) + '" />' +
+              '<img src="' + esc(sig.media.image_url) + '" alt="' + esc(sig.headline) + '" onerror="this.closest(\'figure\').style.display=\'none\'" />' +
               '<figcaption>' +
-                '<strong>' + esc(sig.corridor) + ', ' + esc(sig.county_name) + ':</strong> ' +
+                '<strong>' + esc(hasDirectPhoto ? sig.headline : (sig.corridor + ", " + sig.county_name + " (Regional View)")) + ':</strong> ' +
                 esc(sig.media.caption || sig.media.title) + '<br />' +
-                'Credit: ' + esc(sig.media.author || 'Wikimedia Commons') +
-                ' (' + esc(sig.media.license_name || 'Public License') + ')' +
-                (sig.media.commons_page_url ? ' &middot; <a href="' + esc(sig.media.commons_page_url) + '" target="_blank" rel="noopener" style="color:var(--muted);">Source</a>' : '') +
+                'Credit: ' + esc(sig.media.author || "Wikimedia Commons") +
+                ' (' + esc(sig.media.license_name || "Public License") + ')' +
+                (sig.media.commons_page_url ? ' &middot; <a href="' + esc(sig.media.commons_page_url) + '" target="_blank" rel="noopener" style="color:var(--muted);">Image Source</a>' : '') +
               '</figcaption>' +
             '</figure>'
           : "";
 
         const related = entriesData
-          .filter((other) => other.id !== sig.id && (other.corridor === sig.corridor || other.county_name === sig.county_name))
+          .filter((other) => other.id !== sig.id && (
+            (other.bucket_key === sig.bucket_key && other.corridor === sig.corridor) ||
+            (other.bucket_key === sig.bucket_key && other.county_name === sig.county_name)
+          ))
           .slice(0, 4);
 
         const relatedHtml = related.length
-          ? '<div class="related-list"><strong style="font-size:0.74rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);">More Milestones in ' + esc(sig.county_name) + '</strong>' +
+          ? '<div class="related-list"><strong style="font-size:0.73rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);">More ' + esc(sig.bucket_label) + ' in ' + esc(sig.county_name) + '</strong>' +
             related.map((r) =>
-              '<button type="button" class="related-item" data-jump="' + r.id + '">' +
-                '<div style="font-size:0.75rem;color:var(--muted);">' + esc(r.event_date_display) + ' &middot; ' + esc(r.corridor) + '</div>' +
-                '<div style="font-family:var(--serif);font-weight:700;font-size:0.94rem;color:var(--ink);margin-top:2px;">' + esc(r.headline) + '</div>' +
+              '<button type="button" class="related-item" data-jump="' + esc(r.id) + '">' +
+                '<div style="font-size:0.74rem;color:var(--muted);">' + esc(r.event_date_display) + ' &middot; ' + esc(r.corridor) + '</div>' +
+                '<div style="font-family:var(--serif);font-weight:700;font-size:0.93rem;color:var(--ink);margin-top:2px;">' + esc(r.headline) + '</div>' +
               '</button>'
             ).join("") + '</div>'
           : "";
@@ -772,23 +931,26 @@
           '<div class="story-kicker">' +
             '<span class="story-date">' + esc(sig.event_date_display) + '</span>' +
             '<span class="tag tag-place">' + esc(sig.county_name) + ' &middot; ' + esc(sig.corridor) + '</span>' +
-            '<span class="tag tag-' + esc(sig.theme_key) + '">' + esc(sig.theme_label) + '</span>' +
+            '<span class="tag tag-' + esc(sig.bucket_key) + '">' + esc(sig.bucket_label) + '</span>' +
           '</div>' +
           '<h3>' + esc(sig.headline) + '</h3>' +
-          '<p style="font-size:0.97rem;color:var(--ink-soft);line-height:1.7;">' + esc(sig.summary) + '</p>' +
+          '<p style="font-size:0.96rem;color:var(--ink-soft);line-height:1.7;">' + esc(sig.summary) + '</p>' +
           '<div class="fact-sheet">' +
             '<div><strong>Jurisdiction</strong>' + esc(sig.county_name) + '</div>' +
+            '<div><strong>Asset Bucket</strong>' + esc(sig.bucket_label) + '</div>' +
             '<div><strong>Corridor / Area</strong>' + esc(sig.corridor) + '</div>' +
-            '<div><strong>Source Record</strong>' + esc(sig.body_name) + '</div>' +
             '<div><strong>Record Date</strong>' + esc(sig.event_date_display) + '</div>' +
+            '<div style="grid-column:span 2;"><strong>Source Dataset / Agency</strong>' + esc(sig.body_name) + '</div>' +
             (sig.value_display ? '<div><strong>Estimated Scale</strong>' + esc(sig.value_display) + '</div>' : '') +
-            (sig.zoning_plain ? '<div style="grid-column:span 2;"><strong>Historical / Planning Context</strong>' + esc(sig.zoning_plain) + '</div>' : '') +
+            (sig.zoning_plain ? '<div style="grid-column:span 2;"><strong>Technical / Historical Specifications</strong>' + esc(sig.zoning_plain) + '</div>' : '') +
           '</div>' +
-          (sig.reference_url ? '<div><a href="' + esc(sig.reference_url) + '" target="_blank" rel="noopener" class="ref-btn">' + esc(sig.reference_label || 'Read Historical Source') + ' &rarr;</a></div>' : '') +
+          (sig.reference_url
+            ? '<div><a href="' + esc(sig.reference_url) + '" target="_blank" rel="noopener" class="ref-btn">' + esc(sig.reference_label || "Open Public Source Record") + ' &rarr;</a></div>'
+            : '') +
           relatedHtml +
           '<div style="margin-top:1.75rem;padding-top:0.9rem;border-top:1px solid var(--rule);font-size:0.8rem;color:var(--muted);">' +
-            'Researching parcels, bid packets, or API feeds for this jurisdiction? ' +
-            '<a href="api.html" style="color:var(--highway);font-weight:600;">View Data &amp; API documentation &rarr;</a>' +
+            'Need structured datasets, parcel APNs, upcoming bid alerts, or JSON/CSV API feeds? ' +
+            '<a href="api.html" style="color:var(--highway);font-weight:600;">Pro Data &amp; API Access &rarr;</a>' +
           '</div>';
 
         drawerBody.querySelectorAll("[data-jump]").forEach((btn) => {
@@ -798,6 +960,7 @@
         drawer.classList.add("open");
         backdrop.classList.add("open");
         drawer.setAttribute("aria-hidden", "false");
+        drawerBody.scrollTop = 0;
       }
 
       function closeDrawer() {
@@ -805,6 +968,36 @@
         backdrop.classList.remove("open");
         drawer.setAttribute("aria-hidden", "true");
       }
+
+      // Event delegation for dynamically rendered timeline cards
+      timelineList.addEventListener("click", function (e) {
+        const entry = e.target.closest(".timeline-entry");
+        if (entry) openStory(entry.dataset.id);
+      });
+      timelineList.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") {
+          const entry = e.target.closest(".timeline-entry");
+          if (entry) {
+            e.preventDefault();
+            openStory(entry.dataset.id);
+          }
+        }
+      });
+
+      loadMoreBtn.addEventListener("click", function () { renderBatch(false); });
+
+      bucketCards.forEach((btn) => {
+        btn.addEventListener("click", function () {
+          bucketCards.forEach((b) => {
+            b.classList.remove("active");
+            b.setAttribute("aria-selected", "false");
+          });
+          btn.classList.add("active");
+          btn.setAttribute("aria-selected", "true");
+          activeBucket = btn.dataset.bucket || "";
+          applyFilters();
+        });
+      });
 
       countyBtns.forEach((btn) => {
         btn.addEventListener("click", function () {
@@ -837,41 +1030,52 @@
         card.addEventListener("click", function () {
           activeCounty = card.dataset.jumpCounty || "";
           activeCorridor = card.dataset.jumpCorridor || "";
-          countyBtns.forEach((b) => b.classList.toggle("active", b.dataset.county === activeCounty));
-          corridorChips.forEach((c) => c.classList.toggle("active", c.dataset.corridor === activeCorridor));
+          countyBtns.forEach((b) => b.classList.toggle("active", (b.dataset.county || "") === activeCounty));
+          corridorChips.forEach((c) => c.classList.toggle("active", (c.dataset.corridor || "") === activeCorridor));
           applyFilters();
-          document.getElementById("corridor-banner").scrollIntoView({ behavior: "smooth", block: "nearest" });
+          document.getElementById("timeline").scrollIntoView({ behavior: "smooth" });
         });
       });
 
-      entryEls.forEach((el) => {
-        const card = el.querySelector(".story-card");
-        card.addEventListener("click", function () { openStory(el.dataset.id); });
-        card.addEventListener("keydown", function (e) {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            openStory(el.dataset.id);
-          }
+      quickPills.forEach((pill) => {
+        pill.addEventListener("click", function () {
+          searchInput.value = pill.dataset.quickSearch || "";
+          applyFilters();
+          document.getElementById("timeline").scrollIntoView({ behavior: "smooth" });
         });
       });
 
-      searchInput.addEventListener("input", applyFilters);
-      themeSelect.addEventListener("change", applyFilters);
+      let searchTimer = null;
+      searchInput.addEventListener("input", function () {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(applyFilters, 80);
+      });
+      sortSelect.addEventListener("change", applyFilters);
+      photosOnlyCheck.addEventListener("change", applyFilters);
+
       resetBtn.addEventListener("click", function () {
+        activeBucket = "";
         activeCounty = "";
         activeDecade = "";
         activeCorridor = "";
-        countyBtns.forEach((b) => b.classList.toggle("active", b.dataset.county === ""));
-        decadeBtns.forEach((b) => b.classList.toggle("active", b.dataset.decade === ""));
-        corridorChips.forEach((c) => c.classList.toggle("active", c.dataset.corridor === ""));
         searchInput.value = "";
-        themeSelect.value = "";
+        sortSelect.value = "desc";
+        photosOnlyCheck.checked = false;
+        bucketCards.forEach((b, i) => {
+          b.classList.toggle("active", i === 0);
+          b.setAttribute("aria-selected", i === 0 ? "true" : "false");
+        });
+        countyBtns.forEach((b, i) => b.classList.toggle("active", i === 0));
+        decadeBtns.forEach((b, i) => b.classList.toggle("active", i === 0));
+        corridorChips.forEach((c, i) => c.classList.toggle("active", i === 0));
         applyFilters();
       });
 
       drawerClose.addEventListener("click", closeDrawer);
       backdrop.addEventListener("click", closeDrawer);
       document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeDrawer(); });
+
+      applyFilters();
     })();
   </script>
 </body>

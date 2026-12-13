@@ -33,6 +33,16 @@ SECTOR_LABELS = {
     "watchlist": "Procurement Watchlist",
 }
 
+ASSET_BUCKETS: list[tuple[str, str, str]] = [
+    ("bridges", "Bridges", "Official Caltrans state & local bridges, historic spans & crossings"),
+    ("highways", "Highways & Roads", "Freeway widenings, bypasses, state routes, tunnels & roundabouts"),
+    ("wharves_water", "Wharves, Dams & Coast", "Wharves, harbors, lighthouses, dams, reservoirs & coastal parks"),
+    ("buildings", "Buildings & Landmarks", "Historic buildings, courthouses, missions, airports & civic halls"),
+    ("planning", "Plans, Zoning & Growth", "General plans, housing elements, coastal programs & land-use policy"),
+]
+
+ASSET_BUCKET_LABELS: dict[str, str] = {key: label for key, label, _ in ASSET_BUCKETS}
+
 CORRIDOR_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("Monterey / Pacific Grove", re.compile(r"\bpacific\s+grove\b|\basilomar\b|\bcannery\s+row\b|\bmonterey\s+peninsula\b|\bpresidio\s+of\s+monterey\b|\bcity\s+of\s+monterey\b|\bfisherman'?s\s+wharf\b|\bcolton\s+hall\b|\bmonterey,\s*ca", re.IGNORECASE)),
     ("Carmel / Carmel Valley", re.compile(r"\bcarmel\s+valley\b|\bcarmel-by-the-sea\b|\bcarmel\s+mission\b|\bdouglas\s+ranch\b|\bcarmel\b", re.IGNORECASE)),
@@ -136,15 +146,96 @@ def infer_place_corridor(sig: StoredSignal) -> str:
     return "Countywide"
 
 
-def _classify_chronicle_theme(sig: StoredSignal) -> tuple[str, str]:
-    text = f"{sig.headline} {sig.category}".lower()
-    if sig.category == "Environmental / CEQA" or any(k in text for k in ("drought", "point lobos", "pajaro river")):
-        return ("environment", "Coast, Water & Environment")
-    if sig.category == "Public Works / Infrastructure" and not any(k in text for k in ("office building", "community space")):
-        return ("infra", "Roads, Bridges & Infrastructure")
-    if sig.category == "Zoning / Land Use":
-        return ("land_use", "Land Use, Zoning & Historic Sites")
-    return ("civic", "Community Buildings & Housing")
+def _classify_chronicle_bucket(sig: StoredSignal) -> tuple[str, str]:
+    """Classify a chronicle milestone into one of the 5 intuitive consumer Asset Buckets."""
+    body_low = (sig.body_name or "").lower()
+    head_low = (sig.headline or "").lower()
+    head_body = f"{sig.headline} {sig.body_name}".lower()
+
+    if "bridge inventory" in body_low or any(
+        k in head_low for k in ("bridge", "overcrossing", "undercrossing", "overhead", "underpass", "viaduct", "culvert", "separation")
+    ):
+        return ("bridges", ASSET_BUCKET_LABELS["bridges"])
+
+    if "highway history" in body_low or any(
+        k in head_low
+        for k in (
+            "highway ",
+            "u.s. route",
+            "state route",
+            "interstate ",
+            "freeway",
+            "roundabout",
+            "tunnel",
+            "devil's slide",
+            "caltrans",
+            "road ",
+            "corridor",
+            "interchange",
+            "expressway",
+            "el camino",
+            "circulation element",
+        )
+    ):
+        return ("highways", ASSET_BUCKET_LABELS["highways"])
+
+    if any(
+        k in head_low
+        for k in (
+            "wharf",
+            "pier",
+            "harbor",
+            "lighthouse",
+            "light station",
+            "point sur light",
+            "pigeon point",
+            "dam",
+            "reservoir",
+            "river",
+            "point lobos",
+            "beach",
+            "state park",
+            "county park",
+            "reserve",
+            "slough",
+            "drought",
+            "watershed",
+            "forest",
+            "aquarium",
+            "coast",
+            "bay",
+            "lagoon",
+        )
+    ) and "coastal development permit" not in head_low and "local coastal program" not in head_low:
+        return ("wharves_water", ASSET_BUCKET_LABELS["wharves_water"])
+
+    if any(
+        k in head_body
+        for k in (
+            "general plan",
+            "housing element",
+            "specific plan",
+            "zoning",
+            "ordinance",
+            "subdivision",
+            "use permit",
+            "coastal development permit",
+            "local coastal program",
+            "williamson act",
+            "density bonus",
+            "sb 9",
+            "planning report",
+            "environmental impact report",
+            "ceqa",
+            "master plan",
+            "rezone",
+            "vacation rental",
+            "planning commission",
+        )
+    ):
+        return ("planning", ASSET_BUCKET_LABELS["planning"])
+
+    return ("buildings", ASSET_BUCKET_LABELS["buildings"])
 
 
 def _classify_sector(sig: StoredSignal) -> tuple[str, str]:
@@ -245,7 +336,7 @@ def _to_chronicle_models(
     resolved_media = media_map or {}
     models: list[dict[str, Any]] = []
     for sig in signals:
-        theme_key, theme_label = _classify_chronicle_theme(sig)
+        bucket_key, bucket_label = _classify_chronicle_bucket(sig)
         corridor = infer_place_corridor(sig)
         year_str = sig.event_date[:4] if len(sig.event_date) >= 4 else "2026"
         era = _year_to_era(year_str)
@@ -260,7 +351,7 @@ def _to_chronicle_models(
                 "image_url": sig.image_url,
                 "commons_page_url": sig.reference_url or "",
                 "title": sig.headline,
-                "caption": f"Historical photograph — {sig.headline}",
+                "caption": f"Archival photograph — {sig.headline}",
                 "author": sig.image_credit or "Wikimedia Commons",
                 "license_name": "Wikimedia Commons",
             }
@@ -269,7 +360,7 @@ def _to_chronicle_models(
             media = corridor_media
             card_thumb = None
 
-        # Only expose public non-Legistar reference links (Wikipedia / Internet Archive)
+        # Only expose public non-Legistar reference links (Wikipedia / Internet Archive / OpenStreetMap / Caltrans)
         public_ref_url = None
         public_ref_label = None
         if sig.reference_url:
@@ -279,6 +370,12 @@ def _to_chronicle_models(
             elif "archive.org" in sig.reference_url:
                 public_ref_url = sig.reference_url
                 public_ref_label = "Read digitized report on Internet Archive"
+            elif "openstreetmap.org" in sig.reference_url:
+                public_ref_url = sig.reference_url
+                public_ref_label = "View exact bridge pin on OpenStreetMap"
+            elif "data.ca.gov" in sig.reference_url:
+                public_ref_url = sig.reference_url
+                public_ref_label = "View Caltrans Open Data source"
 
         headline = clean_chronicle_prose(
             sig.headline,
@@ -315,8 +412,8 @@ def _to_chronicle_models(
                 "decade": era,
                 "is_upcoming": sig.event_date >= report_date_iso,
                 "corridor": corridor,
-                "theme_key": theme_key,
-                "theme_label": theme_label,
+                "bucket_key": bucket_key,
+                "bucket_label": bucket_label,
                 "category": sig.category,
                 "value_display": (
                     _format_usd_compact(sig.contract_value_usd)
@@ -426,8 +523,9 @@ def render_chronicle_html(
     signals: list[StoredSignal],
     report_date: date | None = None,
     media_map: dict[str, dict[str, Any]] | None = None,
-) -> str:
-    """Render the Gribblenation-inspired California County Chronicle (`docs/index.html`)."""
+    external_data_script: str | None = None,
+) -> tuple[str, list[dict[str, Any]]]:
+    """Render the Asset-Bucketed California County Chronicle (`docs/index.html`) and return (html, models)."""
     env = Environment(
         loader=FileSystemLoader(str(TEMPLATE_DIR)),
         autoescape=True,
@@ -452,6 +550,17 @@ def render_chronicle_html(
     corridor_counter = Counter(m["corridor"] for m in chronicle_models)
     corridors = [p for p, _ in sorted(corridor_counter.items(), key=lambda kv: (kv[0] == "Countywide", -kv[1], kv[0]))]
 
+    bucket_counter = Counter(m["bucket_key"] for m in chronicle_models)
+    bucket_summaries = [
+        {
+            "key": key,
+            "label": label,
+            "description": desc,
+            "count": bucket_counter.get(key, 0),
+        }
+        for key, label, desc in ASSET_BUCKETS
+    ]
+
     decade_counter = Counter(m["decade"] for m in chronicle_models)
     decades = [
         (era, decade_counter[era])
@@ -463,7 +572,6 @@ def render_chronicle_html(
     span_label = f"{years[0]}–{years[-1]}" if len(years) >= 2 else (years[0] if years else report_date_iso[:4])
     latest_date = chronicle_models[0]["event_date_display"] if chronicle_models else report_date_iso
 
-    # Featured corridor plates for the visual strip (up to 4 distinct corridors with photos)
     featured_plates = [
         m for m in resolved_media.values()
         if m.get("corridor") != "Countywide"
@@ -471,23 +579,32 @@ def render_chronicle_html(
     if not featured_plates:
         featured_plates = list(resolved_media.values())[:4]
 
-    signals_json_safe = json.dumps(chronicle_models, ensure_ascii=True).replace("</", "<\\/")
+    photo_count = sum(1 for m in chronicle_models if m.get("card_thumb"))
+    signals_json_safe = (
+        "[]"
+        if external_data_script
+        else json.dumps(chronicle_models, ensure_ascii=True).replace("</", "<\\/")
+    )
     media_json_safe = json.dumps(resolved_media, ensure_ascii=True).replace("</", "<\\/")
 
-    return template.render(
+    html = template.render(
         report_date=report_date_iso,
         latest_date=latest_date,
         span_label=span_label,
-        signals=chronicle_models,
+        total_records=len(chronicle_models),
+        photo_count=photo_count,
+        external_data_script=external_data_script,
         signals_json=signals_json_safe,
         media_json=media_json_safe,
         featured_plates=featured_plates,
+        bucket_summaries=bucket_summaries,
         counties=counties,
         county_counts=county_counts,
         corridors=corridors,
         decades=decades,
         generated_at_utc=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
     )
+    return (html, chronicle_models)
 
 
 def render_api_page_html(
@@ -525,7 +642,8 @@ def render_archive_html(
 ) -> str:
     """Render the public Free Chronicle (`chronicle.html.j2`) or Newsroom/Pro terminal (`archive.html.j2`)."""
     if tier == "free":
-        return render_chronicle_html(signals=signals, report_date=report_date, media_map=media_map)
+        html, _ = render_chronicle_html(signals=signals, report_date=report_date, media_map=media_map)
+        return html
 
     env = Environment(
         loader=FileSystemLoader(str(TEMPLATE_DIR)),
@@ -605,17 +723,27 @@ def generate_public_archive(
         else:
             signals = store.get_archive_signals(min_score=min_score)
 
-    html = render_archive_html(
-        signals=signals,
-        upgrade_url=upgrade_url,
-        report_date=report_date,
-        tier=tier,
-        media_map=media_map,
-    )
-    out_file.write_text(html, encoding="utf-8")
-
-    # Automatically generate companion quiet Data & API page alongside docs/index.html
     if tier == "free":
+        data_dir = out_file.parent / "data"
+        data_dir.mkdir(parents=True, exist_ok=True)
+        html, chronicle_models = render_chronicle_html(
+            signals=signals,
+            report_date=report_date,
+            media_map=media_map,
+            external_data_script="data/chronicle.js",
+        )
+        out_file.write_text(html, encoding="utf-8")
+
+        # Write external JS/JSON dataset so 1,200+ bridges/highways/landmarks load & search in <10ms
+        # on BOTH GitHub Pages (HTTPS) and local double-click (file://) with zero CORS issues.
+        json_text = json.dumps(chronicle_models, ensure_ascii=True)
+        (data_dir / "chronicle.json").write_text(json_text, encoding="utf-8")
+        (data_dir / "chronicle.js").write_text(
+            f"window.__CHRONICLE_DATA__ = {json_text};\n",
+            encoding="utf-8",
+        )
+
+        # Generate companion quiet Data & API page alongside docs/index.html
         api_path = out_file.parent / "api.html"
         counties = sorted({s.county_name for s in signals})
         api_html = render_api_page_html(
@@ -624,5 +752,14 @@ def generate_public_archive(
             report_date=report_date,
         )
         api_path.write_text(api_html, encoding="utf-8")
+    else:
+        html = render_archive_html(
+            signals=signals,
+            upgrade_url=upgrade_url,
+            report_date=report_date,
+            tier=tier,
+            media_map=media_map,
+        )
+        out_file.write_text(html, encoding="utf-8")
 
     return out_file

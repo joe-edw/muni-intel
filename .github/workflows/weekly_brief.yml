@@ -63,9 +63,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/signals.db docs/index.html docs/api.html
+          git add data/signals.db docs/
           if git diff --cached --quiet; then
-            echo "No changes to data/signals.db or docs/index.html; skipping commit."
+            echo "No changes to data/signals.db or docs/; skipping commit."
           else
             ISSUE_WEEK=$(date -u +"%G-W%V")
             git commit -m "chore(brief): publish weekly issue ${ISSUE_WEEK} and refresh public archive"
