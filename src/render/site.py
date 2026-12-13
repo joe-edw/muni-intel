@@ -34,17 +34,40 @@ SECTOR_LABELS = {
 }
 
 CORRIDOR_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
-    ("Prunedale", re.compile(r"\bprunedale\b|\bsan\s+miguel\s+canyon\b|\bcastroville\b", re.IGNORECASE)),
+    ("Monterey / Pacific Grove", re.compile(r"\bpacific\s+grove\b|\basilomar\b|\bcannery\s+row\b|\bmonterey\s+peninsula\b|\bpresidio\s+of\s+monterey\b|\bcity\s+of\s+monterey\b|\bfisherman'?s\s+wharf\b|\bcolton\s+hall\b|\bmonterey,\s*ca", re.IGNORECASE)),
+    ("Carmel / Carmel Valley", re.compile(r"\bcarmel\s+valley\b|\bcarmel-by-the-sea\b|\bcarmel\s+mission\b|\bdouglas\s+ranch\b|\bcarmel\b", re.IGNORECASE)),
+    ("Big Sur / Coast", re.compile(r"\bbig\s+sur\b|\bbixby\b|\bpoint\s+sur\b|\bhighway\s+1\b|\bstate\s+route\s+1\b|\bcoastal\s+development\b", re.IGNORECASE)),
     ("Point Lobos", re.compile(r"\bpoint\s+lobos\b", re.IGNORECASE)),
-    ("Moss Landing", re.compile(r"\bmoss\s+landing\b|\bdolan\s+road\b", re.IGNORECASE)),
-    ("Carmel Valley", re.compile(r"\bcarmel\s+valley\b|\bdouglas\s+ranch\b|\bcarmel\b", re.IGNORECASE)),
-    ("Salinas / Davis Rd", re.compile(r"\bdavis\s+road\b|\bsalinas\b", re.IGNORECASE)),
+    ("Moss Landing", re.compile(r"\bmoss\s+landing\b|\bdolan\s+road\b|\belkhorn\s+slough\b", re.IGNORECASE)),
+    ("Prunedale / Castroville", re.compile(r"\bprunedale\b|\bsan\s+miguel\s+canyon\b|\bcastroville\b", re.IGNORECASE)),
+    ("Salinas / South County", re.compile(r"\bdavis\s+road\b|\bsalinas\b|\bking\s+city\b|\bsoledad\b|\bgonzales\b|\bgreenfield\b|\bjolon\b|\bsan\s+antonio\b", re.IGNORECASE)),
     ("Pajaro Valley", re.compile(r"\bpajaro\b|\bwatsonville\b", re.IGNORECASE)),
-    ("Big Sur / Coast", re.compile(r"\bbig\s+sur\b|\bcoastal\s+development\b", re.IGNORECASE)),
-    ("Pescadero", re.compile(r"\bpescadero\b|\bcoastside\b", re.IGNORECASE)),
-    ("Redwood City", re.compile(r"\bredwood\s+city\b|\bcounty\s+office\s+building\s+1\b", re.IGNORECASE)),
-    ("San Mateo", re.compile(r"\bmonte\s+diablo\b|\bsan\s+carlos\b|\bcity\s+of\s+san\s+mateo\b", re.IGNORECASE)),
+    ("Pescadero", re.compile(r"\bpescadero\b|\bpigeon\s+point\b|\baño\s+nuevo\b|\bano\s+nuevo\b", re.IGNORECASE)),
+    ("Half Moon Bay / Coastside", re.compile(r"\bhalf\s+moon\s+bay\b|\bcoastside\b|\bpacifica\b|\bmontara\b|\bel\s+granada\b|\bdevil'?s\s+slide\b|\bsan\s+gregorio\b", re.IGNORECASE)),
+    ("Redwood City", re.compile(r"\bredwood\s+city\b|\bcounty\s+office\s+building\s+1\b|\bsan\s+carlos\b", re.IGNORECASE)),
+    ("Menlo Park / Woodside", re.compile(r"\bmenlo\s+park\b|\bwoodside\b|\batherton\b|\bportola\s+valley\b|\bfiloli\b|\beast\s+palo\s+alto\b", re.IGNORECASE)),
+    ("San Mateo / North County", re.compile(r"\bmonte\s+diablo\b|\bcity\s+of\s+san\s+mateo\b|\bsan\s+mateo\s+bridge\b|\bburlingame\b|\bhillsborough\b|\bmillbrae\b|\bsan\s+bruno\b|\bsouth\s+san\s+francisco\b|\bdaly\s+city\b|\bbelmont\b|\bfoster\s+city\b|\bcolma\b", re.IGNORECASE)),
 ]
+
+ERA_ORDER = ["1700–1899", "1900–1949", "1950–1999", "2000s", "2010s", "2020s"]
+
+
+def _year_to_era(year_str: str) -> str:
+    try:
+        yr = int(year_str)
+    except ValueError:
+        return "2020s"
+    if yr < 1900:
+        return "1700–1899"
+    if yr < 1950:
+        return "1900–1949"
+    if yr < 2000:
+        return "1950–1999"
+    if yr < 2010:
+        return "2000s"
+    if yr < 2020:
+        return "2010s"
+    return "2020s"
 
 TIER_META: dict[ExplorerTier, dict[str, str]] = {
     "free": {
@@ -225,15 +248,37 @@ def _to_chronicle_models(
         theme_key, theme_label = _classify_chronicle_theme(sig)
         corridor = infer_place_corridor(sig)
         year_str = sig.event_date[:4] if len(sig.event_date) >= 4 else "2026"
-        try:
-            year_int = int(year_str)
-            decade = f"{(year_int // 10) * 10}s"
-        except ValueError:
-            decade = "2020s"
+        era = _year_to_era(year_str)
 
         place_key = f"{sig.county_name}::{corridor}"
         fallback_key = f"{sig.county_name}::Countywide"
-        media = resolved_media.get(place_key) or resolved_media.get(fallback_key)
+        corridor_media = resolved_media.get(place_key) or resolved_media.get(fallback_key)
+
+        # Prefer per-landmark photo when available (NRHP / Wikidata), otherwise fall back to corridor photo
+        if sig.image_url:
+            media = {
+                "image_url": sig.image_url,
+                "commons_page_url": sig.reference_url or "",
+                "title": sig.headline,
+                "caption": f"Historical photograph — {sig.headline}",
+                "author": sig.image_credit or "Wikimedia Commons",
+                "license_name": "Wikimedia Commons",
+            }
+            card_thumb = sig.image_url
+        else:
+            media = corridor_media
+            card_thumb = None
+
+        # Only expose public non-Legistar reference links (Wikipedia / Internet Archive)
+        public_ref_url = None
+        public_ref_label = None
+        if sig.reference_url:
+            if "wikipedia.org" in sig.reference_url:
+                public_ref_url = sig.reference_url
+                public_ref_label = "Read historical article on Wikipedia"
+            elif "archive.org" in sig.reference_url:
+                public_ref_url = sig.reference_url
+                public_ref_label = "Read digitized report on Internet Archive"
 
         headline = clean_chronicle_prose(
             sig.headline,
@@ -263,9 +308,11 @@ def _to_chronicle_models(
                 "county_name": sig.county_name,
                 "body_name": sig.body_name,
                 "event_date": sig.event_date,
-                "event_date_display": _format_date_human(sig.event_date),
+                "event_date_display": (
+                    year_str if sig.event_date.endswith("-01-01") and int(year_str) < 2003 else _format_date_human(sig.event_date)
+                ),
                 "year": year_str,
-                "decade": decade,
+                "decade": era,
                 "is_upcoming": sig.event_date >= report_date_iso,
                 "corridor": corridor,
                 "theme_key": theme_key,
@@ -279,7 +326,10 @@ def _to_chronicle_models(
                 "zoning_plain": zoning_plain,
                 "headline": headline,
                 "summary": summary,
+                "card_thumb": card_thumb,
                 "media": media,
+                "reference_url": public_ref_url,
+                "reference_label": public_ref_label,
             }
         )
     return models
@@ -403,7 +453,11 @@ def render_chronicle_html(
     corridors = [p for p, _ in sorted(corridor_counter.items(), key=lambda kv: (kv[0] == "Countywide", -kv[1], kv[0]))]
 
     decade_counter = Counter(m["decade"] for m in chronicle_models)
-    decades = sorted(decade_counter.items(), key=lambda kv: kv[0])
+    decades = [
+        (era, decade_counter[era])
+        for era in ERA_ORDER
+        if decade_counter.get(era, 0) > 0
+    ]
 
     years = sorted({m["year"] for m in chronicle_models})
     span_label = f"{years[0]}–{years[-1]}" if len(years) >= 2 else (years[0] if years else report_date_iso[:4])

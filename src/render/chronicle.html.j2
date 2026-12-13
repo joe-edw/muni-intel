@@ -274,6 +274,49 @@
     }
     .story-card:hover { border-color: var(--rule-strong); box-shadow: 0 4px 14px rgba(28, 25, 23, 0.06); }
 
+    .story-card-inner {
+      display: flex;
+      gap: 1.1rem;
+      align-items: flex-start;
+    }
+
+    .story-card-main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .story-thumb {
+      width: 132px;
+      height: 92px;
+      flex-shrink: 0;
+      border-radius: 7px;
+      overflow: hidden;
+      border: 1px solid var(--rule);
+      background: var(--cream);
+    }
+
+    .story-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .ref-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      margin-top: 0.5rem;
+      background: var(--highway);
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 0.83rem;
+      font-weight: 600;
+      padding: 0.5rem 0.9rem;
+      border-radius: 7px;
+    }
+    .ref-btn:hover { background: #163a28; }
+
     .story-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin-bottom: 0.45rem; font-size: 0.77rem; }
     .story-date { font-weight: 700; color: var(--ink); }
 
@@ -383,6 +426,8 @@
       .search-row { grid-template-columns: 1fr; }
       .about-box { grid-template-columns: 1fr; }
       .corridor-banner { grid-template-columns: 1fr; }
+      .story-card-inner { flex-direction: column-reverse; }
+      .story-thumb { width: 100%; height: 150px; }
       .timeline { padding-left: 1.55rem; }
       .timeline-dot { left: -1.55rem; width: 15px; height: 15px; }
     }
@@ -517,19 +562,28 @@
       >
         <span class="timeline-dot" aria-hidden="true"></span>
         <div class="story-card" tabindex="0" role="button">
-          <div class="story-kicker">
-            <time class="story-date" datetime="{{ sig.event_date }}">{{ sig.event_date_display }}</time>
-            <span class="tag tag-place">{{ sig.county_name }} &middot; {{ sig.corridor }}</span>
-            <span class="tag tag-{{ sig.theme_key }}">{{ sig.theme_label }}</span>
-            {% if sig.is_upcoming %}
-            <span class="tag tag-place" style="background:#edf5f0;color:#1f4d36;">Upcoming Agenda</span>
+          <div class="story-card-inner">
+            <div class="story-card-main">
+              <div class="story-kicker">
+                <time class="story-date" datetime="{{ sig.event_date }}">{{ sig.event_date_display }}</time>
+                <span class="tag tag-place">{{ sig.county_name }} &middot; {{ sig.corridor }}</span>
+                <span class="tag tag-{{ sig.theme_key }}">{{ sig.theme_label }}</span>
+                {% if sig.is_upcoming %}
+                <span class="tag tag-place" style="background:#edf5f0;color:#1f4d36;">Upcoming Agenda</span>
+                {% endif %}
+              </div>
+              <h2>{{ sig.headline }}</h2>
+              <p class="story-excerpt">{{ sig.summary }}</p>
+              <div class="story-foot">
+                <span>{{ sig.body_name }}{% if sig.value_display %} &middot; Est. scale: {{ sig.value_display }}{% endif %}</span>
+                <span class="read-more">Read chronicle entry &rarr;</span>
+              </div>
+            </div>
+            {% if sig.card_thumb %}
+            <div class="story-thumb">
+              <img src="{{ sig.card_thumb }}" alt="{{ sig.headline }}" loading="lazy" />
+            </div>
             {% endif %}
-          </div>
-          <h2>{{ sig.headline }}</h2>
-          <p class="story-excerpt">{{ sig.summary }}</p>
-          <div class="story-foot">
-            <span>{{ sig.body_name }}{% if sig.value_display %} &middot; Est. scale: {{ sig.value_display }}{% endif %}</span>
-            <span class="read-more">Read chronicle entry &rarr;</span>
           </div>
         </div>
       </article>
@@ -725,11 +779,12 @@
           '<div class="fact-sheet">' +
             '<div><strong>Jurisdiction</strong>' + esc(sig.county_name) + '</div>' +
             '<div><strong>Corridor / Area</strong>' + esc(sig.corridor) + '</div>' +
-            '<div><strong>Governing Body</strong>' + esc(sig.body_name) + '</div>' +
-            '<div><strong>Record Date</strong>' + esc(sig.event_date) + '</div>' +
+            '<div><strong>Source Record</strong>' + esc(sig.body_name) + '</div>' +
+            '<div><strong>Record Date</strong>' + esc(sig.event_date_display) + '</div>' +
             (sig.value_display ? '<div><strong>Estimated Scale</strong>' + esc(sig.value_display) + '</div>' : '') +
-            (sig.zoning_plain ? '<div style="grid-column:span 2;"><strong>Planning Context</strong>' + esc(sig.zoning_plain) + '</div>' : '') +
+            (sig.zoning_plain ? '<div style="grid-column:span 2;"><strong>Historical / Planning Context</strong>' + esc(sig.zoning_plain) + '</div>' : '') +
           '</div>' +
+          (sig.reference_url ? '<div><a href="' + esc(sig.reference_url) + '" target="_blank" rel="noopener" class="ref-btn">' + esc(sig.reference_label || 'Read Historical Source') + ' &rarr;</a></div>' : '') +
           relatedHtml +
           '<div style="margin-top:1.75rem;padding-top:0.9rem;border-top:1px solid var(--rule);font-size:0.8rem;color:var(--muted);">' +
             'Researching parcels, bid packets, or API feeds for this jurisdiction? ' +

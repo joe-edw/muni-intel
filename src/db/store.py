@@ -46,6 +46,9 @@ CREATE TABLE IF NOT EXISTS signals (
     is_consent_calendar INTEGER NOT NULL DEFAULT 0,
     source_quote TEXT NOT NULL,
     raw_title TEXT NOT NULL,
+    image_url TEXT,
+    image_credit TEXT,
+    reference_url TEXT,
     published_in_issue TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
@@ -117,6 +120,9 @@ class StoredSignal(BaseModel):
     is_consent_calendar: bool = False
     source_quote: str
     raw_title: str
+    image_url: str | None = None
+    image_credit: str | None = None
+    reference_url: str | None = None
     published_in_issue: str | None = None
     created_at: str
     updated_at: str
@@ -169,6 +175,12 @@ class SignalStore:
                 self._conn.execute(
                     "ALTER TABLE signals ADD COLUMN is_consent_calendar INTEGER NOT NULL DEFAULT 0"
                 )
+            if "image_url" not in existing_cols:
+                self._conn.execute("ALTER TABLE signals ADD COLUMN image_url TEXT")
+            if "image_credit" not in existing_cols:
+                self._conn.execute("ALTER TABLE signals ADD COLUMN image_credit TEXT")
+            if "reference_url" not in existing_cols:
+                self._conn.execute("ALTER TABLE signals ADD COLUMN reference_url TEXT")
             self._conn.execute(
                 """
                 CREATE INDEX IF NOT EXISTS idx_signals_published_issue
@@ -213,6 +225,9 @@ class SignalStore:
         signal: MunicipalSignal,
         content_hash: str,
         matched_keywords: list[str],
+        image_url: str | None = None,
+        image_credit: str | None = None,
+        reference_url: str | None = None,
     ) -> tuple[DedupStatus, int | None]:
         """Insert a signal if not already stored, flagging [UPDATE] when matter_id has a new hash."""
         status, previous_hash = self.check_dedup_status(
@@ -239,6 +254,7 @@ class SignalStore:
                     contract_value_usd, key_entities_json, summary,
                     hearing_or_bid_date, contract_end_date, is_consent_calendar,
                     source_quote, raw_title,
+                    image_url, image_credit, reference_url,
                     published_in_issue, created_at, updated_at
                 ) VALUES (
                     ?, ?, ?, ?,
@@ -249,6 +265,7 @@ class SignalStore:
                     ?, ?, ?,
                     ?, ?, ?,
                     ?, ?,
+                    ?, ?, ?,
                     NULL, ?, ?
                 )
                 """,
@@ -281,6 +298,9 @@ class SignalStore:
                     1 if item.is_consent_calendar else 0,
                     signal.source_quote,
                     item.title,
+                    image_url,
+                    image_credit,
+                    reference_url,
                     now_iso,
                     now_iso,
                 ),
@@ -331,6 +351,9 @@ class SignalStore:
             ),
             source_quote=row["source_quote"],
             raw_title=row["raw_title"],
+            image_url=row["image_url"] if "image_url" in keys else None,
+            image_credit=row["image_credit"] if "image_credit" in keys else None,
+            reference_url=row["reference_url"] if "reference_url" in keys else None,
             published_in_issue=row["published_in_issue"] if "published_in_issue" in keys else None,
             created_at=row["created_at"],
             updated_at=row["updated_at"],
