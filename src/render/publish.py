@@ -110,14 +110,19 @@ def build_free_email_payload(
     recipients: list[str],
     issue_id: str,
     report_date: str,
+    free_html_path: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Build the Resend payload for the Free-tier brief."""
-    md_text = Path(free_brief_path).read_text(encoding="utf-8")
+    """Build the Resend payload for the Free-tier brief (uses bespoke HTML when available)."""
+    if free_html_path is not None and Path(free_html_path).exists():
+        html = Path(free_html_path).read_text(encoding="utf-8")
+    else:
+        md_text = Path(free_brief_path).read_text(encoding="utf-8")
+        html = markdown_to_email_html(md_text, edition_label="Free Edition")
     return {
         "from": email_from,
         "to": recipients,
         "subject": f"Municipal Intelligence Weekly Brief (Free) — {issue_id} ({report_date})",
-        "html": markdown_to_email_html(md_text, edition_label="Free Edition"),
+        "html": html,
     }
 
 
@@ -128,14 +133,19 @@ def build_pro_email_payload(
     recipients: list[str],
     issue_id: str,
     report_date: str,
+    pro_html_path: str | Path | None = None,
 ) -> dict[str, Any]:
     """Build the Resend payload for the Pro-tier brief with CSV attachment."""
-    md_text = Path(pro_brief_path).read_text(encoding="utf-8")
+    if pro_html_path is not None and Path(pro_html_path).exists():
+        html = Path(pro_html_path).read_text(encoding="utf-8")
+    else:
+        md_text = Path(pro_brief_path).read_text(encoding="utf-8")
+        html = markdown_to_email_html(md_text, edition_label="Pro Edition")
     return {
         "from": email_from,
         "to": recipients,
         "subject": f"Municipal Intelligence Weekly Brief (Pro) — {issue_id} ({report_date})",
-        "html": markdown_to_email_html(md_text, edition_label="Pro Edition"),
+        "html": html,
         "attachments": [build_csv_attachment(csv_path)],
     }
 
@@ -150,11 +160,13 @@ def send_weekly_briefs(
     email_from: str | None = None,
     free_recipients: list[str] | None = None,
     pro_recipients: list[str] | None = None,
+    free_html_path: str | Path | None = None,
+    pro_html_path: str | Path | None = None,
 ) -> dict[str, Any]:
     """Deliver Free and Pro weekly briefs via Resend.
 
     Reads RESEND_API_KEY, EMAIL_FROM, FREE_RECIPIENTS, and PRO_RECIPIENTS from environment
-    when not explicitly passed.
+    when not explicitly passed. Prefers bespoke HTML email templates when provided.
     """
     resolved_key = (api_key or os.getenv("RESEND_API_KEY") or "").strip()
     if not resolved_key:
@@ -194,6 +206,7 @@ def send_weekly_briefs(
             recipients=resolved_free,
             issue_id=resolved_issue,
             report_date=date_str,
+            free_html_path=free_html_path,
         )
         results["free"] = resend.Emails.send(free_payload)
         logger.info("Sent Free brief via Resend to %d recipient(s).", len(resolved_free))
@@ -208,6 +221,7 @@ def send_weekly_briefs(
             recipients=resolved_pro,
             issue_id=resolved_issue,
             report_date=date_str,
+            pro_html_path=pro_html_path,
         )
         results["pro"] = resend.Emails.send(pro_payload)
         logger.info(

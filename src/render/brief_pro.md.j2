@@ -13,55 +13,28 @@
 | --- | ---: |
 | Total Tracked Contract Volume (Brief Signals) | {{ metrics.total_contract_volume_usd | usd }} |
 | Brief Signals Included (Score ≥ 7 + `[UPDATE]`) | {{ brief_signals | length }} |
-| High-Priority Signals (Score ≥ 7) | {{ metrics.high_priority_count }} |
-| Zoning / Land Use & CEQA Signals | {{ metrics.zoning_and_ceqa_count }} |
-| Public Works / Infrastructure Signals | {{ metrics.public_works_count }} |
-| Commercial Development Signals | {{ metrics.commercial_dev_count }} |
-| Contract / Procurement Signals | {{ metrics.contract_count }} |
-| `[UPDATE]` Signals Included | {{ metrics.update_count }} |
+| Land Use, Zoning & Commercial Development | {{ buckets.land_use | length }} |
+| Public Works & Capital Infrastructure | {{ buckets.public_works | length }} |
+| Major Contracts & Procurement (≥ $2M) | {{ buckets.major_contracts | length }} |
+| Notable Watchlist Items | {{ buckets.watchlist | length }} |
 | Pro CSV Export Rows (Score ≥ 5) | {{ metrics.csv_row_count }} |
-| Agenda Items Ingested (This Run) | {{ stats.ingested }} |
-| Passed Tightened Triage (This Run) | {{ stats.triaged }} |
-| Pruned as Routine Noise (This Run) | {{ stats.pruned_noise }} |
 
-{% if brief_signals %}
-## High-Priority & `[UPDATE]` Alerts
+{% if takeaways %}
+## This Week at a Glance
 
-| Score | County | Category | Headline | Exact Value (USD) | Hearing / Bid Date | Source |
-| :---: | --- | --- | --- | ---: | --- | :---: |
-{% for sig in brief_signals %}
-| **{{ sig.signal_score }}/10** | {{ sig.county_name }} | {{ sig.category }} | {{ sig.display_headline }} | {{ sig.contract_value_usd | usd }} | {{ sig.hearing_or_bid_date or sig.event_date }} | {{ "[PDF](" ~ sig.source_url ~ ")" if sig.source_url else "—" }} |
+{% for item in takeaways %}
+- **{{ item.county_name }}:** {{ item.display_headline }}{{ " (" ~ (item.contract_value_usd | usd_compact) ~ ")" if item.contract_value_usd is not none else "" }}
 {% endfor %}
-{% else %}
-> No unpublished high-priority signals (score ≥ 7) or `[UPDATE]` items recorded in this window.
 {% endif %}
 
 ---
 
-## Detailed Intelligence by Jurisdiction
+{% macro render_pro_md_card(sig) %}
+### [{{ sig.signal_score }}/10] {{ sig.display_headline }}
 
-{% if not signals_by_county %}
-*No signals matched the reporting criteria for this window.*
-{% else %}
-{% for county_name, county_signals in signals_by_county.items() %}
-### {{ county_name }} ({{ county_signals | length }} signal{{ 's' if county_signals | length != 1 else '' }})
-
-{% for sig in county_signals %}
-#### [{{ sig.signal_score }}/10] {{ sig.display_headline }}
-
-- **Category:** {{ sig.category }}
-- **Body / Meeting Date:** {{ sig.body_name }} ({{ sig.event_date }}){{ " · **File:** `" ~ sig.matter_file ~ "`" if sig.matter_file else "" }}
+- **County & Body:** {{ sig.county_name }} · {{ sig.body_name }} ({{ sig.event_date }}){{ " · **File:** `" ~ sig.matter_file ~ "`" if sig.matter_file else "" }}
 {% if sig.is_update %}
-- **`[UPDATE]` Diff:** Matter ID `{{ sig.matter_id }}` changed (`{{ sig.previous_hash[:10] }}…` → `{{ sig.content_hash[:10] }}…`)
-{% if sig.previous_headline and sig.previous_headline != sig.headline %}
-  - *Previous Headline:* {{ sig.previous_headline }}
-  - *Updated Headline:* {{ sig.headline }}
-{% endif %}
-{% if sig.previous_contract_value_usd is not none or sig.contract_value_usd is not none %}
-{% if sig.previous_contract_value_usd != sig.contract_value_usd %}
-  - *Contract Value Change:* {{ sig.previous_contract_value_usd | usd }} → {{ sig.contract_value_usd | usd }}
-{% endif %}
-{% endif %}
+- **`[UPDATE]` Diff:** Matter ID `{{ sig.matter_id }}` (`{{ sig.previous_hash[:10] }}…` → `{{ sig.content_hash[:10] }}…`){% if sig.previous_contract_value_usd != sig.contract_value_usd and (sig.previous_contract_value_usd is not none or sig.contract_value_usd is not none) %} · Value: {{ sig.previous_contract_value_usd | usd }} → {{ sig.contract_value_usd | usd }}{% endif %}
 {% endif %}
 {% if sig.hearing_or_bid_date %}
 - **Hearing / Bid Date:** {{ sig.hearing_or_bid_date }}
@@ -76,31 +49,59 @@
 - **APNs:** {{ sig.apns | join(', ') }}
 {% endif %}
 {% if sig.key_entities %}
-- **Key Entities:** {{ sig.key_entities | join(', ') }}
+- **Key Entities:** {{ sig.key_entities[:5] | join(', ') }}{{ " (+" ~ (sig.key_entities | length - 5) ~ " more in CSV)" if sig.key_entities | length > 5 else "" }}
 {% endif %}
-- **Matched Keywords:** {{ sig.matched_keywords | join(', ') }}
 
 {{ sig.summary }}
 
 > "{{ sig.source_quote }}"
 
 {% if sig.source_url %}
-- **Primary Source PDF:** [Open Direct Source Document]({{ sig.source_url }})
-{% endif %}
-{% if sig.attachments %}
-<details>
-<summary>All Attachments ({{ sig.attachments | length }})</summary>
-
-{% for att in sig.attachments[:15] %}
-- {{ "[" ~ (att.name or att.filename or "Attachment") ~ "](" ~ att.hyperlink ~ ")" if att.hyperlink else (att.name or att.filename or "Attachment") }}
-{% endfor %}
-
-</details>
+- **Primary Source:** [Open Direct Source Document]({{ sig.source_url }}){{ " (+" ~ (sig.attachments | length - 1) ~ " attachments)" if sig.attachments | length > 1 else "" }}
 {% endif %}
 
 ---
 
-{% endfor %}
+{% endmacro %}
+
+{% if not brief_signals %}
+*No unpublished high-priority signals (score ≥ 7) or `[UPDATE]` items recorded in this window.*
+{% else %}
+{% if buckets.land_use %}
+## 01 · Land Use, Zoning & Commercial Development ({{ buckets.land_use | length }})
+
+{% for sig in buckets.land_use %}
+{{ render_pro_md_card(sig) }}
 {% endfor %}
 {% endif %}
+
+{% if buckets.public_works %}
+## 02 · Public Works & Capital Infrastructure ({{ buckets.public_works | length }})
+
+{% for sig in buckets.public_works %}
+{{ render_pro_md_card(sig) }}
+{% endfor %}
+{% endif %}
+
+{% if buckets.major_contracts %}
+## 03 · Major Contracts & Procurement (≥ $2M) ({{ buckets.major_contracts | length }})
+
+{% for sig in buckets.major_contracts %}
+{{ render_pro_md_card(sig) }}
+{% endfor %}
+{% endif %}
+
+{% if buckets.watchlist %}
+## 04 · Notable Procurement Watchlist ($300K–$2M) ({{ buckets.watchlist | length }})
+
+| County | Date | Signal | Entities | Value | Source |
+| --- | --- | --- | --- | ---: | :---: |
+{% for sig in buckets.watchlist %}
+| {{ sig.county_name }} | {{ sig.event_date }} | {{ sig.display_headline }} | {{ sig.key_entities[:2] | join(', ') if sig.key_entities else "—" }} | {{ sig.contract_value_usd | usd_compact if sig.contract_value_usd is not none else "—" }} | {{ "[PDF](" ~ sig.source_url ~ ")" if sig.source_url else "—" }} |
+{% endfor %}
+
+---
+{% endif %}
+{% endif %}
+*Attached CSV Export: `signals_pro_{{ report_date }}.csv` ({{ metrics.csv_row_count }} rows, Score ≥ 5).*  
 *Generated by Municipal Intelligence Pipeline on {{ generated_at_utc }} UTC.*

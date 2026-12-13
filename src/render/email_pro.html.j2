@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Muni Intel Pro — {{ issue_id }} ({{ report_date }})</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#0f172a;-webkit-font-smoothing:antialiased;">
+  <!-- Preheader text (hidden in body, visible in inbox preview) -->
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;">
+    {{ metrics.total_contract_volume_usd | usd_compact }} tracked across {{ brief_signals | length }} high-priority signals in {{ counties | join(' & ') }} ({{ issue_id }}). CSV attached.
+  </div>
+
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f1f5f9;padding:24px 12px;">
+    <tr>
+      <td align="center">
+        <!-- Main 660px Container -->
+        <table role="presentation" width="660" cellspacing="0" cellpadding="0" style="max-width:660px;width:100%;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 4px 16px rgba(15,23,42,0.06);">
+
+          <!-- MASTHEAD -->
+          <tr>
+            <td style="background-color:#0f172a;padding:28px 30px 24px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td style="vertical-align:middle;">
+                    <span style="display:inline-block;background-color:#1d4ed8;color:#ffffff;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;padding:4px 9px;border-radius:4px;">PRO EDITION</span>
+                    <span style="display:inline-block;color:#94a3b8;font-size:12px;font-weight:600;margin-left:8px;">Issue {{ issue_id }} · {{ report_date }}</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding-top:12px;">
+                    <h1 style="margin:0;color:#ffffff;font-size:24px;line-height:1.25;font-weight:800;letter-spacing:-0.02em;">
+                      California Municipal Intelligence Brief
+                    </h1>
+                    <p style="margin:6px 0 0;color:#cbd5e1;font-size:14px;line-height:1.5;">
+                      {{ counties | join(' · ') }} &nbsp;|&nbsp; Window: {{ window_start }} to {{ window_end }}
+                    </p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- EXECUTIVE KPI STRIP -->
+          <tr>
+            <td style="background-color:#f8fafc;padding:18px 24px;border-bottom:1px solid #e2e8f0;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td width="25%" style="padding:4px 6px;vertical-align:top;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;">
+                      <tr>
+                        <td style="padding:10px 12px;">
+                          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#64748b;">Tracked Volume</div>
+                          <div style="font-size:18px;font-weight:800;color:#059669;margin-top:3px;">{{ metrics.total_contract_volume_usd | usd_compact }}</div>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                  <td width="25%" style="padding:4px 6px;vertical-align:top;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;">
+                      <tr>
+                        <td style="padding:10px 12px;">
+                          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#64748b;">Brief Signals</div>
+                          <div style="font-size:18px;font-weight:800;color:#0f172a;margin-top:3px;">{{ brief_signals | length }}</div>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                  <td width="25%" style="padding:4px 6px;vertical-align:top;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;">
+                      <tr>
+                        <td style="padding:10px 12px;">
+                          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#64748b;">Land Use &amp; PW</div>
+                          <div style="font-size:18px;font-weight:800;color:#1d4ed8;margin-top:3px;">{{ buckets.land_use | length }} / {{ buckets.public_works | length }}</div>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                  <td width="25%" style="padding:4px 6px;vertical-align:top;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;">
+                      <tr>
+                        <td style="padding:10px 12px;">
+                          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#64748b;">Pro CSV Rows</div>
+                          <div style="font-size:18px;font-weight:800;color:#0f172a;margin-top:3px;">{{ metrics.csv_row_count }}</div>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- THIS WEEK AT A GLANCE -->
+          {% if takeaways %}
+          <tr>
+            <td style="padding:22px 30px 10px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;">
+                <tr>
+                  <td style="padding:16px 20px;">
+                    <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.07em;color:#1e40af;margin-bottom:8px;">
+                      This Week at a Glance
+                    </div>
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                      {% for item in takeaways %}
+                      <tr>
+                        <td style="padding:4px 0;font-size:13.5px;line-height:1.5;color:#1e293b;">
+                          <span style="color:#1d4ed8;font-weight:800;">&#9656;</span>
+                          <strong style="color:#0f172a;">{{ item.county_name }}:</strong>
+                          {{ item.display_headline }}
+                          {% if item.contract_value_usd is not none %}
+                            <span style="display:inline-block;background-color:#dcfce7;color:#166534;font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;margin-left:4px;">{{ item.contract_value_usd | usd_compact }}</span>
+                          {% endif %}
+                        </td>
+                      </tr>
+                      {% endfor %}
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          {% endif %}
+
+          {% macro render_pro_card(sig, accent_color) %}
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #e2e8f0;border-left:4px solid {{ accent_color }};border-radius:10px;margin-bottom:14px;background-color:#ffffff;">
+            <tr>
+              <td style="padding:16px 18px;">
+                <!-- Badge Row -->
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:8px;">
+                  <tr>
+                    <td>
+                      {% if sig.signal_score >= 9 %}
+                        <span style="display:inline-block;background-color:#fef2f2;color:#991b1b;border:1px solid #fecaca;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-right:6px;">{{ sig.signal_score }}/10</span>
+                      {% elif sig.signal_score >= 7 %}
+                        <span style="display:inline-block;background-color:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-right:6px;">{{ sig.signal_score }}/10</span>
+                      {% else %}
+                        <span style="display:inline-block;background-color:#f1f5f9;color:#475569;border:1px solid #cbd5e1;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-right:6px;">{{ sig.signal_score }}/10</span>
+                      {% endif %}
+                      <span style="display:inline-block;background-color:#f1f5f9;color:#334155;font-size:11px;font-weight:600;padding:2px 8px;border-radius:4px;margin-right:6px;">{{ sig.county_name }}</span>
+                      {% if sig.is_update %}
+                        <span style="display:inline-block;background-color:#fef3c7;color:#92400e;border:1px solid #fde68a;font-size:11px;font-weight:700;padding:2px 8px;border-radius:4px;margin-right:6px;">UPDATE</span>
+                      {% endif %}
+                      {% if sig.contract_value_usd is not none %}
+                        <span style="display:inline-block;background-color:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;font-size:11px;font-weight:700;padding:2px 8px;border-radius:4px;">{{ sig.contract_value_usd | usd }}</span>
+                      {% endif %}
+                    </td>
+                    <td align="right" style="font-size:12px;color:#64748b;font-weight:500;white-space:nowrap;">
+                      {{ sig.hearing_or_bid_date or sig.event_date }}
+                    </td>
+                  </tr>
+                </table>
+
+                <!-- Headline -->
+                <h3 style="margin:0 0 8px;font-size:16px;line-height:1.35;color:#0f172a;font-weight:700;">
+                  {{ sig.display_headline }}
+                </h3>
+
+                <!-- Summary -->
+                <p style="margin:0 0 12px;font-size:13.5px;line-height:1.6;color:#334155;">
+                  {{ sig.summary }}
+                </p>
+
+                <!-- Update Diff Callout -->
+                {% if sig.is_update %}
+                <div style="background-color:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:8px 12px;margin-bottom:12px;font-size:12px;color:#78350f;">
+                  <strong>Matter Updated (ID {{ sig.matter_id }}):</strong>
+                  Hash <code>{{ sig.previous_hash[:8] }}…</code> &rarr; <code>{{ sig.content_hash[:8] }}…</code>
+                  {% if sig.previous_headline and sig.previous_headline != sig.headline %}
+                    <br /><em>Prior:</em> {{ sig.previous_headline }}
+                  {% endif %}
+                  {% if sig.previous_contract_value_usd != sig.contract_value_usd and (sig.previous_contract_value_usd is not none or sig.contract_value_usd is not none) %}
+                    <br /><em>Value Change:</em> {{ sig.previous_contract_value_usd | usd }} &rarr; {{ sig.contract_value_usd | usd }}
+                  {% endif %}
+                </div>
+                {% endif %}
+
+                <!-- Compact Structured Metadata Grid -->
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;margin-bottom:12px;font-size:12px;">
+                  <tr>
+                    <td style="padding:8px 12px;color:#475569;line-height:1.55;">
+                      <strong style="color:#0f172a;">Body:</strong> {{ sig.body_name }}{% if sig.matter_file %} &middot; <strong style="color:#0f172a;">File:</strong> <code>{{ sig.matter_file }}</code>{% endif %}
+                      {% if sig.zoning_change %}
+                        <br /><strong style="color:#0f172a;">Zoning / Entitlement:</strong> {{ sig.zoning_change }}
+                      {% endif %}
+                      {% if sig.apns %}
+                        <br /><strong style="color:#0f172a;">APNs:</strong> {{ sig.apns | join(', ') }}
+                      {% endif %}
+                      {% if sig.key_entities %}
+                        <br /><strong style="color:#0f172a;">Key Entities:</strong>
+                        {{ sig.key_entities[:4] | join(', ') }}{% if sig.key_entities | length > 4 %} <span style="color:#64748b;">(+{{ sig.key_entities | length - 4 }} more in CSV)</span>{% endif %}
+                      {% endif %}
+                    </td>
+                  </tr>
+                </table>
+
+                <!-- Grounding Quote -->
+                {% if sig.source_quote %}
+                <div style="border-left:3px solid #cbd5e1;padding:4px 0 4px 12px;margin:0 0 12px;font-size:12.5px;line-height:1.5;color:#475569;font-style:italic;">
+                  &ldquo;{{ sig.source_quote }}&rdquo;
+                </div>
+                {% endif %}
+
+                <!-- Action Row -->
+                {% if sig.source_url %}
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                  <tr>
+                    <td>
+                      <a href="{{ sig.source_url }}" style="display:inline-block;background-color:#0f172a;color:#ffffff;text-decoration:none;font-size:12px;font-weight:600;padding:7px 13px;border-radius:6px;">
+                        Open Source Document &rarr;
+                      </a>
+                      {% if sig.attachments | length > 1 %}
+                        <span style="font-size:11.5px;color:#64748b;margin-left:10px;">+ {{ sig.attachments | length - 1 }} additional attachment{{ 's' if (sig.attachments | length - 1) != 1 else '' }}</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                </table>
+                {% endif %}
+              </td>
+            </tr>
+          </table>
+          {% endmacro %}
+
+          <!-- SECTION 1: LAND USE, ZONING & COMMERCIAL DEVELOPMENT -->
+          {% if buckets.land_use %}
+          <tr>
+            <td style="padding:18px 30px 4px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-bottom:2px solid #7c3aed;margin-bottom:14px;">
+                <tr>
+                  <td style="padding-bottom:6px;">
+                    <span style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:0.07em;color:#6d28d9;">
+                      01 &middot; Land Use, Zoning &amp; Commercial Development
+                    </span>
+                  </td>
+                  <td align="right" style="padding-bottom:6px;font-size:12px;font-weight:600;color:#64748b;">
+                    {{ buckets.land_use | length }} signal{{ 's' if buckets.land_use | length != 1 else '' }}
+                  </td>
+                </tr>
+              </table>
+              {% for sig in buckets.land_use %}
+                {{ render_pro_card(sig, '#7c3aed') }}
+              {% endfor %}
+            </td>
+          </tr>
+          {% endif %}
+
+          <!-- SECTION 2: PUBLIC WORKS & CAPITAL INFRASTRUCTURE -->
+          {% if buckets.public_works %}
+          <tr>
+            <td style="padding:14px 30px 4px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-bottom:2px solid #0284c7;margin-bottom:14px;">
+                <tr>
+                  <td style="padding-bottom:6px;">
+                    <span style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:0.07em;color:#0369a1;">
+                      02 &middot; Public Works &amp; Capital Infrastructure
+                    </span>
+                  </td>
+                  <td align="right" style="padding-bottom:6px;font-size:12px;font-weight:600;color:#64748b;">
+                    {{ buckets.public_works | length }} signal{{ 's' if buckets.public_works | length != 1 else '' }}
+                  </td>
+                </tr>
+              </table>
+              {% for sig in buckets.public_works %}
+                {{ render_pro_card(sig, '#0284c7') }}
+              {% endfor %}
+            </td>
+          </tr>
+          {% endif %}
+
+          <!-- SECTION 3: MAJOR CONTRACTS & PROCUREMENT (>= $1M / SCORE >= 8) -->
+          {% if buckets.major_contracts %}
+          <tr>
+            <td style="padding:14px 30px 4px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-bottom:2px solid #059669;margin-bottom:14px;">
+                <tr>
+                  <td style="padding-bottom:6px;">
+                    <span style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:0.07em;color:#047857;">
+                      03 &middot; Major Contracts &amp; Procurement (&ge; $2M)
+                    </span>
+                  </td>
+                  <td align="right" style="padding-bottom:6px;font-size:12px;font-weight:600;color:#64748b;">
+                    {{ buckets.major_contracts | length }} signal{{ 's' if buckets.major_contracts | length != 1 else '' }}
+                  </td>
+                </tr>
+              </table>
+              {% for sig in buckets.major_contracts %}
+                {{ render_pro_card(sig, '#059669') }}
+              {% endfor %}
+            </td>
+          </tr>
+          {% endif %}
+
+          <!-- SECTION 4: NOTABLE PROCUREMENT WATCHLIST (COMPACT DIGEST) -->
+          {% if buckets.watchlist %}
+          <tr>
+            <td style="padding:14px 30px 10px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-bottom:2px solid #64748b;margin-bottom:12px;">
+                <tr>
+                  <td style="padding-bottom:6px;">
+                    <span style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:0.07em;color:#475569;">
+                      04 &middot; Notable Procurement Watchlist ($300K&ndash;$2M)
+                    </span>
+                  </td>
+                  <td align="right" style="padding-bottom:6px;font-size:12px;font-weight:600;color:#64748b;">
+                    {{ buckets.watchlist | length }} item{{ 's' if buckets.watchlist | length != 1 else '' }}
+                  </td>
+                </tr>
+              </table>
+
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;font-size:12.5px;">
+                <tr style="background-color:#f8fafc;">
+                  <th align="left" style="padding:9px 10px;border-bottom:1px solid #e2e8f0;color:#475569;font-size:11px;text-transform:uppercase;letter-spacing:0.04em;">Signal &amp; Entities</th>
+                  <th align="right" style="padding:9px 10px;border-bottom:1px solid #e2e8f0;color:#475569;font-size:11px;text-transform:uppercase;letter-spacing:0.04em;white-space:nowrap;">Value</th>
+                  <th align="right" style="padding:9px 10px;border-bottom:1px solid #e2e8f0;color:#475569;font-size:11px;text-transform:uppercase;letter-spacing:0.04em;white-space:nowrap;">Doc</th>
+                </tr>
+                {% for sig in buckets.watchlist %}
+                <tr style="background-color:{{ '#ffffff' if loop.index is odd else '#f8fafc' }};">
+                  <td style="padding:10px;border-bottom:1px solid #e2e8f0;vertical-align:top;">
+                    <div style="font-weight:700;color:#0f172a;line-height:1.35;">{{ sig.display_headline }}</div>
+                    <div style="font-size:11.5px;color:#64748b;margin-top:3px;">
+                      {{ sig.county_name }} &middot; {{ sig.event_date }}{% if sig.key_entities %} &middot; {{ sig.key_entities[:2] | join(', ') }}{% endif %}
+                    </div>
+                  </td>
+                  <td align="right" style="padding:10px;border-bottom:1px solid #e2e8f0;vertical-align:top;font-weight:700;color:#065f46;white-space:nowrap;">
+                    {{ sig.contract_value_usd | usd_compact if sig.contract_value_usd is not none else '—' }}
+                  </td>
+                  <td align="right" style="padding:10px;border-bottom:1px solid #e2e8f0;vertical-align:top;white-space:nowrap;">
+                    {% if sig.source_url %}
+                      <a href="{{ sig.source_url }}" style="color:#1d4ed8;font-weight:600;text-decoration:none;">PDF &rarr;</a>
+                    {% else %}
+                      &mdash;
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </table>
+            </td>
+          </tr>
+          {% endif %}
+
+          {% if not brief_signals %}
+          <tr>
+            <td style="padding:28px 30px;text-align:center;color:#64748b;font-size:14px;">
+              No unpublished high-priority signals (score &ge; 7) or [UPDATE] items recorded in this window.
+            </td>
+          </tr>
+          {% endif %}
+
+          <!-- CSV ATTACHMENT CALLOUT -->
+          <tr>
+            <td style="padding:16px 30px 24px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#0f172a;border-radius:10px;">
+                <tr>
+                  <td style="padding:16px 20px;color:#f8fafc;">
+                    <div style="font-size:11px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:#93c5fd;">
+                      Attached Data Export
+                    </div>
+                    <div style="font-size:14px;font-weight:700;margin-top:4px;">
+                      <code>signals_pro_{{ report_date }}.csv</code> &mdash; {{ metrics.csv_row_count }} structured rows (Score &ge; 5)
+                    </div>
+                    <div style="font-size:12.5px;color:#cbd5e1;margin-top:4px;line-height:1.5;">
+                      Ready for Excel, Airtable, or CRM import with APNs, contract valuations, vendor lists, hearing dates, and direct Legistar attachment URLs.
+                    </div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- FOOTER -->
+          <tr>
+            <td style="background-color:#f8fafc;border-top:1px solid #e2e8f0;padding:16px 30px;text-align:center;font-size:11.5px;color:#64748b;line-height:1.6;">
+              Municipal Intelligence Pipeline &middot; Pro Edition &middot; Issue {{ issue_id }}<br />
+              Run stats: {{ stats.ingested }} agenda items scanned &middot; {{ stats.triaged }} triaged &middot; {{ stats.pruned_noise }} routine items pruned &middot; Generated {{ generated_at_utc }} UTC
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Muni Intel Free — {{ issue_id }} ({{ report_date }})</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#0f172a;-webkit-font-smoothing:antialiased;">
+  <!-- Preheader text -->
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;">
+    {{ metrics.total_contract_volume_usd | usd_compact }} in county deals &amp; {{ brief_signals | length }} high-priority signals across {{ counties | join(' & ') }} ({{ issue_id }}).
+  </div>
+
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f1f5f9;padding:24px 12px;">
+    <tr>
+      <td align="center">
+        <!-- Main 660px Container -->
+        <table role="presentation" width="660" cellspacing="0" cellpadding="0" style="max-width:660px;width:100%;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 4px 16px rgba(15,23,42,0.06);">
+
+          <!-- MASTHEAD -->
+          <tr>
+            <td style="background-color:#0f172a;padding:28px 30px 24px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td style="vertical-align:middle;">
+                    <span style="display:inline-block;background-color:#334155;color:#f8fafc;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;padding:4px 9px;border-radius:4px;">FREE EDITION</span>
+                    <span style="display:inline-block;color:#94a3b8;font-size:12px;font-weight:600;margin-left:8px;">Issue {{ issue_id }} &middot; {{ report_date }}</span>
+                  </td>
+                  <td align="right" style="vertical-align:middle;">
+                    <a href="{{ upgrade_url }}" style="display:inline-block;background-color:#2563eb;color:#ffffff;text-decoration:none;font-size:12px;font-weight:700;padding:6px 12px;border-radius:6px;">Unlock Pro &rarr;</a>
+                  </td>
+                </tr>
+                <tr>
+                  <td colspan="2" style="padding-top:12px;">
+                    <h1 style="margin:0;color:#ffffff;font-size:24px;line-height:1.25;font-weight:800;letter-spacing:-0.02em;">
+                      California Municipal Intelligence Brief
+                    </h1>
+                    <p style="margin:6px 0 0;color:#cbd5e1;font-size:14px;line-height:1.5;">
+                      {{ counties | join(' · ') }} &nbsp;|&nbsp; Window: {{ window_start }} to {{ window_end }}
+                    </p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- TOP-LINE KPI STRIP -->
+          <tr>
+            <td style="background-color:#f8fafc;padding:18px 24px;border-bottom:1px solid #e2e8f0;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td width="25%" style="padding:4px 6px;vertical-align:top;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;">
+                      <tr>
+                        <td style="padding:10px 12px;">
+                          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#64748b;">Contract Volume</div>
+                          <div style="font-size:18px;font-weight:800;color:#059669;margin-top:3px;">{{ metrics.total_contract_volume_usd | usd_compact }}</div>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                  <td width="25%" style="padding:4px 6px;vertical-align:top;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;">
+                      <tr>
+                        <td style="padding:10px 12px;">
+                          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#64748b;">High-Priority</div>
+                          <div style="font-size:18px;font-weight:800;color:#0f172a;margin-top:3px;">{{ metrics.high_priority_count }}</div>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                  <td width="25%" style="padding:4px 6px;vertical-align:top;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;">
+                      <tr>
+                        <td style="padding:10px 12px;">
+                          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#64748b;">Zoning &amp; CEQA</div>
+                          <div style="font-size:18px;font-weight:800;color:#7c3aed;margin-top:3px;">{{ metrics.zoning_and_ceqa_count }}</div>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                  <td width="25%" style="padding:4px 6px;vertical-align:top;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;">
+                      <tr>
+                        <td style="padding:10px 12px;">
+                          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#64748b;">Public Works</div>
+                          <div style="font-size:18px;font-weight:800;color:#0284c7;margin-top:3px;">{{ metrics.public_works_count }}</div>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- THIS WEEK AT A GLANCE (REDACTED) -->
+          {% if takeaways %}
+          <tr>
+            <td style="padding:22px 30px 10px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;">
+                <tr>
+                  <td style="padding:16px 20px;">
+                    <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.07em;color:#1e40af;margin-bottom:8px;">
+                      This Week at a Glance
+                    </div>
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                      {% for item in takeaways %}
+                      <tr>
+                        <td style="padding:4px 0;font-size:13.5px;line-height:1.5;color:#1e293b;">
+                          <span style="color:#1d4ed8;font-weight:800;">&#9656;</span>
+                          <strong style="color:#0f172a;">{{ item.county_name }}:</strong>
+                          {{ item.free_headline }}
+                        </td>
+                      </tr>
+                      {% endfor %}
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          {% endif %}
+
+          {% macro render_free_card(sig, accent_color) %}
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #e2e8f0;border-left:4px solid {{ accent_color }};border-radius:10px;margin-bottom:14px;background-color:#ffffff;">
+            <tr>
+              <td style="padding:16px 18px;">
+                <!-- Badge Row -->
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:8px;">
+                  <tr>
+                    <td>
+                      {% if sig.signal_score >= 9 %}
+                        <span style="display:inline-block;background-color:#fef2f2;color:#991b1b;border:1px solid #fecaca;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-right:6px;">{{ sig.signal_score }}/10</span>
+                      {% elif sig.signal_score >= 7 %}
+                        <span style="display:inline-block;background-color:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-right:6px;">{{ sig.signal_score }}/10</span>
+                      {% else %}
+                        <span style="display:inline-block;background-color:#f1f5f9;color:#475569;border:1px solid #cbd5e1;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-right:6px;">{{ sig.signal_score }}/10</span>
+                      {% endif %}
+                      <span style="display:inline-block;background-color:#f1f5f9;color:#334155;font-size:11px;font-weight:600;padding:2px 8px;border-radius:4px;margin-right:6px;">{{ sig.county_name }}</span>
+                      <span style="display:inline-block;background-color:#f8fafc;color:#475569;border:1px solid #e2e8f0;font-size:11px;font-weight:600;padding:2px 8px;border-radius:4px;margin-right:6px;">{{ sig.category }}</span>
+                      {% if sig.is_update %}
+                        <span style="display:inline-block;background-color:#fef3c7;color:#92400e;border:1px solid #fde68a;font-size:11px;font-weight:700;padding:2px 8px;border-radius:4px;">UPDATE</span>
+                      {% endif %}
+                    </td>
+                    <td align="right" style="font-size:12px;color:#64748b;font-weight:500;white-space:nowrap;">
+                      {{ sig.event_date }}
+                    </td>
+                  </tr>
+                </table>
+
+                <!-- Redacted Headline -->
+                <h3 style="margin:0 0 8px;font-size:15.5px;line-height:1.35;color:#0f172a;font-weight:700;">
+                  {{ sig.free_headline }}
+                </h3>
+
+                <!-- Redacted Summary -->
+                <p style="margin:0 0 12px;font-size:13.5px;line-height:1.6;color:#334155;">
+                  {{ sig.free_summary }}
+                </p>
+
+                <!-- Pro Gate Bar -->
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;">
+                  <tr>
+                    <td style="padding:9px 12px;font-size:12px;color:#64748b;">
+                      <strong style="color:#334155;">APNs:</strong> [Pro Tier] &nbsp;&middot;&nbsp;
+                      <strong style="color:#334155;">Vendors / Developers:</strong> [Pro Tier] &nbsp;&middot;&nbsp;
+                      <strong style="color:#334155;">Source PDF:</strong> [Pro Tier]
+                    </td>
+                    <td align="right" style="padding:9px 12px;white-space:nowrap;">
+                      <a href="{{ upgrade_url }}" style="color:#1d4ed8;font-size:12px;font-weight:700;text-decoration:none;">Unlock Pro &rarr;</a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+          {% endmacro %}
+
+          <!-- SECTION 1: LAND USE, ZONING & COMMERCIAL DEVELOPMENT -->
+          {% if buckets.land_use %}
+          <tr>
+            <td style="padding:18px 30px 4px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-bottom:2px solid #7c3aed;margin-bottom:14px;">
+                <tr>
+                  <td style="padding-bottom:6px;">
+                    <span style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:0.07em;color:#6d28d9;">
+                      01 &middot; Land Use, Zoning &amp; Commercial Development
+                    </span>
+                  </td>
+                  <td align="right" style="padding-bottom:6px;font-size:12px;font-weight:600;color:#64748b;">
+                    {{ buckets.land_use | length }} signal{{ 's' if buckets.land_use | length != 1 else '' }}
+                  </td>
+                </tr>
+              </table>
+              {% for sig in buckets.land_use %}
+                {{ render_free_card(sig, '#7c3aed') }}
+              {% endfor %}
+            </td>
+          </tr>
+          {% endif %}
+
+          <!-- SECTION 2: PUBLIC WORKS & CAPITAL INFRASTRUCTURE -->
+          {% if buckets.public_works %}
+          <tr>
+            <td style="padding:14px 30px 4px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-bottom:2px solid #0284c7;margin-bottom:14px;">
+                <tr>
+                  <td style="padding-bottom:6px;">
+                    <span style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:0.07em;color:#0369a1;">
+                      02 &middot; Public Works &amp; Capital Infrastructure
+                    </span>
+                  </td>
+                  <td align="right" style="padding-bottom:6px;font-size:12px;font-weight:600;color:#64748b;">
+                    {{ buckets.public_works | length }} signal{{ 's' if buckets.public_works | length != 1 else '' }}
+                  </td>
+                </tr>
+              </table>
+              {% for sig in buckets.public_works %}
+                {{ render_free_card(sig, '#0284c7') }}
+              {% endfor %}
+            </td>
+          </tr>
+          {% endif %}
+
+          <!-- SECTION 3: MAJOR CONTRACTS & PROCUREMENT -->
+          {% if buckets.major_contracts %}
+          <tr>
+            <td style="padding:14px 30px 4px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-bottom:2px solid #059669;margin-bottom:14px;">
+                <tr>
+                  <td style="padding-bottom:6px;">
+                    <span style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:0.07em;color:#047857;">
+                      03 &middot; Major Contracts &amp; Procurement (&ge; $2M)
+                    </span>
+                  </td>
+                  <td align="right" style="padding-bottom:6px;font-size:12px;font-weight:600;color:#64748b;">
+                    {{ buckets.major_contracts | length }} signal{{ 's' if buckets.major_contracts | length != 1 else '' }}
+                  </td>
+                </tr>
+              </table>
+              {% for sig in buckets.major_contracts %}
+                {{ render_free_card(sig, '#059669') }}
+              {% endfor %}
+            </td>
+          </tr>
+          {% endif %}
+
+          <!-- SECTION 4: NOTABLE PROCUREMENT WATCHLIST (COMPACT) -->
+          {% if buckets.watchlist %}
+          <tr>
+            <td style="padding:14px 30px 10px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-bottom:2px solid #64748b;margin-bottom:12px;">
+                <tr>
+                  <td style="padding-bottom:6px;">
+                    <span style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:0.07em;color:#475569;">
+                      04 &middot; Notable Procurement Watchlist
+                    </span>
+                  </td>
+                  <td align="right" style="padding-bottom:6px;font-size:12px;font-weight:600;color:#64748b;">
+                    {{ buckets.watchlist | length }} item{{ 's' if buckets.watchlist | length != 1 else '' }}
+                  </td>
+                </tr>
+              </table>
+
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;font-size:12.5px;">
+                {% for sig in buckets.watchlist %}
+                <tr style="background-color:{{ '#ffffff' if loop.index is odd else '#f8fafc' }};">
+                  <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;">
+                    <div style="font-weight:700;color:#0f172a;line-height:1.35;">{{ sig.free_headline }}</div>
+                    <div style="font-size:11.5px;color:#64748b;margin-top:2px;">
+                      {{ sig.county_name }} &middot; {{ sig.event_date }} &middot; Vendor &amp; PDF: [Pro Tier]
+                    </div>
+                  </td>
+                  <td align="right" style="padding:10px 12px;border-bottom:1px solid #e2e8f0;white-space:nowrap;">
+                    <a href="{{ upgrade_url }}" style="color:#1d4ed8;font-size:12px;font-weight:700;text-decoration:none;">Unlock &rarr;</a>
+                  </td>
+                </tr>
+                {% endfor %}
+              </table>
+            </td>
+          </tr>
+          {% endif %}
+
+          {% if not brief_signals %}
+          <tr>
+            <td style="padding:28px 30px;text-align:center;color:#64748b;font-size:14px;">
+              No unpublished high-priority signals (score &ge; 7) or [UPDATE] items recorded in this window.
+            </td>
+          </tr>
+          {% endif %}
+
+          <!-- PRO UPGRADE CTA -->
+          <tr>
+            <td style="padding:18px 30px 26px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#0f172a;border-radius:10px;">
+                <tr>
+                  <td style="padding:20px 22px;color:#f8fafc;">
+                    <div style="font-size:11px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:#93c5fd;">
+                      Upgrade to Muni Intel Pro
+                    </div>
+                    <div style="font-size:17px;font-weight:800;margin-top:4px;line-height:1.3;">
+                      Unlock APNs, exact vendor names, 1-click PDFs &amp; the weekly {{ metrics.csv_row_count }}-row CSV export
+                    </div>
+                    <p style="margin:8px 0 14px;font-size:13px;color:#cbd5e1;line-height:1.55;">
+                      Pro subscribers receive full deal intelligence, verbatim board report excerpts, matter [UPDATE] diffs, and structured CSV exports every Friday afternoon.
+                    </p>
+                    <a href="{{ upgrade_url }}" style="display:inline-block;background-color:#2563eb;color:#ffffff;text-decoration:none;font-size:13px;font-weight:700;padding:10px 18px;border-radius:7px;">
+                      Unlock Pro Data &rarr;
+                    </a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- FOOTER -->
+          <tr>
+            <td style="background-color:#f8fafc;border-top:1px solid #e2e8f0;padding:16px 30px;text-align:center;font-size:11.5px;color:#64748b;line-height:1.6;">
+              Municipal Intelligence Pipeline &middot; Free Edition &middot; Issue {{ issue_id }}<br />
+              Generated {{ generated_at_utc }} UTC
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

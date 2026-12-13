@@ -24,10 +24,14 @@ from src.ingest.legistar import AgendaItem, LegistarClient, load_counties_config
 from src.render.publish import send_weekly_briefs
 from src.render.renderer import (
     render_free_brief,
+    render_free_email_html,
     render_pro_brief,
+    render_pro_email_html,
     write_free_brief,
+    write_free_email_html,
     write_pro_brief,
     write_pro_csv,
+    write_pro_email_html,
 )
 from src.render.site import generate_public_archive
 
@@ -313,6 +317,30 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Path]:
 
         free_path = write_free_brief(free_md, output_dir=args.output_dir, report_date=today)
         pro_path = write_pro_brief(pro_md, output_dir=args.output_dir, report_date=today)
+        free_html = render_free_email_html(
+            brief_signals=brief_signals,
+            csv_signals=csv_signals,
+            counties=county_names,
+            days=args.days,
+            window_start=window_start,
+            window_end=window_end,
+            issue_id=issue_id,
+            report_date=today,
+        )
+        pro_html = render_pro_email_html(
+            brief_signals=brief_signals,
+            csv_signals=csv_signals,
+            counties=county_names,
+            days=args.days,
+            window_start=window_start,
+            window_end=window_end,
+            stats=stats,
+            dry_run=is_dry_run,
+            issue_id=issue_id,
+            report_date=today,
+        )
+        free_html_path = write_free_email_html(free_html, output_dir=args.output_dir, report_date=today)
+        pro_html_path = write_pro_email_html(pro_html, output_dir=args.output_dir, report_date=today)
         csv_path = write_pro_csv(csv_signals, output_dir=args.output_dir, report_date=today)
         archive_path = generate_public_archive(
             db_path=args.db,
@@ -323,6 +351,8 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Path]:
 
         logger.info("Wrote Free brief     -> %s (%d signals)", free_path, len(brief_signals))
         logger.info("Wrote Pro brief      -> %s (%d signals)", pro_path, len(brief_signals))
+        logger.info("Wrote Free email     -> %s", free_html_path)
+        logger.info("Wrote Pro email      -> %s", pro_html_path)
         logger.info("Wrote Pro CSV        -> %s (%d rows, score >= %d)", csv_path, len(csv_signals), args.csv_min_score)
         logger.info("Wrote Public Archive -> %s", archive_path)
 
@@ -334,6 +364,8 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Path]:
                 csv_path=csv_path,
                 report_date=today,
                 issue_id=issue_id,
+                free_html_path=free_html_path,
+                pro_html_path=pro_html_path,
             )
         else:
             logger.info("Email delivery skipped (pass --publish --send to deliver via Resend).")
@@ -368,6 +400,8 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Path]:
     return {
         "free_brief": free_path,
         "pro_brief": pro_path,
+        "free_email_html": free_html_path,
+        "pro_email_html": pro_html_path,
         "pro_csv": csv_path,
         "public_archive": archive_path,
     }

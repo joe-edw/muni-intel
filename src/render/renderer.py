@@ -1,10 +1,10 @@
-"""Free & Pro Markdown brief rendering and Pro CSV export."""
+"""Free & Pro Markdown briefs, bespoke HTML email newsletters, and Pro CSV export."""
 
 from __future__ import annotations
 
 import csv
+import os
 import re
-from collections import defaultdict
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -16,6 +16,14 @@ from src.db.store import StoredSignal, format_iso_week
 TEMPLATE_DIR = Path(__file__).resolve().parent
 
 PRO_TIER_PLACEHOLDER = "[Pro Tier]"
+DEFAULT_UPGRADE_URL = "#subscribe"
+MAJOR_CONTRACT_THRESHOLD_USD = 2_000_000.0
+
+
+def _compact_email_html(html: str) -> str:
+    """Remove redundant indentation whitespace so emails stay well under Gmail's 102KB clip limit."""
+    lines = [line.strip() for line in html.splitlines() if line.strip()]
+    return "\n".join(lines)
 
 # Regex matching standard California APN formats (e.g., 133-172-012 or 133-172-012-000)
 APN_PATTERN = re.compile(r"\b\d{3}-\d{3}-\d{3}(?:-\d{3})?\b")
@@ -48,22 +56,6 @@ PUBLIC_AGENCY_MARKERS = (
     "health services",
     "california coastal commission",
 )
-
-
-def _format_usd(value: float | None) -> str:
-    if value is None:
-        return "—"
-    if value >= 1_000_000:
-        return f"${value:,.0f} (${value / 1_000_000:.2f}M)"
-    return f"${value:,.0f}"
-
-
-def _is_public_agency_entity(entity: str) -> bool:
-    lowered = entity.strip().lower()
-    if not lowered:
-        return True
-    return any(marker in lowered for marker in PUBLIC_AGENCY_MARKERS)
-
 
 GENERIC_LEADING_WORDS = frozenset(
     {
@@ -101,6 +93,33 @@ GENERIC_LEADING_WORDS = frozenset(
         "board",
     }
 )
+
+
+def _format_usd(value: float | None) -> str:
+    if value is None:
+        return "—"
+    if value >= 1_000_000:
+        return f"${value:,.0f} (${value / 1_000_000:.2f}M)"
+    return f"${value:,.0f}"
+
+
+def _format_usd_compact(value: float | None) -> str:
+    if value is None or value == 0:
+        return "$0"
+    if value >= 1_000_000_000:
+        return f"${value / 1_000_000_000:.2f}B"
+    if value >= 1_000_000:
+        return f"${value / 1_000_000:.2f}M"
+    if value >= 1_000:
+        return f"${value / 1_000:.0f}K"
+    return f"${value:,.0f}"
+
+
+def _is_public_agency_entity(entity: str) -> bool:
+    lowered = entity.strip().lower()
+    if not lowered:
+        return True
+    return any(marker in lowered for marker in PUBLIC_AGENCY_MARKERS)
 
 
 def _entity_redaction_variants(entity: str) -> set[str]:
@@ -198,14 +217,87 @@ def compute_brief_metrics(
     }
 
 
-def _make_jinja_env() -> Environment:
+def _signal_sort_key(sig: Any) -> tuple[int, float, str]:
+    score = sig.signal_score if hasattr(sig, "signal_score") else sig["signal_score"]
+    val = sig.contract_value_usd if hasattr(sig, "contract_value_usd") else sig.get("contract_value_usd")
+    ev_date = sig.event_date if hasattr(sig, "event_date") else sig["event_date"]
+    return (-int(score), -(float(val) if val is not None else -1.0), str(ev_date))
+
+
+def bucket_signals(signals: list[Any]) -> dict[str, list[Any]]:
+    """Organize brief signals into four mutually exclusive editorial buckets.
+
+    1. land_use: Zoning / Land Use, Commercial Development, Environmental / CEQA
+    2. public_works: Public Works / Infrastructure
+    3. major_contracts: Contract / Procurement >= $1M or score >= 8
+    4. watchlist: Remaining mid-tier procurement ($300K-$1M) and other notable items
+    """
+    buckets: dict[str, list[Any]] = {
+        "land_use": [],
+        "public_works": [],
+        "major_contracts": [],
+        "watchlist": [],
+    }
+    for sig in signals:
+        cat = sig.category if hasattr(sig, "category") else sig["category"]
+        score = sig.signal_score if hasattr(sig, "signal_score") else sig["signal_score"]
+        val = sig.contract_value_usd if hasattr(sig, "contract_value_usd") else sig.get("contract_value_usd")
+
+        if cat in ("Zoning / Land Use", "Commercial Development", "Environmental / CEQA"):
+            buckets["land_use"].append(sig)
+        elif cat == "Public Works / Infrastructure":
+            buckets["public_works"].append(sig)
+        elif cat == "Contract / Procurement" and (
+            int(score) >= 8 or (val is not None and float(val) >= MAJOR_CONTRACT_THRESHOLD_USD)
+        ):
+            buckets["major_contracts"].append(sig)
+        else:
+            buckets["watchlist"].append(sig)
+
+    for key in buckets:
+        buckets[key].sort(key=_signal_sort_key)
+    return buckets
+
+
+def select_top_takeaways(signals: list[Any], limit: int = 3) -> list[Any]:
+    """Pick the top 3 executive highlights across sectors for 'This Week at a Glance'."""
+    if not signals:
+        return []
+    ranked = sorted(signals, key=_signal_sort_key)
+    # Try to diversify across sectors when possible while keeping the #1 deal first
+    chosen: list[Any] = []
+    seen_ids: set[int] = set()
+    seen_cats: set[str] = set()
+
+    for sig in ranked:
+        sig_id = sig.id if hasattr(sig, "id") else sig["id"]
+        cat = sig.category if hasattr(sig, "category") else sig["category"]
+        if cat not in seen_cats:
+            chosen.append(sig)
+            seen_ids.add(sig_id)
+            seen_cats.add(cat)
+            if len(chosen) >= limit:
+                return chosen
+
+    for sig in ranked:
+        sig_id = sig.id if hasattr(sig, "id") else sig["id"]
+        if sig_id not in seen_ids:
+            chosen.append(sig)
+            seen_ids.add(sig_id)
+            if len(chosen) >= limit:
+                break
+    return chosen
+
+
+def _make_jinja_env(*, autoescape: bool = False) -> Environment:
     env = Environment(
         loader=FileSystemLoader(str(TEMPLATE_DIR)),
-        autoescape=False,
+        autoescape=autoescape,
         trim_blocks=True,
         lstrip_blocks=True,
     )
     env.filters["usd"] = _format_usd
+    env.filters["usd_compact"] = _format_usd_compact
     return env
 
 
@@ -229,6 +321,7 @@ def _build_free_view_models(signals: list[StoredSignal]) -> list[dict[str, Any]]
                 "event_date": sig.event_date,
                 "category": sig.category,
                 "signal_score": sig.signal_score,
+                "contract_value_usd": sig.contract_value_usd,
                 "is_update": sig.is_update,
                 "free_headline": free_headline,
                 "free_summary": free_summary,
@@ -248,17 +341,15 @@ def render_free_brief(
     report_date: date | None = None,
 ) -> str:
     """Render the redacted Free-tier Markdown brief (`brief_free_YYYY-MM-DD.md`)."""
-    env = _make_jinja_env()
+    env = _make_jinja_env(autoescape=False)
     template = env.get_template("brief_free.md.j2")
 
     effective_date = report_date or date.today()
     resolved_issue = issue_id or format_iso_week(effective_date)
     metrics = compute_brief_metrics(brief_signals, csv_signals)
     free_models = _build_free_view_models(brief_signals)
-
-    grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for model in free_models:
-        grouped[model["county_name"]].append(model)
+    buckets = bucket_signals(free_models)
+    takeaways = select_top_takeaways(free_models, limit=3)
 
     return template.render(
         report_date=effective_date.isoformat(),
@@ -269,7 +360,8 @@ def render_free_brief(
         counties=counties,
         metrics=metrics,
         brief_signals=free_models,
-        signals_by_county=dict(grouped),
+        buckets=buckets,
+        takeaways=takeaways,
         generated_at_utc=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
     )
 
@@ -287,16 +379,14 @@ def render_pro_brief(
     report_date: date | None = None,
 ) -> str:
     """Render the full unlocked Pro-tier Markdown brief (`brief_pro_YYYY-MM-DD.md`)."""
-    env = _make_jinja_env()
+    env = _make_jinja_env(autoescape=False)
     template = env.get_template("brief_pro.md.j2")
 
     effective_date = report_date or date.today()
     resolved_issue = issue_id or format_iso_week(effective_date)
     metrics = compute_brief_metrics(brief_signals, csv_signals)
-
-    grouped: dict[str, list[StoredSignal]] = defaultdict(list)
-    for sig in brief_signals:
-        grouped[sig.county_name].append(sig)
+    buckets = bucket_signals(brief_signals)
+    takeaways = select_top_takeaways(brief_signals, limit=3)
 
     return template.render(
         report_date=effective_date.isoformat(),
@@ -309,8 +399,91 @@ def render_pro_brief(
         metrics=metrics,
         dry_run=dry_run,
         brief_signals=brief_signals,
-        signals_by_county=dict(grouped),
+        buckets=buckets,
+        takeaways=takeaways,
         generated_at_utc=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
+    )
+
+
+def render_free_email_html(
+    brief_signals: list[StoredSignal],
+    csv_signals: list[StoredSignal],
+    counties: list[str],
+    days: int,
+    window_start: str,
+    window_end: str,
+    issue_id: str | None = None,
+    report_date: date | None = None,
+    upgrade_url: str | None = None,
+) -> str:
+    """Render the bespoke inline-styled HTML newsletter for Free subscribers."""
+    env = _make_jinja_env(autoescape=True)
+    template = env.get_template("email_free.html.j2")
+
+    effective_date = report_date or date.today()
+    resolved_issue = issue_id or format_iso_week(effective_date)
+    resolved_upgrade = (upgrade_url or os.getenv("UPGRADE_URL") or DEFAULT_UPGRADE_URL).strip() or DEFAULT_UPGRADE_URL
+    metrics = compute_brief_metrics(brief_signals, csv_signals)
+    free_models = _build_free_view_models(brief_signals)
+    buckets = bucket_signals(free_models)
+    takeaways = select_top_takeaways(free_models, limit=3)
+
+    return _compact_email_html(
+        template.render(
+            report_date=effective_date.isoformat(),
+            issue_id=resolved_issue,
+            window_start=window_start,
+            window_end=window_end,
+            days=days,
+            counties=counties,
+            metrics=metrics,
+            brief_signals=free_models,
+            buckets=buckets,
+            takeaways=takeaways,
+            upgrade_url=resolved_upgrade,
+            generated_at_utc=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
+        )
+    )
+
+
+def render_pro_email_html(
+    brief_signals: list[StoredSignal],
+    csv_signals: list[StoredSignal],
+    counties: list[str],
+    days: int,
+    window_start: str,
+    window_end: str,
+    stats: dict[str, Any],
+    dry_run: bool = True,
+    issue_id: str | None = None,
+    report_date: date | None = None,
+) -> str:
+    """Render the bespoke inline-styled HTML newsletter for Pro subscribers."""
+    env = _make_jinja_env(autoescape=True)
+    template = env.get_template("email_pro.html.j2")
+
+    effective_date = report_date or date.today()
+    resolved_issue = issue_id or format_iso_week(effective_date)
+    metrics = compute_brief_metrics(brief_signals, csv_signals)
+    buckets = bucket_signals(brief_signals)
+    takeaways = select_top_takeaways(brief_signals, limit=3)
+
+    return _compact_email_html(
+        template.render(
+            report_date=effective_date.isoformat(),
+            issue_id=resolved_issue,
+            window_start=window_start,
+            window_end=window_end,
+            days=days,
+            counties=counties,
+            stats=stats,
+            metrics=metrics,
+            dry_run=dry_run,
+            brief_signals=brief_signals,
+            buckets=buckets,
+            takeaways=takeaways,
+            generated_at_utc=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
+        )
     )
 
 
@@ -339,6 +512,34 @@ def write_pro_brief(
     effective_date = (report_date or date.today()).isoformat()
     out_path = out_dir / f"brief_pro_{effective_date}.md"
     out_path.write_text(markdown_content, encoding="utf-8")
+    return out_path
+
+
+def write_free_email_html(
+    html_content: str,
+    output_dir: str | Path = "output",
+    report_date: date | None = None,
+) -> Path:
+    """Write Free-tier HTML email to output/email_free_YYYY-MM-DD.html."""
+    out_dir = Path(output_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    effective_date = (report_date or date.today()).isoformat()
+    out_path = out_dir / f"email_free_{effective_date}.html"
+    out_path.write_text(html_content, encoding="utf-8")
+    return out_path
+
+
+def write_pro_email_html(
+    html_content: str,
+    output_dir: str | Path = "output",
+    report_date: date | None = None,
+) -> Path:
+    """Write Pro-tier HTML email to output/email_pro_YYYY-MM-DD.html."""
+    out_dir = Path(output_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    effective_date = (report_date or date.today()).isoformat()
+    out_path = out_dir / f"email_pro_{effective_date}.html"
+    out_path.write_text(html_content, encoding="utf-8")
     return out_path
 
 

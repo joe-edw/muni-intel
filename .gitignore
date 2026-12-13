@@ -7,3 +7,4 @@ data/*.db-wal
 data/*.db-shm
 output/*.md
 output/*.csv
+output/*.html

@@ -19,9 +19,12 @@ from src.extract.triage import compute_content_hash, triage_item
 from src.ingest.legistar import AgendaItem, AttachmentInfo
 from src.render.publish import send_weekly_briefs
 from src.render.renderer import (
+    bucket_signals,
     redact_text_for_free_tier,
     render_free_brief,
+    render_free_email_html,
     render_pro_brief,
+    render_pro_email_html,
     write_pro_csv,
 )
 from src.render.site import generate_public_archive
@@ -575,4 +578,75 @@ def test_publish_formats_resend_payloads_and_csv_attachment() -> None:
 def test_cli_blocks_send_during_dry_run() -> None:
     with pytest.raises(SystemExit):
         parse_args(["--days", "14", "--dry-run", "--send"])
+
+
+def test_editorial_bucketing_and_bespoke_html_newsletters() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        db_path = Path(tmp) / "signals.db"
+        with SignalStore(db_path) as store:
+            # 1. Land Use (Commercial Development)
+            i1 = _sample_item(event_item_id=1, matter_id=80001)
+            store.save_signal(i1, _sample_signal(category="Commercial Development", signal_score=8), compute_content_hash(i1), ["CUP"])
+            # 2. Public Works
+            i2 = _sample_item(event_item_id=2, matter_id=80002, title="Bridge replacement $4,500,000 construction.")
+            store.save_signal(i2, _sample_signal(category="Public Works / Infrastructure", signal_score=8, contract_value_usd=4_500_000.0, headline="Bridge Replacement Contract"), compute_content_hash(i2), ["$"])
+            # 3. Major Contract (>= $1M)
+            i3 = _sample_item(event_item_id=3, matter_id=80003, title="Security $24,000,000 RFP.")
+            store.save_signal(i3, _sample_signal(category="Contract / Procurement", signal_score=10, contract_value_usd=24_000_000.0, headline="Security Services $24M"), compute_content_hash(i3), ["RFP", "$"])
+            # 4. Watchlist ($600k, score 7)
+            i4 = _sample_item(event_item_id=4, matter_id=80004, title="Care contract $600,000.")
+            store.save_signal(i4, _sample_signal(category="Contract / Procurement", signal_score=7, contract_value_usd=600_000.0, headline="Care Services $600K"), compute_content_hash(i4), ["$"])
+
+            signals = store.get_signals_since("2026-11-01", min_score=7, include_updates=True)
+
+        buckets = bucket_signals(signals)
+        assert len(buckets["land_use"]) == 1
+        assert len(buckets["public_works"]) == 1
+        assert len(buckets["major_contracts"]) == 1
+        assert len(buckets["watchlist"]) == 1
+
+        pro_html = render_pro_email_html(
+            brief_signals=signals,
+            csv_signals=signals,
+            counties=["Monterey County"],
+            days=14,
+            window_start="2026-11-29",
+            window_end="2026-12-20",
+            stats={"ingested": 20, "triaged": 4, "pruned_noise": 1},
+            issue_id="2026-W50",
+            report_date=date(2026, 12, 13),
+        )
+        free_html = render_free_email_html(
+            brief_signals=signals,
+            csv_signals=signals,
+            counties=["Monterey County"],
+            days=14,
+            window_start="2026-11-29",
+            window_end="2026-12-20",
+            issue_id="2026-W50",
+            report_date=date(2026, 12, 13),
+            upgrade_url="https://muniintel.example/pro",
+        )
+
+        # Verify all 4 editorial sections & KPI strip appear in both emails
+        for marker in (
+            "This Week at a Glance",
+            "01 &middot; Land Use, Zoning &amp; Commercial Development",
+            "02 &middot; Public Works &amp; Capital Infrastructure",
+            "03 &middot; Major Contracts &amp; Procurement",
+            "04 &middot; Notable Procurement Watchlist",
+        ):
+            assert marker in pro_html
+            assert marker in free_html
+
+        # Pro unlocks APNs, entities, and Legistar PDF links
+        assert "133-172-012" in pro_html
+        assert "Open Source Document" in pro_html
+        assert "legistar.granicus.com" in pro_html
+
+        # Free redacts APNs, private vendors, and Legistar PDF links
+        for forbidden in ("133-172-012", "Pick-N-Pull", "Granite Rock", "legistar.granicus.com", ".pdf"):
+            assert forbidden not in free_html
+        assert "Unlock Pro Data" in free_html
+
 
