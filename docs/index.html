@@ -1148,7 +1148,7 @@
         <button type="button" class="nav-tab" data-tab="counties">58 Counties</button>
         <button type="button" class="nav-tab" data-tab="map">Regional Map</button>
         <button type="button" class="nav-tab" data-tab="compare">Before &amp; After</button>
-        <button type="button" class="nav-tab" data-tab="guides">Field Guides</button>
+        <button type="button" class="nav-tab" data-tab="guides">Highway Evolutions</button>
       </nav>
 
       <div class="top-utilities">
@@ -1542,14 +1542,19 @@
   </section>
 
   <!-- ===================================================================
-       TAB 4: GUIDED CORRIDOR FIELD GUIDES
+       TAB 4: HIGHWAY EVOLUTIONS (MULTI-ERA ALIGNMENTS) & FIELD GUIDES
        =================================================================== -->
-  <section id="tab-guides" class="tab-view wrap" style="padding-top:2.2rem;padding-bottom:3rem;" aria-label="Guided Civil Engineering Field Guides">
-    <div class="hero-kicker">Curated Corridor Essays</div>
-    <h2 style="font-family:var(--font-serif);font-size:2.1rem;margin:0 0 0.5rem;">Field Guides to Regional Infrastructure</h2>
-    <p style="color:var(--ink-soft);max-width:680px;margin:0 0 1.75rem;">
-      Step through multi-decade infrastructure stories across Monterey and San Mateo counties. Click any milestone to inspect the location on the Regional Map or open matching monographs.
+  <section id="tab-guides" class="tab-view wrap" style="padding-top:2.2rem;padding-bottom:3.5rem;" aria-label="Interactive Highway Alignments and Field Guides">
+    <div class="hero-kicker">Interactive Historical Alignments, Bypasses &amp; Expansions</div>
+    <h2 style="font-family:var(--font-serif);font-size:2.15rem;margin:0 0 0.45rem;">California Highway Evolutions</h2>
+    <p style="color:var(--ink-soft);max-width:740px;margin:0 0 1.5rem;">
+      Compare original downtown highway alignments against mid-century bypasses and modern multi-lane expressway expansions—drawn along the actual OpenStreetMap pavement over Street, Satellite, or USGS Topographic maps.
     </p>
+    <div id="corridor-studio" style="margin-bottom:2.75rem;"></div>
+
+    <div class="sec-head" style="padding-top:1.75rem;border-top:1px solid var(--rule);margin-bottom:1.25rem;">
+      <span class="sec-label">Additional Guided Civil Engineering Field Guides</span>
+    </div>
     <div id="guides-gallery"></div>
   </section>
 
@@ -1577,6 +1582,7 @@
 
   <!-- DATA PAYLOADS -->
   <script src="data/ca/index.js"></script>
+  <script src="data/corridors.js"></script>
   <script src="data/chronicle.js"></script>
   <script id="disciplines-data" type="application/json">[{"key": "bridges", "label": "Bridges & Crossings", "description": "Caltrans state & local bridges, coastal concrete arches, steel trusses & trans-bay spans", "count": 25949, "span": "1898\u20132026", "hero_url": "https://upload.wikimedia.org/wikipedia/commons/b/b8/New_Bidwell_Bar_Bridge_Oroville_CA.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled", "sub_buckets": [{"key": "bridges_hwy1", "label": "Highway 1 Coastal Spans", "description": "Reinforced concrete arches, coastal viaducts & Big Sur / Coastside bridges along State Route 1", "count": 414, "span": "1928\u20132023", "hero_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/Bixby_Creek_Bridge%2C_California%2C_USA_-_May_2013.jpg/960px-Bixby_Creek_Bridge%2C_California%2C_USA_-_May_2013.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "samples": ["Big Creek Bridge (California)", "Bixby Creek Bridge"]}, {"key": "bridges_bay", "label": "Trans-Bay & Tidal Crossings", "description": "San Mateo\u2013Hayward, Dumbarton, Bayshore & lagoon crossings spanning San Francisco Bay", "count": 873, "span": "1910\u20132014", "hero_url": "https://upload.wikimedia.org/wikipedia/commons/8/81/BeniciaMartinezbridge.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled", "samples": ["San Mateo\u2013Hayward Bridge", "U.S. Route 101: Plans to build a direct connection to the Golden Gate Bridge on the Central Freeway, a\u2026"]}, {"key": "bridges_us101", "label": "U.S. 101 & Freeway Interchanges", "description": "Grade separations, overcrossings, ramps & multi-span structures along U.S. 101, I-280, SR 92 & SR 156", "count": 11694, "span": "1950\u20132022", "hero_url": null, "samples": ["Bayfront Poc Bridge (Menlo Park)", "Fairground Road Water Pipe Overcrossing \u2014 Ca Am Water Co (Monterey)"]}, {"key": "bridges_historic", "label": "Historic Pre-1950 Bridges", "description": "Early 20th-century concrete arches, steel trusses & vintage county spans built before 1950", "count": 3817, "span": "1898\u20131948", "hero_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Pasadena_Colorado_Street_Bridge_2005.jpg/960px-Pasadena_Colorado_Street_Bridge_2005.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "samples": ["Sanborn Road Overhead (Salinas)", "Lewis Creek Bridge \u2014 Priest Valley Road"]}, {"key": "bridges_local", "label": "County & Local Creek Bridges", "description": "Municipal and rural crossings over rivers, creeks, sloughs & rail corridors", "count": 9151, "span": "1950\u20132026", "hero_url": "https://upload.wikimedia.org/wikipedia/commons/b/b8/New_Bidwell_Bar_Bridge_Oroville_CA.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled", "samples": ["Pilarcitos Creek Bridge (Half Moon Bay)", "Highway 68: The segment around Spreckels opened in 1967 and included a pair of new bridges spanning the\u2026"]}]}, {"key": "highways", "label": "Highways, Freeways & Tunnels", "description": "State route widenings, bypasses, tunnels, interchanges & corridor evolution", "count": 1270, "span": "1874\u20132026", "hero_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cf/Western_portals_of_the_Caldecott_Tunnel%2C_May_2019.JPG/960px-Western_portals_of_the_Caldecott_Tunnel%2C_May_2019.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "sub_buckets": [{"key": "hwy_interstates", "label": "Interstates & Major Freeways", "description": "Interstate construction, lane widenings & freeway interchanges (I-5, I-10, I-80, I-280, I-405, I-580, I-880)", "count": 119, "span": "1955\u20131989", "hero_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Macarthur_Maze%2C_early_1970s_%2821292861241%29.jpg/960px-Macarthur_Maze%2C_early_1970s_%2821292861241%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "samples": ["Interstate 280: After the 1989 Loma Prieta earthquake, plans to connect I-280 to I-80 were abandoned, the\u2026", "Interstate 280: The waters are impounded by Crystal Springs Dam, which drains into San Francisco Bay via\u2026"]}, {"key": "hwy_us_routes", "label": "Historic U.S. Routes", "description": "U.S. 101, U.S. 50, U.S. 395, U.S. 99 & Route 66 freeway conversions, bypasses & alignments", "count": 58, "span": "1907\u20132025", "hero_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/US_101_%281961_cutout%29.svg/960px-US_101_%281961_cutout%29.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "samples": ["U.S. Route 101: Furthermore, Bayshore Highway was unofficially nicknamed Bloody Bayshore before it was\u2026", "U.S. Route 101: In Monterey County, preliminary work on multiple improvements to an eight-mile (13 km)\u2026"]}, {"key": "hwy_state_routes", "label": "California State Routes & Widenings", "description": "State Route 1, SR 25, SR 99, SR 156 & statewide Caltrans expressway expansions and build-out waves", "count": 706, "span": "1874\u20132026", "hero_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/California_99.svg/960px-California_99.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "samples": ["Highway 1: Landslides in March 2024 forced the closure of a 1.4-mile (2.3 km) stretch north of the\u2026", "Highway 156: As of December 2020, only the interchange at Castroville Boulevard has been funded"]}, {"key": "hwy_historic_align", "label": "Historical Alignments, Passes & Tunnels", "description": "Bypassed roads, mountain passes, tunnels & early alignments (Ridge Route, Devil's Slide, Pacheco Pass, Caldecott)", "count": 387, "span": "1919\u20132013", "hero_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cf/Western_portals_of_the_Caldecott_Tunnel%2C_May_2019.JPG/960px-Western_portals_of_the_Caldecott_Tunnel%2C_May_2019.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "samples": ["Highway 1: Congressman Tom Lantos, opened in 2013 to bypass the area", "Highway 156: Route 156 was originally routed through Hollister on 4th street and turned left on San\u2026"]}]}, {"key": "wharves_water", "label": "Dams, Wharves & Coastal Works", "description": "Maritime wharves, harbors, gravity dams, reservoirs, lighthouses & coastal reserves", "count": 1676, "span": "1769\u20132026", "hero_url": "https://upload.wikimedia.org/wikipedia/commons/2/2d/Oroville_dam_aerial.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled", "sub_buckets": [{"key": "water_wharves", "label": "Wharves, Piers & Harbors", "description": "Historic fishing wharves, municipal piers, commercial harbors & waterfront redevelopment", "count": 31, "span": "1926\u20132026", "hero_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Port_of_Los_Angeles_%282501768235%29.jpg/960px-Port_of_Los_Angeles_%282501768235%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "samples": ["Pacifica Pier", "Monterey Bay Aquarium Research Institute"]}, {"key": "water_dams", "label": "Dams, Reservoirs & Watersheds", "description": "Concrete gravity-arch dams, municipal reservoirs, water supply & flood-control engineering", "count": 1569, "span": "1769\u20132026", "hero_url": "https://upload.wikimedia.org/wikipedia/commons/2/2d/Oroville_dam_aerial.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled", "samples": ["William Adam Simmons House (Half Moon Bay)", "Garrapata State Park"]}, {"key": "water_lights", "label": "Lighthouses & Maritime Stations", "description": "19th-century coastal Fresnel lighthouses, fog signal stations & maritime navigation works", "count": 31, "span": "1855\u20131991", "hero_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Point_Bonita_Lighthouse_in_May_2018.jpg/960px-Point_Bonita_Lighthouse_in_May_2018.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "samples": ["Point Montara Light Station", "Pigeon Point Lighthouse (Pescadero)"]}, {"key": "water_coast", "label": "Coastal Parks, Sloughs & Reserves", "description": "Protected coastal headlands, estuarine sloughs & regional open-space infrastructure", "count": 45, "span": "1769\u20132026", "hero_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Redwood_National_Park%2C_fog_in_the_forest.jpg/960px-Redwood_National_Park%2C_fog_in_the_forest.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "samples": ["Bay Area Ridge Trail", "San Francisco Bay Trail"]}]}, {"key": "buildings", "label": "Airports, Transit & Civic Works", "description": "Airports, civic halls, courthouses, Spanish missions & historic public architecture", "count": 3477, "span": "1749\u20132026", "hero_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/BART_train_from_Farallones_Street_footbridge_%281%29%2C_July_2023.JPG/960px-BART_train_from_Farallones_Street_footbridge_%281%29%2C_July_2023.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "sub_buckets": [{"key": "civic_aviation", "label": "Airports, Rail & Research Facilities", "description": "International and municipal airports, rail depots, military bases & national engineering labs", "count": 448, "span": "1792\u20132025", "hero_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/BART_train_from_Farallones_Street_footbridge_%281%29%2C_July_2023.JPG/960px-BART_train_from_Farallones_Street_footbridge_%281%29%2C_July_2023.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "samples": ["San Francisco International Airport", "Moss Landing Power Plant"]}, {"key": "civic_public", "label": "Government, Courthouses & Civic Works", "description": "Historic government halls, county courthouses, public works buildings & civic campuses", "count": 430, "span": "1769\u20132026", "hero_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Griffith_observatory_2006.jpg/960px-Griffith_observatory_2006.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "samples": ["Skeggs Point (California)", "Natividad Medical Center"]}, {"key": "civic_heritage", "label": "Missions, Adobes & Historic Architecture", "description": "Spanish colonial missions, early California adobes & National Register architectural landmarks", "count": 2599, "span": "1749\u20132026", "hero_url": "https://upload.wikimedia.org/wikipedia/commons/5/59/Jewel_of_the_Missions.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled", "samples": ["Sam McDonald Park (Loma Mar vicinity)", "Chautauqua Hall (Pacific Grove)"]}]}, {"key": "planning", "label": "Regional Plans & Land Use", "description": "County general plans, housing elements, coastal programs & major land-use entitlements", "count": 47, "span": "1963\u20132026", "hero_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Monterey_County_Courthouse_1.jpg/960px-Monterey_County_Courthouse_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "sub_buckets": [{"key": "plan_general", "label": "General Plans, Housing & Zoning", "description": "Long-range county general plans, housing elements, zoning ordinances & growth policy", "count": 24, "span": "1963\u20132026", "hero_url": null, "samples": ["Monterey County Housing Element Workshop on Density Bonus Regulations", "PLN240202-DEP - RANCHO CANADA VENTURES LLC"]}, {"key": "plan_coastal", "label": "Coastal Programs, EIRs & Subdivisions", "description": "Local Coastal Programs, CEQA Environmental Impact Reports & major commercial land-use permits", "count": 23, "span": "1986\u20132026", "hero_url": null, "samples": ["County of Monterey considers SB 9 ordinances for two-unit developments and urban lot splits.", "10-year permit renewal for the project applicant auto dismantling facility in Moss Landing"]}]}]</script>
   <script id="media-data" type="application/json">{"Monterey County::Point Lobos": {"place_key": "Monterey County::Point Lobos", "county_name": "Monterey County", "corridor": "Point Lobos", "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/California%2C_panor%C3%A1micas_1989_05.jpg/960px-California%2C_panor%C3%A1micas_1989_05.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "commons_page_url": "https://commons.wikimedia.org/wiki/File:California,_panor%C3%A1micas_1989_05.jpg", "title": "California, panor\u00e1micas 1989 05.jpg", "caption": "Coast of Point Lobos State Natural Reserve. Carmel-by-the-Sea, California, United States", "author": "LBM1948", "license_name": "CC BY-SA 4.0", "date_taken": "1989-09"}, "Monterey County::Moss Landing": {"place_key": "Monterey County::Moss Landing", "county_name": "Monterey County", "corridor": "Moss Landing", "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f6/ACTIVITY_IN_MONTEREY_BAY_HARBOR_-_NARA_-_543155.jpg/960px-ACTIVITY_IN_MONTEREY_BAY_HARBOR_-_NARA_-_543155.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "commons_page_url": "https://commons.wikimedia.org/wiki/File:ACTIVITY_IN_MONTEREY_BAY_HARBOR_-_NARA_-_543155.jpg", "title": "ACTIVITY IN MONTEREY BAY HARBOR - NARA - 543155.jpg", "caption": "ACTIVITY IN MONTEREY BAY HARBOR - NARA - 543155", "author": "Dick Rowan", "license_name": "Public domain", "date_taken": "May 1972 date QS:P57"}, "Monterey County::Prunedale": {"place_key": "Monterey County::Prunedale", "county_name": "Monterey County", "corridor": "Prunedale", "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/Homes_near_Castroville_Blvd..JPG/960px-Homes_near_Castroville_Blvd..JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "commons_page_url": "https://commons.wikimedia.org/wiki/File:Homes_near_Castroville_Blvd..JPG", "title": "Homes near Castroville Blvd..JPG", "caption": "Homes near Castroville Blvd.", "author": "Calbear22 at English Wikipedia", "license_name": "Public domain", "date_taken": "1 January 2007 / 22 "}, "Monterey County::Pajaro Valley": {"place_key": "Monterey County::Pajaro Valley", "county_name": "Monterey County", "corridor": "Pajaro Valley", "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/DSC5707x4_%2815434110542%29.jpg/960px-DSC5707x4_%2815434110542%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "commons_page_url": "https://commons.wikimedia.org/wiki/File:DSC5707x4_(15434110542).jpg", "title": "DSC5707x4 (15434110542).jpg", "caption": "Monterey Bay & Santa Cruz returning to Watsonville with empty tanks crossing the Pajaro River.", "author": "Drew Jacksich from San Jose, California Republic", "license_name": "CC BY 2.0", "date_taken": "2014-10-01 14:26"}, "Monterey County::Big Sur / Coast": {"place_key": "Monterey County::Big Sur / Coast", "county_name": "Monterey County", "corridor": "Big Sur / Coast", "image_url": "https://upload.wikimedia.org/wikipedia/commons/1/14/Big_Creek_Bridge_original_photograph_by_Barbara_Snyder.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled", "commons_page_url": "https://commons.wikimedia.org/wiki/File:Big_Creek_Bridge_original_photograph_by_Barbara_Snyder.jpg", "title": "Big Creek Bridge original photograph by Barbara Snyder.jpg", "caption": "Big Creek Bridge on the famous Highway One that travels along the coast of California. More Details: https://fasgallerycom.pixels.com/featured/bixby-bridge-of-big-sur-california-barbara-snyder.html", "author": "Barbara Snyder", "license_name": "CC BY-SA 3.0", "date_taken": "2013-02-04 18:50:24"}, "Monterey County::Countywide": {"place_key": "Monterey County::Countywide", "county_name": "Monterey County", "corridor": "Countywide", "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Monterey_County_Courthouse_1.jpg/960px-Monterey_County_Courthouse_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "commons_page_url": "https://commons.wikimedia.org/wiki/File:Monterey_County_Courthouse_1.jpg", "title": "Monterey County Courthouse 1.jpg", "caption": "Monterey County Courthouse, 240 Church St, Salinas, California, USA. Viewed from the southeast. This is an image of a place or building that is listed on the National Register of Historic Places in the United States of A", "author": "McGhiever", "license_name": "CC BY-SA 4.0", "date_taken": "2013-10-27 14:07:17"}, "San Mateo County::Pescadero": {"place_key": "San Mateo County::Pescadero", "county_name": "San Mateo County", "corridor": "Pescadero", "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bb/Pigeon_Point_Lighthouse_%282016%29.jpg/960px-Pigeon_Point_Lighthouse_%282016%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "commons_page_url": "https://commons.wikimedia.org/wiki/File:Pigeon_Point_Lighthouse_(2016).jpg", "title": "Pigeon Point Lighthouse (2016).jpg", "caption": "Pigeon Point Lighthouse, Pescadero, California", "author": "Frank Schulenburg", "license_name": "CC BY-SA 4.0", "date_taken": "2016-12-26 07:28:55"}, "San Mateo County::Redwood City": {"place_key": "San Mateo County::Redwood City", "county_name": "San Mateo County", "corridor": "Redwood City", "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/San_Mateo_County_History_Museum_background_plaque.JPG/960px-San_Mateo_County_History_Museum_background_plaque.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "commons_page_url": "https://commons.wikimedia.org/wiki/File:San_Mateo_County_History_Museum_background_plaque.JPG", "title": "San Mateo County History Museum background plaque.JPG", "caption": "A plaque detailing the background of the Old San Mateo County Courthouse, now the San Mateo County History Museum in Redwood City, California. This is an image of a place or building that is listed on the National Regist", "author": "BrokenSphere", "license_name": "CC BY-SA 3.0", "date_taken": "2009-04-16"}, "San Mateo County::San Mateo": {"place_key": "San Mateo County::San Mateo", "county_name": "San Mateo County", "corridor": "San Mateo", "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Foster_City_and_San_Mateo_Bridge_and_city_of_San_Mateo_aerial_photo.jpg/960px-Foster_City_and_San_Mateo_Bridge_and_city_of_San_Mateo_aerial_photo.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "commons_page_url": "https://commons.wikimedia.org/wiki/File:Foster_City_and_San_Mateo_Bridge_and_city_of_San_Mateo_aerial_photo.jpg", "title": "Foster City and San Mateo Bridge and city of San Mateo aerial photo.jpg", "caption": "View from west. Foster City is in center. Redwood shores is to right", "author": "Firstcultural", "license_name": "CC0", "date_taken": "2024-02-10 10:45:47"}, "San Mateo County::Countywide": {"place_key": "San Mateo County::Countywide", "county_name": "San Mateo County", "corridor": "Countywide", "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/Crystal_Springs_%28San_Mateo_County%2C_CA%29.jpg/960px-Crystal_Springs_%28San_Mateo_County%2C_CA%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "commons_page_url": "https://commons.wikimedia.org/wiki/File:Crystal_Springs_(San_Mateo_County,_CA).jpg", "title": "Crystal Springs (San Mateo County, CA).jpg", "caption": "Crystal Springs, the resort town that preceded the Crystal Springs Reservoir", "author": "Unknown artist Unknown artist", "license_name": "Public domain", "date_taken": "circa 1870 date QS:P"}, "Monterey County::Carmel Valley": {"place_key": "Monterey County::Carmel Valley", "county_name": "Monterey County", "corridor": "Carmel Valley", "image_url": "https://upload.wikimedia.org/wikipedia/commons/e/ef/Carmel_Valley_Barn.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled", "commons_page_url": "https://commons.wikimedia.org/wiki/File:Carmel_Valley_Barn.jpg", "title": "Carmel Valley Barn.jpg", "caption": "Watercolor of a Carmel Valley Barn by Paul Whitman.", "author": "Paul Whitman", "license_name": "Public domain", "date_taken": "between 1897 and 185"}, "Monterey County::Salinas / Davis Rd": {"place_key": "Monterey County::Salinas / Davis Rd", "county_name": "Monterey County", "corridor": "Salinas / Davis Rd", "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Bird%27s_Eye_View_of_Salinas%2C_California.png/960px-Bird%27s_Eye_View_of_Salinas%2C_California.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "commons_page_url": "https://commons.wikimedia.org/wiki/File:Bird%27s_Eye_View_of_Salinas,_California.png", "title": "Bird's Eye View of Salinas, California.png", "caption": "Bird's Eye View of Salinas, California (c. 1918)", "author": "Newman Postcard Company, Los Angeles, California (Oscar Newman, 1872\u20131928)", "license_name": "Public domain", "date_taken": "1918"}}</script>
@@ -1592,6 +1598,7 @@
       const PAGE_SIZE = 36;
 
       const caIndex = window.__CA_ATLAS_INDEX__ || null;
+      const caCorridors = Array.isArray(window.__CA_CORRIDORS__) ? window.__CA_CORRIDORS__ : [];
       const baseChronicle = Array.isArray(window.__CHRONICLE_DATA__)
         ? window.__CHRONICLE_DATA__
         : JSON.parse((document.getElementById("chronicle-data") || {}).textContent || "[]");
@@ -1708,6 +1715,11 @@
       let regionalLabels = null;
       let regionalCluster = null;
       let regionalHubsLayer = null;
+      let corrMap = null;
+      let corrTiles = null;
+      let corrLabels = null;
+      let corrMode = "street";
+      let corrActiveIdx = 0;
 
       function esc(str) {
         return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -2235,11 +2247,30 @@
           ["Source Dataset", item.body_name, false],
         ].filter(Boolean);
 
+        // Check if this structure belongs to one of our Interactive Multi-Era Highway Evolution Corridors!
+        const matchedCorrIdx = caCorridors.findIndex((c) => {
+          const r = (c.route || "").toLowerCase();
+          if (r.includes("156") && (headLow.includes("156") || headLow.includes("san juan bautista"))) return true;
+          if (r.includes("25") && (headLow.includes("route 25") || headLow.includes("sr 25"))) return true;
+          if (r === "sr 1" && (headLow.includes("devil's slide") || headLow.includes("tom lantos"))) return true;
+          if (r.includes("101") && headLow.includes("prunedale")) return true;
+          if (r.includes("ridge") && headLow.includes("ridge route")) return true;
+          return false;
+        });
+        const corrBannerHtml = matchedCorrIdx >= 0
+          ? '<div style="background:var(--accent-soft);border:1px solid var(--rule-strong);border-radius:10px;padding:0.9rem 1.15rem;margin-bottom:1.5rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">' +
+              '<div><div style="font-family:var(--font-mono);font-size:0.69rem;text-transform:uppercase;color:var(--accent);font-weight:700;">Interactive Old vs. New Alignment Map Available</div>' +
+              '<div style="font-weight:600;font-size:0.94rem;">' + esc(caCorridors[matchedCorrIdx].title) + '</div></div>' +
+              '<button type="button" class="btn-primary" id="mono-open-corr-btn">Open Interactive Alignment Map &rarr;</button>' +
+            '</div>'
+          : "";
+
         const monoEl = document.getElementById("level-4");
         monoEl.innerHTML =
           '<div class="mono-kicker">' + esc(item.bucket_label) + ' &middot; ' + esc(item.sub_label) + '</div>' +
           '<h1>' + esc(item.headline) + '</h1>' +
           '<div class="mono-subtitle">' + esc(item.county_name) + ' &middot; ' + esc(item.corridor) + ' &middot; ' + esc(item.event_date_display) + '</div>' +
+          corrBannerHtml +
           heroHtml +
           '<div class="mono-grid">' +
             '<div>' +
@@ -2287,6 +2318,14 @@
             if (navigator.clipboard) navigator.clipboard.writeText(window.location.href);
             copyBtn.textContent = "Link Copied";
             setTimeout(() => { copyBtn.textContent = "Copy Monograph Link"; }, 1400);
+          });
+        }
+        const openCorrBtn = document.getElementById("mono-open-corr-btn");
+        if (openCorrBtn && matchedCorrIdx >= 0) {
+          openCorrBtn.addEventListener("click", () => {
+            corrActiveIdx = matchedCorrIdx;
+            switchTab("guides");
+            renderCorridorStudio(matchedCorrIdx);
           });
         }
         monoEl.querySelectorAll("[data-jump-mono]").forEach((btn) => {
@@ -2435,7 +2474,156 @@
         });
       }
 
+      const STAGE_STYLE = {
+        original_alignment: { color: "#d97706", dashArray: "9 7", weight: 5, label: "ORIGINAL ALIGNMENT" },
+        bypass: { color: "#164e38", dashArray: null, weight: 5, label: "BYPASS / REALIGNMENT" },
+        widening: { color: "#1d4ed8", dashArray: null, weight: 5.5, label: "WIDENING / FREEWAY" },
+        active_expansion: { color: "#059669", dashArray: null, weight: 6.5, label: "4-LANE EXPANSION" },
+      };
+
+      function renderCorridorStudio(activeIdx) {
+        const studio = document.getElementById("corridor-studio");
+        if (!studio || !caCorridors.length) return;
+        corrActiveIdx = activeIdx;
+        const corr = caCorridors[activeIdx] || caCorridors[0];
+
+        studio.innerHTML =
+          '<div style="display:flex;flex-wrap:wrap;gap:0.45rem;margin-bottom:1.15rem;">' +
+            caCorridors.map((c, i) =>
+              '<button type="button" class="era-chip' + (i === activeIdx ? " active" : "") + '" data-corr-tab="' + i + '" style="padding:0.46rem 0.85rem;font-size:0.82rem;font-weight:600;">' +
+                esc(c.route) + ' &middot; ' + esc(c.counties[0].replace(" County", "")) +
+              '</button>'
+            ).join("") +
+          '</div>' +
+          '<article style="background:var(--surface);border:1px solid var(--rule);border-radius:14px;overflow:hidden;box-shadow:var(--shadow-sm);">' +
+            '<div style="padding:1.25rem 1.4rem;border-bottom:1px solid var(--rule);display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem;">' +
+              '<div style="max-width:740px;">' +
+                '<div class="sec-label">' + esc(corr.route) + ' &middot; ' + esc(corr.counties.join(" & ")) + ' &middot; ' + esc(corr.span) + '</div>' +
+                '<h3 style="font-family:var(--font-serif);font-size:1.55rem;margin:0.25rem 0 0.4rem;">' + esc(corr.title) + '</h3>' +
+                '<p style="color:var(--ink-soft);margin:0;font-size:0.92rem;">' + esc(corr.summary) + '</p>' +
+              '</div>' +
+              '<div style="display:flex;gap:0.4rem;">' +
+                '<button type="button" class="era-chip' + (corrMode === "street" ? " active" : "") + '" data-cmode="street">Street</button>' +
+                '<button type="button" class="era-chip' + (corrMode === "sat" ? " active" : "") + '" data-cmode="sat">Satellite</button>' +
+                '<button type="button" class="era-chip' + (corrMode === "topo" ? " active" : "") + '" data-cmode="topo">USGS Topo</button>' +
+              '</div>' +
+            '</div>' +
+            '<div style="padding:0.7rem 1.4rem;background:var(--surface-alt);border-bottom:1px solid var(--rule);display:flex;flex-wrap:wrap;align-items:center;gap:0.85rem;font-size:0.78rem;">' +
+              '<span style="font-family:var(--font-mono);font-size:0.68rem;text-transform:uppercase;color:var(--muted);font-weight:700;">Toggle Alignment Eras:</span>' +
+              corr.stages.map((st, sIdx) => {
+                const stStyle = STAGE_STYLE[st.stage_type] || STAGE_STYLE.bypass;
+                const lineSample = stStyle.dashArray
+                  ? 'border-top:3px dashed ' + stStyle.color + ';'
+                  : 'border-top:3px solid ' + stStyle.color + ';';
+                return (
+                  '<label style="display:inline-flex;align-items:center;gap:0.4rem;cursor:pointer;font-weight:600;color:var(--ink);">' +
+                    '<input type="checkbox" checked data-stage-toggle="' + sIdx + '" style="accent-color:' + stStyle.color + ';" />' +
+                    '<span style="width:18px;display:inline-block;' + lineSample + '"></span>' +
+                    '<span>' + esc(st.era) + ' (' + esc(stStyle.label.split(" ")[0]) + ')</span>' +
+                  '</label>'
+                );
+              }).join("") +
+            '</div>' +
+            '<div style="height:430px;width:100%;position:relative;"><div id="corridor-evo-map" style="width:100%;height:100%;"></div></div>' +
+            '<div style="padding:1.25rem 1.4rem;display:grid;gap:0.85rem;">' +
+              corr.stages.map((st, sIdx) => {
+                const stStyle = STAGE_STYLE[st.stage_type] || STAGE_STYLE.bypass;
+                return (
+                  '<div class="corr-stage-card" data-focus-stage="' + sIdx + '" style="background:var(--bg);border:1px solid var(--rule);border-left:4px solid ' + stStyle.color + ';border-radius:10px;padding:1rem 1.15rem;cursor:pointer;transition:border-color 0.14s,box-shadow 0.14s;">' +
+                    '<div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.35rem;">' +
+                      '<div style="display:flex;align-items:center;gap:0.55rem;flex-wrap:wrap;">' +
+                        '<span style="font-family:var(--font-mono);font-size:0.7rem;font-weight:700;padding:0.12rem 0.5rem;border-radius:5px;background:' + stStyle.color + ';color:#ffffff;">' + esc(stStyle.label) + '</span>' +
+                        '<span style="font-family:var(--font-mono);font-size:0.78rem;font-weight:700;color:var(--ink);">' + esc(st.era) + '</span>' +
+                        (st.distance_mi ? '<span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--muted);">' + st.distance_mi + ' mi segment</span>' : '') +
+                      '</div>' +
+                      '<span style="font-family:var(--font-mono);font-size:0.73rem;color:var(--accent);font-weight:600;">Zoom to alignment &rarr;</span>' +
+                    '</div>' +
+                    '<h4 style="font-family:var(--font-serif);font-size:1.15rem;margin:0 0 0.35rem;">' + esc(st.title) + '</h4>' +
+                    '<p style="margin:0 0 0.7rem;font-size:0.88rem;color:var(--ink-soft);">' + esc(st.description) + '</p>' +
+                    '<div style="display:flex;flex-wrap:wrap;gap:0.45rem 1.25rem;font-family:var(--font-mono);font-size:0.72rem;color:var(--muted);">' +
+                      (st.lanes ? '<span><strong>Configuration:</strong> ' + esc(st.lanes) + '</span>' : '') +
+                      (st.relinquished_streets ? '<span><strong>Streets / Corridor:</strong> ' + esc(st.relinquished_streets) + '</span>' : '') +
+                      (st.cost_or_scale ? '<span><strong>Scale:</strong> ' + esc(st.cost_or_scale) + '</span>' : '') +
+                    '</div>' +
+                    (st.sources && st.sources.length
+                      ? '<div style="margin-top:0.55rem;">' + st.sources.map((src) => '<a href="' + esc(src.url) + '" target="_blank" rel="noopener" style="font-size:0.76rem;color:var(--accent);font-weight:600;margin-right:1rem;">' + esc(src.label) + ' &rarr;</a>').join("") + '</div>'
+                      : '') +
+                  '</div>'
+                );
+              }).join("") +
+            '</div>' +
+          '</article>';
+
+        studio.querySelectorAll("[data-corr-tab]").forEach((btn) => {
+          btn.addEventListener("click", () => renderCorridorStudio(Number(btn.dataset.corrTab)));
+        });
+
+        // Initialize Interactive Multi-Era Polyline Leaflet Map
+        if (typeof L !== "undefined") {
+          if (corrMap) { corrMap.remove(); corrMap = null; }
+          setTimeout(() => {
+            const mapEl = document.getElementById("corridor-evo-map");
+            if (!mapEl) return;
+            corrMap = L.map(mapEl, { center: corr.center, zoom: corr.zoom });
+            [corrTiles, corrLabels] = addEsriBasemap(corrMap, corrMode, state.theme === "dark");
+
+            const stageLayers = corr.stages.map((st) => {
+              const stStyle = STAGE_STYLE[st.stage_type] || STAGE_STYLE.bypass;
+              const line = L.polyline(st.polyline, {
+                color: stStyle.color,
+                weight: stStyle.weight,
+                opacity: 0.92,
+                dashArray: stStyle.dashArray || undefined,
+              }).addTo(corrMap);
+              line.bindTooltip(
+                "<strong>" + esc(st.era) + " · " + esc(stStyle.label) + "</strong><br/>" + esc(st.title),
+                { sticky: true }
+              );
+              return line;
+            });
+
+            const allGroup = L.featureGroup(stageLayers);
+            if (allGroup.getBounds().isValid()) {
+              corrMap.fitBounds(allGroup.getBounds().pad(0.12));
+            }
+
+            studio.querySelectorAll("[data-stage-toggle]").forEach((cb) => {
+              cb.addEventListener("change", () => {
+                const layer = stageLayers[Number(cb.dataset.stageToggle)];
+                if (!layer) return;
+                if (cb.checked) layer.addTo(corrMap);
+                else corrMap.removeLayer(layer);
+              });
+            });
+
+            studio.querySelectorAll("[data-focus-stage]").forEach((card) => {
+              card.addEventListener("click", (e) => {
+                if (e.target.tagName === "A") return;
+                const idx = Number(card.dataset.focusStage);
+                const layer = stageLayers[idx];
+                if (!layer) return;
+                if (!corrMap.hasLayer(layer)) layer.addTo(corrMap);
+                corrMap.fitBounds(layer.getBounds().pad(0.18), { maxZoom: 15 });
+                stageLayers.forEach((l, j) => l.setStyle({ opacity: j === idx ? 1 : 0.35, weight: j === idx ? 7.5 : 4 }));
+                mapEl.scrollIntoView({ behavior: "smooth", block: "center" });
+              });
+            });
+
+            studio.querySelectorAll("[data-cmode]").forEach((btn) => {
+              btn.addEventListener("click", () => {
+                corrMode = btn.dataset.cmode;
+                studio.querySelectorAll("[data-cmode]").forEach((b) => b.classList.toggle("active", b.dataset.cmode === corrMode));
+                if (corrTiles) corrMap.removeLayer(corrTiles);
+                if (corrLabels) corrMap.removeLayer(corrLabels);
+                [corrTiles, corrLabels] = addEsriBasemap(corrMap, corrMode, state.theme === "dark");
+              });
+            });
+          }, 70);
+        }
+      }
+
       function renderGuidesTab() {
+        renderCorridorStudio(corrActiveIdx);
         const el = document.getElementById("guides-gallery");
         if (!el || el.dataset.ready) return;
         el.dataset.ready = "1";

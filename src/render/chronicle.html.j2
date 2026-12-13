@@ -1152,7 +1152,7 @@
         {% if comparison_count > 0 %}
         <button type="button" class="nav-tab" data-tab="compare">Before &amp; After</button>
         {% endif %}
-        <button type="button" class="nav-tab" data-tab="guides">Field Guides</button>
+        <button type="button" class="nav-tab" data-tab="guides">Highway Evolutions</button>
       </nav>
 
       <div class="top-utilities">
@@ -1366,14 +1366,19 @@
   </section>
 
   <!-- ===================================================================
-       TAB 4: GUIDED CORRIDOR FIELD GUIDES
+       TAB 4: HIGHWAY EVOLUTIONS (MULTI-ERA ALIGNMENTS) & FIELD GUIDES
        =================================================================== -->
-  <section id="tab-guides" class="tab-view wrap" style="padding-top:2.2rem;padding-bottom:3rem;" aria-label="Guided Civil Engineering Field Guides">
-    <div class="hero-kicker">Curated Corridor Essays</div>
-    <h2 style="font-family:var(--font-serif);font-size:2.1rem;margin:0 0 0.5rem;">Field Guides to Regional Infrastructure</h2>
-    <p style="color:var(--ink-soft);max-width:680px;margin:0 0 1.75rem;">
-      Step through multi-decade infrastructure stories across Monterey and San Mateo counties. Click any milestone to inspect the location on the Regional Map or open matching monographs.
+  <section id="tab-guides" class="tab-view wrap" style="padding-top:2.2rem;padding-bottom:3.5rem;" aria-label="Interactive Highway Alignments and Field Guides">
+    <div class="hero-kicker">Interactive Historical Alignments, Bypasses &amp; Expansions</div>
+    <h2 style="font-family:var(--font-serif);font-size:2.15rem;margin:0 0 0.45rem;">California Highway Evolutions</h2>
+    <p style="color:var(--ink-soft);max-width:740px;margin:0 0 1.5rem;">
+      Compare original downtown highway alignments against mid-century bypasses and modern multi-lane expressway expansions—drawn along the actual OpenStreetMap pavement over Street, Satellite, or USGS Topographic maps.
     </p>
+    <div id="corridor-studio" style="margin-bottom:2.75rem;"></div>
+
+    <div class="sec-head" style="padding-top:1.75rem;border-top:1px solid var(--rule);margin-bottom:1.25rem;">
+      <span class="sec-label">Additional Guided Civil Engineering Field Guides</span>
+    </div>
     <div id="guides-gallery"></div>
   </section>
 
@@ -1403,6 +1408,9 @@
   {% if ca_index_script %}
   <script src="{{ ca_index_script }}"></script>
   {% endif %}
+  {% if corridors_script %}
+  <script src="{{ corridors_script }}"></script>
+  {% endif %}
   {% if external_data_script %}
   <script src="{{ external_data_script }}"></script>
   {% else %}
@@ -1422,6 +1430,7 @@
       const PAGE_SIZE = 36;
 
       const caIndex = window.__CA_ATLAS_INDEX__ || null;
+      const caCorridors = Array.isArray(window.__CA_CORRIDORS__) ? window.__CA_CORRIDORS__ : [];
       const baseChronicle = Array.isArray(window.__CHRONICLE_DATA__)
         ? window.__CHRONICLE_DATA__
         : JSON.parse((document.getElementById("chronicle-data") || {}).textContent || "[]");
@@ -1538,6 +1547,11 @@
       let regionalLabels = null;
       let regionalCluster = null;
       let regionalHubsLayer = null;
+      let corrMap = null;
+      let corrTiles = null;
+      let corrLabels = null;
+      let corrMode = "street";
+      let corrActiveIdx = 0;
 
       function esc(str) {
         return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -2065,11 +2079,30 @@
           ["Source Dataset", item.body_name, false],
         ].filter(Boolean);
 
+        // Check if this structure belongs to one of our Interactive Multi-Era Highway Evolution Corridors!
+        const matchedCorrIdx = caCorridors.findIndex((c) => {
+          const r = (c.route || "").toLowerCase();
+          if (r.includes("156") && (headLow.includes("156") || headLow.includes("san juan bautista"))) return true;
+          if (r.includes("25") && (headLow.includes("route 25") || headLow.includes("sr 25"))) return true;
+          if (r === "sr 1" && (headLow.includes("devil's slide") || headLow.includes("tom lantos"))) return true;
+          if (r.includes("101") && headLow.includes("prunedale")) return true;
+          if (r.includes("ridge") && headLow.includes("ridge route")) return true;
+          return false;
+        });
+        const corrBannerHtml = matchedCorrIdx >= 0
+          ? '<div style="background:var(--accent-soft);border:1px solid var(--rule-strong);border-radius:10px;padding:0.9rem 1.15rem;margin-bottom:1.5rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">' +
+              '<div><div style="font-family:var(--font-mono);font-size:0.69rem;text-transform:uppercase;color:var(--accent);font-weight:700;">Interactive Old vs. New Alignment Map Available</div>' +
+              '<div style="font-weight:600;font-size:0.94rem;">' + esc(caCorridors[matchedCorrIdx].title) + '</div></div>' +
+              '<button type="button" class="btn-primary" id="mono-open-corr-btn">Open Interactive Alignment Map &rarr;</button>' +
+            '</div>'
+          : "";
+
         const monoEl = document.getElementById("level-4");
         monoEl.innerHTML =
           '<div class="mono-kicker">' + esc(item.bucket_label) + ' &middot; ' + esc(item.sub_label) + '</div>' +
           '<h1>' + esc(item.headline) + '</h1>' +
           '<div class="mono-subtitle">' + esc(item.county_name) + ' &middot; ' + esc(item.corridor) + ' &middot; ' + esc(item.event_date_display) + '</div>' +
+          corrBannerHtml +
           heroHtml +
           '<div class="mono-grid">' +
             '<div>' +
@@ -2117,6 +2150,14 @@
             if (navigator.clipboard) navigator.clipboard.writeText(window.location.href);
             copyBtn.textContent = "Link Copied";
             setTimeout(() => { copyBtn.textContent = "Copy Monograph Link"; }, 1400);
+          });
+        }
+        const openCorrBtn = document.getElementById("mono-open-corr-btn");
+        if (openCorrBtn && matchedCorrIdx >= 0) {
+          openCorrBtn.addEventListener("click", () => {
+            corrActiveIdx = matchedCorrIdx;
+            switchTab("guides");
+            renderCorridorStudio(matchedCorrIdx);
           });
         }
         monoEl.querySelectorAll("[data-jump-mono]").forEach((btn) => {
@@ -2265,7 +2306,156 @@
         });
       }
 
+      const STAGE_STYLE = {
+        original_alignment: { color: "#d97706", dashArray: "9 7", weight: 5, label: "ORIGINAL ALIGNMENT" },
+        bypass: { color: "#164e38", dashArray: null, weight: 5, label: "BYPASS / REALIGNMENT" },
+        widening: { color: "#1d4ed8", dashArray: null, weight: 5.5, label: "WIDENING / FREEWAY" },
+        active_expansion: { color: "#059669", dashArray: null, weight: 6.5, label: "4-LANE EXPANSION" },
+      };
+
+      function renderCorridorStudio(activeIdx) {
+        const studio = document.getElementById("corridor-studio");
+        if (!studio || !caCorridors.length) return;
+        corrActiveIdx = activeIdx;
+        const corr = caCorridors[activeIdx] || caCorridors[0];
+
+        studio.innerHTML =
+          '<div style="display:flex;flex-wrap:wrap;gap:0.45rem;margin-bottom:1.15rem;">' +
+            caCorridors.map((c, i) =>
+              '<button type="button" class="era-chip' + (i === activeIdx ? " active" : "") + '" data-corr-tab="' + i + '" style="padding:0.46rem 0.85rem;font-size:0.82rem;font-weight:600;">' +
+                esc(c.route) + ' &middot; ' + esc(c.counties[0].replace(" County", "")) +
+              '</button>'
+            ).join("") +
+          '</div>' +
+          '<article style="background:var(--surface);border:1px solid var(--rule);border-radius:14px;overflow:hidden;box-shadow:var(--shadow-sm);">' +
+            '<div style="padding:1.25rem 1.4rem;border-bottom:1px solid var(--rule);display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem;">' +
+              '<div style="max-width:740px;">' +
+                '<div class="sec-label">' + esc(corr.route) + ' &middot; ' + esc(corr.counties.join(" & ")) + ' &middot; ' + esc(corr.span) + '</div>' +
+                '<h3 style="font-family:var(--font-serif);font-size:1.55rem;margin:0.25rem 0 0.4rem;">' + esc(corr.title) + '</h3>' +
+                '<p style="color:var(--ink-soft);margin:0;font-size:0.92rem;">' + esc(corr.summary) + '</p>' +
+              '</div>' +
+              '<div style="display:flex;gap:0.4rem;">' +
+                '<button type="button" class="era-chip' + (corrMode === "street" ? " active" : "") + '" data-cmode="street">Street</button>' +
+                '<button type="button" class="era-chip' + (corrMode === "sat" ? " active" : "") + '" data-cmode="sat">Satellite</button>' +
+                '<button type="button" class="era-chip' + (corrMode === "topo" ? " active" : "") + '" data-cmode="topo">USGS Topo</button>' +
+              '</div>' +
+            '</div>' +
+            '<div style="padding:0.7rem 1.4rem;background:var(--surface-alt);border-bottom:1px solid var(--rule);display:flex;flex-wrap:wrap;align-items:center;gap:0.85rem;font-size:0.78rem;">' +
+              '<span style="font-family:var(--font-mono);font-size:0.68rem;text-transform:uppercase;color:var(--muted);font-weight:700;">Toggle Alignment Eras:</span>' +
+              corr.stages.map((st, sIdx) => {
+                const stStyle = STAGE_STYLE[st.stage_type] || STAGE_STYLE.bypass;
+                const lineSample = stStyle.dashArray
+                  ? 'border-top:3px dashed ' + stStyle.color + ';'
+                  : 'border-top:3px solid ' + stStyle.color + ';';
+                return (
+                  '<label style="display:inline-flex;align-items:center;gap:0.4rem;cursor:pointer;font-weight:600;color:var(--ink);">' +
+                    '<input type="checkbox" checked data-stage-toggle="' + sIdx + '" style="accent-color:' + stStyle.color + ';" />' +
+                    '<span style="width:18px;display:inline-block;' + lineSample + '"></span>' +
+                    '<span>' + esc(st.era) + ' (' + esc(stStyle.label.split(" ")[0]) + ')</span>' +
+                  '</label>'
+                );
+              }).join("") +
+            '</div>' +
+            '<div style="height:430px;width:100%;position:relative;"><div id="corridor-evo-map" style="width:100%;height:100%;"></div></div>' +
+            '<div style="padding:1.25rem 1.4rem;display:grid;gap:0.85rem;">' +
+              corr.stages.map((st, sIdx) => {
+                const stStyle = STAGE_STYLE[st.stage_type] || STAGE_STYLE.bypass;
+                return (
+                  '<div class="corr-stage-card" data-focus-stage="' + sIdx + '" style="background:var(--bg);border:1px solid var(--rule);border-left:4px solid ' + stStyle.color + ';border-radius:10px;padding:1rem 1.15rem;cursor:pointer;transition:border-color 0.14s,box-shadow 0.14s;">' +
+                    '<div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.35rem;">' +
+                      '<div style="display:flex;align-items:center;gap:0.55rem;flex-wrap:wrap;">' +
+                        '<span style="font-family:var(--font-mono);font-size:0.7rem;font-weight:700;padding:0.12rem 0.5rem;border-radius:5px;background:' + stStyle.color + ';color:#ffffff;">' + esc(stStyle.label) + '</span>' +
+                        '<span style="font-family:var(--font-mono);font-size:0.78rem;font-weight:700;color:var(--ink);">' + esc(st.era) + '</span>' +
+                        (st.distance_mi ? '<span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--muted);">' + st.distance_mi + ' mi segment</span>' : '') +
+                      '</div>' +
+                      '<span style="font-family:var(--font-mono);font-size:0.73rem;color:var(--accent);font-weight:600;">Zoom to alignment &rarr;</span>' +
+                    '</div>' +
+                    '<h4 style="font-family:var(--font-serif);font-size:1.15rem;margin:0 0 0.35rem;">' + esc(st.title) + '</h4>' +
+                    '<p style="margin:0 0 0.7rem;font-size:0.88rem;color:var(--ink-soft);">' + esc(st.description) + '</p>' +
+                    '<div style="display:flex;flex-wrap:wrap;gap:0.45rem 1.25rem;font-family:var(--font-mono);font-size:0.72rem;color:var(--muted);">' +
+                      (st.lanes ? '<span><strong>Configuration:</strong> ' + esc(st.lanes) + '</span>' : '') +
+                      (st.relinquished_streets ? '<span><strong>Streets / Corridor:</strong> ' + esc(st.relinquished_streets) + '</span>' : '') +
+                      (st.cost_or_scale ? '<span><strong>Scale:</strong> ' + esc(st.cost_or_scale) + '</span>' : '') +
+                    '</div>' +
+                    (st.sources && st.sources.length
+                      ? '<div style="margin-top:0.55rem;">' + st.sources.map((src) => '<a href="' + esc(src.url) + '" target="_blank" rel="noopener" style="font-size:0.76rem;color:var(--accent);font-weight:600;margin-right:1rem;">' + esc(src.label) + ' &rarr;</a>').join("") + '</div>'
+                      : '') +
+                  '</div>'
+                );
+              }).join("") +
+            '</div>' +
+          '</article>';
+
+        studio.querySelectorAll("[data-corr-tab]").forEach((btn) => {
+          btn.addEventListener("click", () => renderCorridorStudio(Number(btn.dataset.corrTab)));
+        });
+
+        // Initialize Interactive Multi-Era Polyline Leaflet Map
+        if (typeof L !== "undefined") {
+          if (corrMap) { corrMap.remove(); corrMap = null; }
+          setTimeout(() => {
+            const mapEl = document.getElementById("corridor-evo-map");
+            if (!mapEl) return;
+            corrMap = L.map(mapEl, { center: corr.center, zoom: corr.zoom });
+            [corrTiles, corrLabels] = addEsriBasemap(corrMap, corrMode, state.theme === "dark");
+
+            const stageLayers = corr.stages.map((st) => {
+              const stStyle = STAGE_STYLE[st.stage_type] || STAGE_STYLE.bypass;
+              const line = L.polyline(st.polyline, {
+                color: stStyle.color,
+                weight: stStyle.weight,
+                opacity: 0.92,
+                dashArray: stStyle.dashArray || undefined,
+              }).addTo(corrMap);
+              line.bindTooltip(
+                "<strong>" + esc(st.era) + " · " + esc(stStyle.label) + "</strong><br/>" + esc(st.title),
+                { sticky: true }
+              );
+              return line;
+            });
+
+            const allGroup = L.featureGroup(stageLayers);
+            if (allGroup.getBounds().isValid()) {
+              corrMap.fitBounds(allGroup.getBounds().pad(0.12));
+            }
+
+            studio.querySelectorAll("[data-stage-toggle]").forEach((cb) => {
+              cb.addEventListener("change", () => {
+                const layer = stageLayers[Number(cb.dataset.stageToggle)];
+                if (!layer) return;
+                if (cb.checked) layer.addTo(corrMap);
+                else corrMap.removeLayer(layer);
+              });
+            });
+
+            studio.querySelectorAll("[data-focus-stage]").forEach((card) => {
+              card.addEventListener("click", (e) => {
+                if (e.target.tagName === "A") return;
+                const idx = Number(card.dataset.focusStage);
+                const layer = stageLayers[idx];
+                if (!layer) return;
+                if (!corrMap.hasLayer(layer)) layer.addTo(corrMap);
+                corrMap.fitBounds(layer.getBounds().pad(0.18), { maxZoom: 15 });
+                stageLayers.forEach((l, j) => l.setStyle({ opacity: j === idx ? 1 : 0.35, weight: j === idx ? 7.5 : 4 }));
+                mapEl.scrollIntoView({ behavior: "smooth", block: "center" });
+              });
+            });
+
+            studio.querySelectorAll("[data-cmode]").forEach((btn) => {
+              btn.addEventListener("click", () => {
+                corrMode = btn.dataset.cmode;
+                studio.querySelectorAll("[data-cmode]").forEach((b) => b.classList.toggle("active", b.dataset.cmode === corrMode));
+                if (corrTiles) corrMap.removeLayer(corrTiles);
+                if (corrLabels) corrMap.removeLayer(corrLabels);
+                [corrTiles, corrLabels] = addEsriBasemap(corrMap, corrMode, state.theme === "dark");
+              });
+            });
+          }, 70);
+        }
+      }
+
       function renderGuidesTab() {
+        renderCorridorStudio(corrActiveIdx);
         const el = document.getElementById("guides-gallery");
         if (!el || el.dataset.ready) return;
         el.dataset.ready = "1";

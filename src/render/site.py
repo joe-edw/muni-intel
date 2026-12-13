@@ -858,6 +858,7 @@ def render_chronicle_html(
     comparisons: list[dict[str, Any]] | None = None,
     ca_index_script: str | None = None,
     ca_index_meta: dict[str, Any] | None = None,
+    corridors_script: str | None = None,
 ) -> tuple[str, list[dict[str, Any]]]:
     """Render the Modern Civil Engineering Atlas (`docs/index.html`) and return (html, models)."""
     env = Environment(
@@ -1004,6 +1005,7 @@ def render_chronicle_html(
         comparison_count=len(resolved_comparisons),
         external_data_script=external_data_script,
         ca_index_script=ca_index_script,
+        corridors_script=corridors_script,
         has_statewide=bool(ca_index_script),
         ca_regions=ca_regions,
         signals_json=signals_json_safe,
@@ -1153,6 +1155,8 @@ def generate_public_archive(
             ca_index_meta = json.loads(ca_index_json_path.read_text(encoding="utf-8"))
             ca_index_script = "data/ca/index.js"
 
+        corridors_script = "data/corridors.js" if (data_dir / "corridors.js").exists() else None
+
         html, chronicle_models = render_chronicle_html(
             signals=signals,
             report_date=report_date,
@@ -1161,6 +1165,7 @@ def generate_public_archive(
             comparisons=comparisons,
             ca_index_script=ca_index_script,
             ca_index_meta=ca_index_meta,
+            corridors_script=corridors_script,
         )
         out_file.write_text(html, encoding="utf-8")
 
