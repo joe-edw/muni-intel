@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+output/*.md
+output/*.csv

@@ -1,0 +1,53 @@
+# Municipal Intelligence Pipeline — County Legistar Configurations
+#
+# Live endpoint verification notes (verified against https://webapi.legistar.com/v1/{slug}/Bodies):
+#   - Monterey County (`monterey`): LIVE (135 bodies; Board of Supervisors, Planning Commission,
+#     Capital Improvement Committee, Public Works Advisory Committee, Zoning Administrator).
+#   - Santa Clara County (`sccgov`, `santaclaracounty`, `scc`, `countysantaclara`): HTTP 403 Forbidden.
+#     Santa Clara County uses a custom meeting portal at sccgov.org rather than public Legistar Web API.
+#     Note: The `santaclara` Legistar slug belongs to the City of Santa Clara (not the County).
+#   - San Mateo County (`sanmateocounty`): LIVE neighboring Bay Area county (BOARD OF SUPERVISORS,
+#     PLANNING COMMISSION) substituted as the second live county target.
+
+counties:
+  - name: "Monterey County"
+    state: "CA"
+    legistar_slug: "monterey"
+    portal_base_url: "https://monterey.legistar.com"
+    body_ids:
+      - 138  # Board of Supervisors
+      - 205  # County of Monterey Planning Commission
+      - 258  # Planning Commission
+      - 140  # Capital Improvement Committee (Public Works / Capital Projects)
+      - 238  # County Service Area No. 45 Public Works Advisory Committee (Oak Hills)
+    body_keywords:
+      - "Board of Supervisors"
+      - "Planning Commission"
+      - "Public Works"
+      - "Capital Improvement"
+
+  - name: "San Mateo County"
+    state: "CA"
+    legistar_slug: "sanmateocounty"
+    portal_base_url: "https://sanmateocounty.legistar.com"
+    body_ids:
+      - 138  # BOARD OF SUPERVISORS
+      - 223  # PLANNING COMMISSION
+    body_keywords:
+      - "Board of Supervisors"
+      - "Planning Commission"
+      - "Public Works"
+
+  # Optional: City of Santa Clara (uses Legistar slug `santaclara`; disabled by default because
+  # it is a municipality rather than Santa Clara County).
+  # - name: "City of Santa Clara"
+  #   state: "CA"
+  #   legistar_slug: "santaclara"
+  #   portal_base_url: "https://santaclara.legistar.com"
+  #   body_ids:
+  #     - 138  # City Council and Authorities Concurrent
+  #     - 182  # Planning Commission
+  #   body_keywords:
+  #     - "Planning Commission"
+  #     - "City Council"
+  #     - "Public Works"

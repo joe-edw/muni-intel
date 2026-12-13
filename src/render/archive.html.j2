@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Municipal Intelligence Archive — California County Land Use, Public Works &amp; Contract Signals</title>
+  <meta name="description" content="Weekly California county commercial development, rezoning, CEQA, public works, and major procurement signals extracted from live Planning Commission and Board of Supervisors agendas." />
+  <meta property="og:title" content="Municipal Intelligence Archive — High-Priority County Signals" />
+  <meta property="og:description" content="{{ metrics.total_signals }} high-priority county signals totaling {{ metrics.total_contract_volume_usd | usd }} across {{ counties | join(', ') }}." />
+  <meta property="og:type" content="website" />
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --accent: #1d4ed8;
+      --accent-dark: #1e40af;
+      --accent-soft: #eff6ff;
+      --badge-high: #991b1b;
+      --badge-high-bg: #fef2f2;
+      --badge-mid: #1e40af;
+      --badge-mid-bg: #eff6ff;
+      --lock-bg: #f8fafc;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #1e3a8a 100%);
+      color: #f8fafc;
+      padding: 2.75rem 1.25rem 2.25rem;
+      border-bottom: 1px solid #1e293b;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #93c5fd;
+      margin-bottom: 0.5rem;
+    }
+
+    .hero h1 {
+      margin: 0 0 0.5rem;
+      font-size: clamp(1.6rem, 3.2vw, 2.35rem);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+
+    .hero p {
+      margin: 0;
+      color: #cbd5e1;
+      max-width: 680px;
+      font-size: 0.98rem;
+    }
+
+    .hero-meta {
+      margin-top: 1rem;
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: var(--accent);
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.88rem;
+      padding: 0.6rem 1.05rem;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      transition: background 0.15s ease, transform 0.1s ease;
+      white-space: nowrap;
+    }
+
+    .cta-btn:hover {
+      background: var(--accent-dark);
+    }
+
+    .cta-btn-sm {
+      padding: 0.42rem 0.8rem;
+      font-size: 0.82rem;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 0.9rem;
+      margin: -1.5rem auto 1.5rem;
+      position: relative;
+      z-index: 2;
+    }
+
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.15rem;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+
+    .metric-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 0.25rem;
+    }
+
+    .metric-value {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+
+    .filter-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.15rem;
+      margin-bottom: 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.9rem;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      min-width: 190px;
+      flex: 1 1 200px;
+    }
+
+    .filter-group label {
+      font-size: 0.76rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .filter-group select {
+      appearance: none;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 0.55rem 0.75rem;
+      font-size: 0.92rem;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .filter-status {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .reset-btn {
+      background: transparent;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 0.45rem 0.75rem;
+      font-size: 0.84rem;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .reset-btn:hover {
+      background: #f1f5f9;
+    }
+
+    .signal-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .signal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.35rem;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.65rem;
+      font-size: 0.82rem;
+    }
+
+    .score-badge {
+      display: inline-flex;
+      align-items: center;
+      font-weight: 700;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+    }
+
+    .score-critical {
+      background: var(--badge-high-bg);
+      color: var(--badge-high);
+      border: 1px solid #fecaca;
+    }
+
+    .score-high {
+      background: var(--badge-mid-bg);
+      color: var(--badge-mid);
+      border: 1px solid #bfdbfe;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 0.18rem 0.55rem;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: #334155;
+      font-weight: 600;
+    }
+
+    .pill-update {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fde68a;
+    }
+
+    .card-date {
+      color: var(--muted);
+      margin-left: auto;
+      font-weight: 500;
+    }
+
+    .signal-card h2 {
+      margin: 0 0 0.55rem;
+      font-size: 1.15rem;
+      line-height: 1.35;
+      color: var(--ink);
+    }
+
+    .signal-summary {
+      margin: 0 0 1rem;
+      color: #334155;
+      font-size: 0.95rem;
+    }
+
+    .pro-gate {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      background: var(--lock-bg);
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 0.8rem 1rem;
+    }
+
+    .pro-gate-fields {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem 1.25rem;
+      font-size: 0.83rem;
+      color: var(--muted);
+    }
+
+    .pro-gate-fields strong {
+      color: var(--ink);
+    }
+
+    .empty-state {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2.25rem;
+      text-align: center;
+      color: var(--muted);
+      display: none;
+    }
+
+    .subscribe-box {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: var(--radius);
+      padding: 2rem 1.5rem;
+      margin: 2rem 0 2.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.25rem;
+    }
+
+    .subscribe-box h3 {
+      margin: 0 0 0.35rem;
+      font-size: 1.25rem;
+    }
+
+    .subscribe-box p {
+      margin: 0;
+      color: #cbd5e1;
+      max-width: 640px;
+      font-size: 0.93rem;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.5rem 0 2.5rem;
+      color: var(--muted);
+      font-size: 0.84rem;
+      text-align: center;
+    }
+
+    @media (max-width: 640px) {
+      .hero {
+        padding: 2rem 0.5rem 2.25rem;
+      }
+      .card-date {
+        margin-left: 0;
+      }
+      .filter-status {
+        margin-left: 0;
+        width: 100%;
+        justify-content: space-between;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="hero-top">
+        <div>
+          <span class="eyebrow">California Municipal Intelligence · Public Archive</span>
+          <h1>County Land Use, Public Works &amp; Contract Signals</h1>
+          <p>
+            High-priority commercial development, zoning, CEQA, infrastructure, and procurement signals
+            extracted weekly from live California county Planning Commission and Board of Supervisors agendas.
+          </p>
+          <div class="hero-meta">
+            Issue <strong>{{ issue_id }}</strong> · Updated {{ report_date }} · Showing all signals scored ≥ 7/10 (newest first)
+          </div>
+        </div>
+        <a href="{{ upgrade_url }}" class="cta-btn">Unlock Pro Data</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="metrics-grid" aria-label="Weekly Metrics">
+      <div class="metric-card">
+        <div class="metric-label">Tracked Contract Volume</div>
+        <div class="metric-value">{{ metrics.total_contract_volume_usd | usd_compact }}</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">High-Priority Signals (≥ 7)</div>
+        <div class="metric-value">{{ metrics.total_signals }}</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Zoning &amp; CEQA Signals</div>
+        <div class="metric-value">{{ metrics.zoning_and_ceqa_count }}</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Public Works Signals</div>
+        <div class="metric-value">{{ metrics.public_works_count }}</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Contract / Procurement</div>
+        <div class="metric-value">{{ metrics.contract_count }}</div>
+      </div>
+    </section>
+
+    <section class="filter-bar" aria-label="Filter Signals">
+      <div class="filter-group">
+        <label for="county-filter">County</label>
+        <select id="county-filter">
+          <option value="">All Counties ({{ counties | length }})</option>
+          {% for county in counties %}
+          <option value="{{ county }}">{{ county }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="category-filter">Category</label>
+        <select id="category-filter">
+          <option value="">All Categories ({{ categories | length }})</option>
+          {% for category in categories %}
+          <option value="{{ category }}">{{ category }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-status">
+        <span id="visible-count">Showing {{ signals | length }} of {{ signals | length }} signals</span>
+        <button type="button" id="reset-filters" class="reset-btn">Reset</button>
+      </div>
+    </section>
+
+    <section class="signal-list" id="signal-list" aria-label="High-Priority Signals">
+      {% for sig in signals %}
+      <article
+        class="signal-card"
+        data-county="{{ sig.county_name }}"
+        data-category="{{ sig.category }}"
+      >
+        <div class="card-header">
+          <span class="score-badge {{ 'score-critical' if sig.signal_score >= 9 else 'score-high' }}">
+            Score {{ sig.signal_score }}/10
+          </span>
+          <span class="pill">{{ sig.county_name }}</span>
+          <span class="pill">{{ sig.category }}</span>
+          {% if sig.is_update %}
+          <span class="pill pill-update">[UPDATE]</span>
+          {% endif %}
+          <time class="card-date" datetime="{{ sig.event_date }}">Meeting: {{ sig.event_date }}</time>
+        </div>
+
+        <h2>{{ sig.free_headline }}</h2>
+        <p class="signal-summary">{{ sig.free_summary }}</p>
+
+        <div class="pro-gate">
+          <div class="pro-gate-fields">
+            <span><strong>APNs:</strong> Locked</span>
+            <span><strong>Vendors / Developers:</strong> Locked</span>
+            <span><strong>Direct Source PDF &amp; CSV:</strong> Locked</span>
+          </div>
+          <a href="{{ upgrade_url }}" class="cta-btn cta-btn-sm">Unlock Pro Data</a>
+        </div>
+      </article>
+      {% endfor %}
+    </section>
+
+    <div class="empty-state" id="empty-state">
+      No signals match the selected County and Category filters.
+    </div>
+
+    <section class="subscribe-box" id="subscribe" aria-label="Pro Tier Access">
+      <div>
+        <h3>Get Full Pro Briefs &amp; Weekly CSV Exports</h3>
+        <p>
+          Pro subscribers receive every Friday brief unlocked with APNs, exact vendor and developer entities,
+          contract valuations, hearing/bid dates, verbatim source quotes, 1-click PDF links, and the full
+          <code>signals_pro.csv</code> export (score ≥ 5).
+        </p>
+      </div>
+      <a href="{{ upgrade_url }}" class="cta-btn">Unlock Pro Data</a>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      Municipal Intelligence Pipeline · Static Public Archive · Generated {{ generated_at_utc }} UTC
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const countySelect = document.getElementById("county-filter");
+      const categorySelect = document.getElementById("category-filter");
+      const resetBtn = document.getElementById("reset-filters");
+      const cards = Array.from(document.querySelectorAll(".signal-card"));
+      const countEl = document.getElementById("visible-count");
+      const emptyEl = document.getElementById("empty-state");
+      const total = cards.length;
+
+      function applyFilters() {
+        const selectedCounty = countySelect.value;
+        const selectedCategory = categorySelect.value;
+        let visible = 0;
+
+        for (const card of cards) {
+          const matchCounty = !selectedCounty || card.dataset.county === selectedCounty;
+          const matchCategory = !selectedCategory || card.dataset.category === selectedCategory;
+          const show = matchCounty && matchCategory;
+          card.style.display = show ? "" : "none";
+          if (show) visible += 1;
+        }
+
+        countEl.textContent = "Showing " + visible + " of " + total + " signals";
+        emptyEl.style.display = visible === 0 ? "block" : "none";
+      }
+
+      countySelect.addEventListener("change", applyFilters);
+      categorySelect.addEventListener("change", applyFilters);
+      resetBtn.addEventListener("click", function () {
+        countySelect.value = "";
+        categorySelect.value = "";
+        applyFilters();
+      });
+    })();
+  </script>
+</body>
+</html>
