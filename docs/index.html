@@ -2689,33 +2689,105 @@
         if (!panel) return;
         const baseName = String(item.headline || "").split("—")[0].replace(/\([^)]*\)/g, "").trim();
         if (!baseName || baseName.length < 4) { panel.style.display = "none"; return; }
-        // Skip generic local bridge names like "Creek" unless distinctive
-        const queryTerm = baseName + (baseName.toLowerCase().includes("california") ? "" : " California");
+        const wikiTitle = inferWikiTitle(item);
+        const rnum = item.route_num ? String(item.route_num) : null;
         const heroUrl = (item.media && item.media.image_url) || "";
+
+        // Strict relevance & exclusion guards so off-topic items (e.g. SR-25 rifle, 25-cent murals) NEVER appear
+        const OFF_TOPIC_RE = /\b(?:rifle|armament|carbine|firearm|pistol|revolver|gun|weapon|ammunition|scrapbook|coca-cola|graffiti|mural|reptiles|amphibians|species|botany|zoology|banner|cookbook)\b/i;
+        const UI_ASSET_RE = /(?:shield|svg|icon|logo|flag|symbol|commons-logo|mutcd|jct|route_marker|blank|locator|location_map|red_pog|question_book|ambox|edit-clear|stub|merge-arrows|folder)/i;
+        const exactRouteRe = rnum
+          ? new RegExp("\\b(?:california\\s+state\\s+route|state\\s+route|state\\s+highway|u\\.?s\\.?\\s+route|interstate|highway|hwy|route|ca)[\\s-]*" + rnum + "\\b", "i")
+          : null;
+        const locRouteRe = rnum
+          ? new RegExp("\\b(?:state\\s+highway|state\\s+route|u\\.?s\\.?\\s+route|interstate|highway|route)\\s+" + rnum + "\\b", "i")
+          : null;
 
         panel.style.display = "block";
         panel.innerHTML =
           '<div class="mono-panel-head"><span class="mono-panel-title">Archival Photography &amp; HABS/HAER Engineering Records</span>' +
-          '<span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--muted);">Searching Wikimedia Commons &amp; Library of Congress...</span></div>';
+          '<span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--muted);">Loading verified archive images...</span></div>';
 
+        const quotedCommons = rnum ? ('"' + baseName + '"') : ('"' + baseName + '" California');
+        const quotedLoc = rnum ? ('"State Highway ' + rnum + '" California') : ('"' + baseName + '" California');
+
+        const wikiImgUrl = wikiTitle
+          ? ("https://en.wikipedia.org/w/api.php?action=query&titles=" + encodeURIComponent(wikiTitle) +
+             "&redirects=1&generator=images&gimlimit=20&prop=imageinfo&iiprop=url|size|extmetadata|mime&iiurlwidth=640&format=json&origin=*")
+          : null;
         const commonsUrl =
-          "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=" + encodeURIComponent(baseName) +
-          "&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url|size|extmetadata|mime&iiurlwidth=640&format=json&origin=*";
+          "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=" + encodeURIComponent(quotedCommons) +
+          "&gsrnamespace=6&gsrlimit=10&prop=imageinfo&iiprop=url|size|extmetadata|mime&iiurlwidth=640&format=json&origin=*";
         const locUrl =
-          "https://www.loc.gov/pictures/search/?q=" + encodeURIComponent(queryTerm) + "&fo=json&c=6";
+          "https://www.loc.gov/pictures/search/?q=" + encodeURIComponent(quotedLoc) + "&fo=json&c=6";
 
         const cards = [];
         const seenUrls = new Set([heroUrl]);
+        const seenTitles = new Set();
 
-        const [commonsRes, locRes] = await Promise.allSettled([
-          fetch(commonsUrl).then((r) => (r.ok ? r.json() : null)),
+        const [wikiRes, locRes, commonsRes] = await Promise.allSettled([
+          wikiImgUrl ? fetch(wikiImgUrl).then((r) => (r.ok ? r.json() : null)) : Promise.resolve(null),
           fetch(locUrl).then((r) => (r.ok ? r.json() : null)),
+          fetch(commonsUrl).then((r) => (r.ok ? r.json() : null)),
         ]);
         if (token !== monoLoadToken) return;
 
-        // 1. Library of Congress HABS/HAER & Prints/Photographs
+        function pushWikiOrCommonsPage(p, sourceLabel, requireStrictMatch) {
+          const info = (p.imageinfo && p.imageinfo[0]) || null;
+          if (!info) return;
+          if (!/^image\/(jpeg|png|webp)$/.test(info.mime || "")) return;
+          if (Number(info.width || 0) < 380) return;
+          const title = String(p.title || "").replace(/^File:/i, "");
+          if (UI_ASSET_RE.test(title)) return;
+          if (requireStrictMatch && /\b(map|sign|chart|diagram|seal)\b/i.test(title)) return;
+          const img = info.thumburl || info.url || "";
+          const normTitle = title.toLowerCase();
+          if (!img || seenUrls.has(img) || seenTitles.has(normTitle)) return;
+
+          const meta = info.extmetadata || {};
+          const desc = stripHtmlTags((meta.ImageDescription && meta.ImageDescription.value) || "") || title;
+          const combined = title + " " + desc;
+          if (OFF_TOPIC_RE.test(combined)) return;
+          if (requireStrictMatch) {
+            if (exactRouteRe) {
+              if (!exactRouteRe.test(combined)) return;
+            } else if (!combined.toLowerCase().includes(baseName.toLowerCase())) {
+              return;
+            }
+          }
+
+          seenUrls.add(img);
+          seenTitles.add(normTitle);
+          const dtRaw = stripHtmlTags((meta.DateTimeOriginal && meta.DateTimeOriginal.value) || "");
+          const ym = (title + " " + dtRaw + " " + desc).match(/\b(18\d{2}|19\d{2}|20[0-2]\d)\b/);
+          cards.push({
+            img,
+            link: info.descriptionurl || ("https://commons.wikimedia.org/wiki/File:" + encodeURIComponent(title.replace(/ /g, "_"))),
+            source: sourceLabel,
+            date: ym ? ym[1] : "Archival Record",
+            caption: desc.slice(0, 140),
+          });
+        }
+
+        // 1. Human-curated images embedded directly in this structure's Wikipedia article (highest precision!)
+        if (wikiRes.status === "fulfilled" && wikiRes.value && wikiRes.value.query && wikiRes.value.query.pages) {
+          for (const p of Object.values(wikiRes.value.query.pages)) {
+            pushWikiOrCommonsPage(p, "Wikipedia Article Media", false);
+            if (cards.length >= 4) break;
+          }
+        }
+
+        // 2. Strictly verified Library of Congress HABS/HAER & Prints/Photographs
         if (locRes.status === "fulfilled" && locRes.value && Array.isArray(locRes.value.results)) {
+          let locCount = 0;
           for (const r of locRes.value.results) {
+            const title = String(r.title || "");
+            if (OFF_TOPIC_RE.test(title)) continue;
+            if (locRouteRe) {
+              if (!locRouteRe.test(title)) continue;
+            } else if (!title.toLowerCase().includes(baseName.toLowerCase())) {
+              continue;
+            }
             const img = (r.image && (r.image.full || r.image.thumb)) || "";
             const link = (r.links && r.links.item) || "";
             if (!img || !link || seenUrls.has(img) || img.includes("group.gif") || img.includes("notdigitized")) continue;
@@ -2725,34 +2797,17 @@
               link: link.startsWith("//") ? "https:" + link : link,
               source: "Library of Congress · HABS/HAER",
               date: String(r.created_published_date || "LOC Archive").slice(0, 40),
-              caption: String(r.title || baseName).slice(0, 140),
+              caption: title.slice(0, 140),
             });
-            if (cards.length >= 4) break;
+            locCount++;
+            if (locCount >= 4 || cards.length >= 8) break;
           }
         }
 
-        // 2. Wikimedia Commons Archival Photographs
-        if (commonsRes.status === "fulfilled" && commonsRes.value && commonsRes.value.query && commonsRes.value.query.pages) {
+        // 3. Strictly verified exact-phrase Wikimedia Commons results
+        if (cards.length < 8 && commonsRes.status === "fulfilled" && commonsRes.value && commonsRes.value.query && commonsRes.value.query.pages) {
           for (const p of Object.values(commonsRes.value.query.pages)) {
-            const info = (p.imageinfo && p.imageinfo[0]) || null;
-            if (!info) continue;
-            if (!/^image\/(jpeg|png|webp)$/.test(info.mime || "")) continue;
-            const title = String(p.title || "").replace(/^File:/i, "");
-            if (/(map|logo|shield|svg|icon|diagram|sign|chart)/i.test(title)) continue;
-            const img = info.thumburl || info.url || "";
-            if (!img || seenUrls.has(img)) continue;
-            seenUrls.add(img);
-            const meta = info.extmetadata || {};
-            const desc = stripHtmlTags((meta.ImageDescription && meta.ImageDescription.value) || "") || title;
-            const dtRaw = stripHtmlTags((meta.DateTimeOriginal && meta.DateTimeOriginal.value) || "");
-            const ym = (title + " " + dtRaw + " " + desc).match(/\b(18\d{2}|19\d{2}|20[0-2]\d)\b/);
-            cards.push({
-              img,
-              link: info.descriptionurl || ("https://commons.wikimedia.org/wiki/File:" + encodeURIComponent(title.replace(/ /g, "_"))),
-              source: "Wikimedia Commons",
-              date: ym ? ym[1] : "Commons Archive",
-              caption: desc.slice(0, 140),
-            });
+            pushWikiOrCommonsPage(p, "Wikimedia Commons", true);
             if (cards.length >= 8) break;
           }
         }
@@ -2763,8 +2818,8 @@
         }
         panel.innerHTML =
           '<div class="mono-panel-head">' +
-            '<span class="mono-panel-title">Archival Photography &amp; HABS/HAER Engineering Records (' + cards.length + ')</span>' +
-            '<a href="https://www.loc.gov/pictures/search/?q=' + encodeURIComponent(queryTerm) + '" target="_blank" rel="noopener" style="font-size:0.75rem;color:var(--accent);font-weight:600;">Search Full Library of Congress Archive &rarr;</a>' +
+            '<span class="mono-panel-title">Verified Archival Photography &amp; HABS/HAER Records (' + cards.length + ')</span>' +
+            '<a href="https://www.loc.gov/pictures/search/?q=' + encodeURIComponent(quotedLoc) + '" target="_blank" rel="noopener" style="font-size:0.75rem;color:var(--accent);font-weight:600;">Search Library of Congress Archive &rarr;</a>' +
           '</div>' +
           '<div class="mono-panel-body">' +
             '<div class="archival-grid">' +
