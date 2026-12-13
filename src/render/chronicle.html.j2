@@ -1145,6 +1145,9 @@
 
       <nav class="primary-nav" aria-label="Primary Sections">
         <button type="button" class="nav-tab active" data-tab="atlas">Explore Atlas</button>
+        {% if has_statewide %}
+        <button type="button" class="nav-tab" data-tab="counties">{{ county_total }} Counties</button>
+        {% endif %}
         <button type="button" class="nav-tab" data-tab="map">Regional Map</button>
         {% if comparison_count > 0 %}
         <button type="button" class="nav-tab" data-tab="compare">Before &amp; After</button>
@@ -1178,23 +1181,44 @@
     <!-- LEVEL 1: DISCIPLINES LANDING -->
     <div id="level-1" class="wrap">
       <section class="hero-block">
-        <div class="hero-kicker">California Civil Engineering &amp; Civic Archive &middot; {{ span_label }}</div>
-        <h1>How California's Counties Were Engineered, Structure by Structure</h1>
+        <div class="hero-kicker">California Civil Engineering &amp; Civic Archive &middot; {{ county_total }} Counties &middot; {{ span_label }}</div>
+        <h1>How California Was Engineered, Structure by Structure</h1>
         <p class="hero-deck">
+          {% if has_statewide %}
+          Explore {{ "{:,}".format(total_records) }} documented bridges, dams, highways, wharves, airports, and civic landmarks across all {{ county_total }} California counties. Select a county or expand an engineering discipline below.
+          {% else %}
           Choose an engineering discipline below to expand into corridors, bridge systems, wharves, dams, and
           historic civic landmarks across {{ counties | join(' and ') }}.
+          {% endif %}
         </p>
         <div class="hero-controls">
+          {% if has_statewide %}
+          <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
+            <select id="ca-county-select" class="sort-select" style="margin:0;padding:0.52rem 0.9rem;font-size:0.86rem;font-weight:600;border-color:var(--rule-strong);" aria-label="Select California County">
+              <option value="">All of California · {{ county_total }} Counties ({{ "{:,}".format(total_records) }})</option>
+              {% for region_name, r_counties in ca_regions.items() %}
+              <optgroup label="{{ region_name }}">
+                {% for cm in r_counties %}
+                <option value="{{ cm.slug }}">{{ cm.name }} ({{ "{:,}".format(cm.total) }})</option>
+                {% endfor %}
+              </optgroup>
+              {% endfor %}
+            </select>
+            <button type="button" class="btn-outline" id="browse-counties-btn">Browse All {{ county_total }} Counties &rarr;</button>
+            <span id="shard-status" style="font-family:var(--font-mono);font-size:0.74rem;color:var(--accent);display:none;">Loading county...</span>
+          </div>
+          {% else %}
           <div class="county-pills" role="tablist" aria-label="Filter by County">
             <button type="button" class="county-pill active" data-county="">All Counties ({{ total_records }})</button>
             {% for county, cnt in county_counts %}
             <button type="button" class="county-pill" data-county="{{ county }}">{{ county }} ({{ cnt }})</button>
             {% endfor %}
           </div>
+          {% endif %}
 
           <div class="hero-search">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-            <input type="search" id="landing-search" placeholder="Search Bixby Bridge, Highway 1, Wharf, 1932..." aria-label="Search civil engineering archive" />
+            <input type="search" id="landing-search" placeholder="Search Golden Gate, Oroville Dam, Bixby Bridge, Wharf..." aria-label="Search civil engineering archive" />
           </div>
         </div>
       </section>
@@ -1211,8 +1235,8 @@
       <!-- Level 1 High-Level Civil Engineering Disciplines -->
       <section id="disciplines-section" aria-label="Civil Engineering Disciplines">
         <div class="sec-head">
-          <span class="sec-label">Level 1 &middot; Engineering Disciplines</span>
-          <span class="sec-sub">{{ total_records }} curated structures &middot; {{ geocoded_count }} GPS-mapped &middot; {{ photo_count }} archival photographs</span>
+          <span class="sec-label" id="l1-sec-label">Level 1 &middot; Engineering Disciplines</span>
+          <span class="sec-sub" id="l1-sec-sub">{{ "{:,}".format(total_records) }} curated structures &middot; {{ "{:,}".format(geocoded_count) }} GPS-mapped &middot; {{ "{:,}".format(photo_count) }} archival photographs</span>
         </div>
 
         <div class="discipline-grid" id="bucket-grid">
@@ -1258,6 +1282,25 @@
   </main>
 
   <!-- ===================================================================
+       TAB: ALL 58 CALIFORNIA COUNTIES DIRECTORY
+       =================================================================== -->
+  {% if has_statewide %}
+  <section id="tab-counties" class="tab-view wrap" style="padding-top:2.2rem;padding-bottom:3.5rem;" aria-label="California 58-County Civil Engineering Directory">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:1rem;padding-bottom:1.5rem;border-bottom:1px solid var(--rule);margin-bottom:1.75rem;">
+      <div>
+        <div class="hero-kicker">Statewide Jurisdiction Directory &middot; {{ county_total }} Counties</div>
+        <h2 style="font-family:var(--font-serif);font-size:2.1rem;margin:0 0 0.4rem;">Explore Any California County</h2>
+        <p style="color:var(--ink-soft);margin:0;max-width:640px;">
+          Select a county to load its full catalog of Caltrans bridges, USACE dams, highways, wharves, and historic civil landmarks on demand.
+        </p>
+      </div>
+      <input type="search" id="county-dir-search" placeholder="Filter counties (e.g., Los Angeles, Shasta, Marin)..." style="background:var(--surface);border:1px solid var(--rule-strong);color:var(--ink);border-radius:8px;padding:0.5rem 0.9rem;font-size:0.85rem;width:min(320px,100%);" />
+    </div>
+    <div id="counties-directory-body"></div>
+  </section>
+  {% endif %}
+
+  <!-- ===================================================================
        TAB 2: REGIONAL MAP + PLAYABLE TIME-LAPSE
        =================================================================== -->
   <section id="tab-map" class="tab-view" aria-label="Regional Infrastructure Map">
@@ -1271,10 +1314,21 @@
             {% endfor %}
           </select>
           <select id="rmap-county" class="sort-select" style="margin:0;">
+            {% if has_statewide %}
+            <option value="">Statewide Icons + 58 Counties</option>
+            {% for region_name, r_counties in ca_regions.items() %}
+            <optgroup label="{{ region_name }}">
+              {% for cm in r_counties %}
+              <option value="{{ cm.slug }}">{{ cm.name }} ({{ "{:,}".format(cm.total) }})</option>
+              {% endfor %}
+            </optgroup>
+            {% endfor %}
+            {% else %}
             <option value="">All Counties</option>
             {% for county, cnt in county_counts %}
             <option value="{{ county }}">{{ county }}</option>
             {% endfor %}
+            {% endif %}
           </select>
           <button type="button" class="era-chip" id="rmap-sat-btn">Satellite</button>
           <button type="button" class="era-chip" id="rmap-era-color-btn">Color by Era</button>
@@ -1345,6 +1399,9 @@
   </div>
 
   <!-- DATA PAYLOADS -->
+  {% if ca_index_script %}
+  <script src="{{ ca_index_script }}"></script>
+  {% endif %}
   {% if external_data_script %}
   <script src="{{ external_data_script }}"></script>
   {% else %}
@@ -1363,7 +1420,8 @@
     (function () {
       const PAGE_SIZE = 36;
 
-      const entries = Array.isArray(window.__CHRONICLE_DATA__)
+      const caIndex = window.__CA_ATLAS_INDEX__ || null;
+      const baseChronicle = Array.isArray(window.__CHRONICLE_DATA__)
         ? window.__CHRONICLE_DATA__
         : JSON.parse((document.getElementById("chronicle-data") || {}).textContent || "[]");
       const disciplines = JSON.parse((document.getElementById("disciplines-data") || {}).textContent || "[]");
@@ -1371,16 +1429,56 @@
       const guides = JSON.parse((document.getElementById("guides-data") || {}).textContent || "[]");
       const histogram = JSON.parse((document.getElementById("histogram-data") || {}).textContent || "[]");
 
+      const countyMetaBySlug = new Map((caIndex ? caIndex.counties : []).map((c) => [c.slug, c]));
+      const shardCache = window.__CA_SHARDS__ || {};
+      window.__CA_SHARDS__ = shardCache;
+
       const entryById = new Map();
-      const geocodedAll = [];
-      for (const e of entries) {
-        e._search = (
-          (e.year || "") + " " + (e.headline || "") + " " + (e.summary || "") + " " +
-          (e.county_name || "") + " " + (e.corridor || "") + " " + (e.bucket_label || "") + " " +
-          (e.sub_label || "") + " " + (e.bridge_no || "") + " " + (e.zoning_plain || "")
-        ).toLowerCase();
+      let entries = [];
+      let geocodedAll = [];
+
+      function indexRecord(e) {
+        if (!e._search) {
+          e._search = (
+            (e.year || "") + " " + (e.headline || "") + " " + (e.summary || "") + " " +
+            (e.county_name || "") + " " + (e.corridor || "") + " " + (e.bucket_label || "") + " " +
+            (e.sub_label || "") + " " + (e.bridge_no || "") + " " + (e.zoning_plain || "")
+          ).toLowerCase();
+        }
         entryById.set(String(e.id), e);
-        if (e.lat != null && e.lon != null) geocodedAll.push(e);
+      }
+
+      function setActiveDataset(list) {
+        entries = list;
+        geocodedAll = [];
+        for (const e of entries) {
+          indexRecord(e);
+          if (e.lat != null && e.lon != null) geocodedAll.push(e);
+        }
+      }
+
+      // Initialize: Statewide featured icons (plus local deep records) when CA index exists, else chronicle_data
+      if (caIndex && Array.isArray(caIndex.featured) && caIndex.featured.length > 0) {
+        setActiveDataset(caIndex.featured);
+      } else {
+        setActiveDataset(baseChronicle);
+      }
+
+      function loadCountyShard(slug) {
+        if (!slug) {
+          return Promise.resolve(caIndex ? caIndex.featured : baseChronicle);
+        }
+        if (Array.isArray(shardCache[slug])) {
+          return Promise.resolve(shardCache[slug]);
+        }
+        return new Promise((resolve, reject) => {
+          const s = document.createElement("script");
+          s.src = "data/ca/" + encodeURIComponent(slug) + ".js";
+          s.async = true;
+          s.onload = () => resolve(Array.isArray(shardCache[slug]) ? shardCache[slug] : []);
+          s.onerror = () => reject(new Error("Failed to load county shard: " + slug));
+          document.head.appendChild(s);
+        });
       }
 
       const discByKey = new Map(disciplines.map((d) => [d.key, d]));
@@ -1410,6 +1508,7 @@
         tab: "atlas",
         theme: localStorage.getItem("civilatlas_v3_theme") || "light",
         county: "",
+        countySlug: "",
         level: 1, // 1=Disciplines, 2=Sub-buckets, 3=Collection, 4=Monograph
         bucketKey: null,
         subKey: null, // null when viewing all inside bucket
@@ -1577,10 +1676,61 @@
 
       // LEVEL 1: Update Discipline Counts When County Changes
       function updateLevel1Counts() {
+        const cm = state.countySlug ? countyMetaBySlug.get(state.countySlug) : null;
+        const lblEl = document.getElementById("l1-sec-label");
+        const subEl = document.getElementById("l1-sec-sub");
+
+        if (caIndex && !state.countySlug) {
+          if (lblEl) lblEl.textContent = "Level 1 · California Engineering Disciplines (58 Counties)";
+          if (subEl) subEl.textContent = caIndex.total_records.toLocaleString() + " statewide structures · " + caIndex.total_geocoded.toLocaleString() + " GPS-mapped · " + caIndex.total_photos.toLocaleString() + " archival photos";
+          for (const d of disciplines) {
+            const cnt = (caIndex.buckets && caIndex.buckets[d.key]) || 0;
+            const el = document.querySelector('[data-disc-count="' + d.key + '"]');
+            if (el) el.textContent = cnt.toLocaleString() + " statewide" + (d.span ? " · " + d.span : "");
+          }
+          return;
+        }
+        if (cm) {
+          if (lblEl) lblEl.textContent = "Level 1 · " + cm.name + " Disciplines (" + cm.region + ")";
+          if (subEl) subEl.textContent = cm.total.toLocaleString() + " structures · " + cm.mapped.toLocaleString() + " GPS-mapped · " + (cm.span || "California");
+        }
         for (const d of disciplines) {
           const cnt = entries.filter((e) => e.bucket_key === d.key && (!state.county || e.county_name === state.county)).length;
           const el = document.querySelector('[data-disc-count="' + d.key + '"]');
-          if (el) el.textContent = cnt + " records" + (d.span ? " · " + d.span : "");
+          if (el) el.textContent = cnt.toLocaleString() + " records" + (d.span ? " · " + d.span : "");
+        }
+      }
+
+      async function selectCaliforniaCounty(slug, targetTab) {
+        const statusEl = document.getElementById("shard-status");
+        const selEl = document.getElementById("ca-county-select");
+        const rmapSel = document.getElementById("rmap-county");
+        if (statusEl) statusEl.style.display = "inline";
+
+        try {
+          const list = await loadCountyShard(slug);
+          state.countySlug = slug || "";
+          const cm = slug ? countyMetaBySlug.get(slug) : null;
+          state.county = cm ? cm.name : "";
+          setActiveDataset(list);
+          if (selEl) selEl.value = state.countySlug;
+          if (rmapSel && caIndex) rmapSel.value = state.countySlug;
+        } finally {
+          if (statusEl) statusEl.style.display = "none";
+        }
+
+        if (targetTab) {
+          switchTab(targetTab);
+        }
+        if (state.tab === "map") {
+          renderRegionalMarkers(true);
+        } else if (state.level === 2 && state.bucketKey) {
+          showLevel2(state.bucketKey);
+        } else if (state.level === 3 && state.bucketKey) {
+          showLevel3(state.bucketKey, state.subKey);
+        } else {
+          showLevel1();
+          triggerLandingSearch();
         }
       }
 
@@ -1626,16 +1776,27 @@
         }).join("");
 
         const container = document.getElementById("level-2");
+        const statewideBanner = (caIndex && !state.countySlug)
+          ? '<div style="background:var(--accent-soft);border:1px solid var(--rule);border-radius:10px;padding:0.85rem 1.1rem;margin-bottom:1.5rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;font-size:0.85rem;">' +
+              '<span>Showing <strong>Statewide Iconic Highlights</strong> across California. Select any of the <strong>58 counties</strong> to inspect every Caltrans bridge, USACE dam &amp; structure locally.</span>' +
+              '<button type="button" class="btn-primary" id="l2-pick-county-btn">Choose a California County &rarr;</button>' +
+            '</div>'
+          : "";
+
         container.innerHTML =
           '<div class="level-header">' +
             '<div>' +
-              '<div class="sec-label">Level 2 &middot; Sub-Collections' + (state.county ? ' &middot; ' + esc(state.county) : '') + '</div>' +
+              '<div class="sec-label">Level 2 &middot; Sub-Collections' + (state.county ? ' &middot; ' + esc(state.county) : ' &middot; Statewide Highlights') + '</div>' +
               '<h2>' + esc(d.label) + '</h2>' +
               '<p>' + esc(d.description) + '</p>' +
             '</div>' +
-            '<button type="button" class="btn-outline" id="view-all-bucket-btn">View all ' + scopedAll.length + ' records &rarr;</button>' +
+            '<button type="button" class="btn-outline" id="view-all-bucket-btn">View all ' + scopedAll.length.toLocaleString() + ' records &rarr;</button>' +
           '</div>' +
+          statewideBanner +
           '<div class="sub-grid">' + subCardsHtml + '</div>';
+
+        const pickBtn = document.getElementById("l2-pick-county-btn");
+        if (pickBtn) pickBtn.addEventListener("click", () => switchTab("counties"));
 
         container.querySelectorAll("[data-open-sub]").forEach((btn) => {
           btn.addEventListener("click", () => showLevel3(bucketKey, btn.dataset.openSub));
@@ -2082,6 +2243,56 @@
         });
       }
 
+      function renderCountiesTab(filterQ) {
+        const body = document.getElementById("counties-directory-body");
+        if (!body || !caIndex) return;
+        const q = (filterQ || "").trim().toLowerCase();
+        const regionOrder = [
+          "Bay Area",
+          "Central Coast",
+          "Southern California",
+          "Central Valley",
+          "Sacramento Valley",
+          "Sierra & Gold Country",
+          "Northern California",
+        ];
+        const grouped = new Map();
+        for (const c of caIndex.counties) {
+          if (q && !(c.name.toLowerCase().includes(q) || c.region.toLowerCase().includes(q))) continue;
+          if (!grouped.has(c.region)) grouped.set(c.region, []);
+          grouped.get(c.region).push(c);
+        }
+        const sections = [];
+        for (const reg of regionOrder) {
+          const list = grouped.get(reg);
+          if (!list || !list.length) continue;
+          sections.push(
+            '<div style="margin-bottom:2rem;">' +
+              '<div class="sec-head"><span class="sec-label">' + esc(reg) + ' &middot; ' + list.length + ' Counties</span></div>' +
+              '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:0.8rem;">' +
+                list.map((c) =>
+                  '<button type="button" data-pick-county="' + esc(c.slug) + '" style="background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:0.9rem 1rem;text-align:left;cursor:pointer;color:var(--ink);display:flex;flex-direction:column;gap:0.25rem;box-shadow:var(--shadow-sm);transition:border-color 0.14s,transform 0.14s;">' +
+                    '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:0.5rem;">' +
+                      '<strong style="font-family:var(--font-serif);font-size:1.05rem;">' + esc(c.name) + '</strong>' +
+                      '<span style="font-family:var(--font-mono);font-size:0.74rem;color:var(--accent);font-weight:600;">' + c.total.toLocaleString() + '</span>' +
+                    '</div>' +
+                    '<div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--muted);">' +
+                      ((c.buckets && c.buckets.bridges) || 0).toLocaleString() + ' bridges &middot; ' +
+                      ((c.buckets && c.buckets.wharves_water) || 0).toLocaleString() + ' dams/water' +
+                    '</div>' +
+                    '<div style="font-size:0.73rem;color:var(--muted);margin-top:0.2rem;">' + esc(c.span || "California") + ' &rarr;</div>' +
+                  '</button>'
+                ).join("") +
+              '</div>' +
+            '</div>'
+          );
+        }
+        body.innerHTML = sections.join("") || '<div style="padding:2rem;color:var(--muted);">No counties match that filter.</div>';
+        body.querySelectorAll("[data-pick-county]").forEach((btn) => {
+          btn.addEventListener("click", () => selectCaliforniaCounty(btn.dataset.pickCounty, "atlas"));
+        });
+      }
+
       // Top-Level Tab Switcher
       function switchTab(tabName, keepLevel) {
         state.tab = tabName;
@@ -2091,7 +2302,9 @@
         if (tabName === "atlas" && !keepLevel) updateWayfinder();
         else document.getElementById("wayfinder").classList.toggle("visible", tabName === "atlas" && state.level > 1);
 
-        if (tabName === "map") {
+        if (tabName === "counties") {
+          renderCountiesTab((document.getElementById("county-dir-search") || {}).value || "");
+        } else if (tabName === "map") {
           initRegionalMapOnce();
           setTimeout(() => { if (regionalMap) regionalMap.invalidateSize(); }, 80);
         } else if (tabName === "compare") {
@@ -2129,6 +2342,19 @@
         });
       });
 
+      const caCountySel = document.getElementById("ca-county-select");
+      if (caCountySel) {
+        caCountySel.addEventListener("change", () => selectCaliforniaCounty(caCountySel.value));
+      }
+      const browseCountiesBtn = document.getElementById("browse-counties-btn");
+      if (browseCountiesBtn) {
+        browseCountiesBtn.addEventListener("click", () => switchTab("counties"));
+      }
+      const dirSearch = document.getElementById("county-dir-search");
+      if (dirSearch) {
+        dirSearch.addEventListener("input", () => renderCountiesTab(dirSearch.value));
+      }
+
       // Landing Search
       const landingSearch = document.getElementById("landing-search");
       function triggerLandingSearch() {
@@ -2165,7 +2391,14 @@
 
       // Regional Map Controls
       document.getElementById("rmap-bucket").addEventListener("change", (e) => { state.rmapBucket = e.target.value; renderRegionalMarkers(true); });
-      document.getElementById("rmap-county").addEventListener("change", (e) => { state.rmapCounty = e.target.value; renderRegionalMarkers(true); });
+      document.getElementById("rmap-county").addEventListener("change", (e) => {
+        if (caIndex) {
+          selectCaliforniaCounty(e.target.value, "map");
+        } else {
+          state.rmapCounty = e.target.value;
+          renderRegionalMarkers(true);
+        }
+      });
       document.getElementById("rmap-sat-btn").addEventListener("click", function () {
         state.rmapSat = !state.rmapSat;
         this.classList.toggle("active", state.rmapSat);

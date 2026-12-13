@@ -856,6 +856,8 @@ def render_chronicle_html(
     media_map: dict[str, dict[str, Any]] | None = None,
     external_data_script: str | None = None,
     comparisons: list[dict[str, Any]] | None = None,
+    ca_index_script: str | None = None,
+    ca_index_meta: dict[str, Any] | None = None,
 ) -> tuple[str, list[dict[str, Any]]]:
     """Render the Modern Civil Engineering Atlas (`docs/index.html`) and return (html, models)."""
     env = Environment(
@@ -921,14 +923,20 @@ def render_chronicle_html(
     if not featured_plates:
         featured_plates = list(resolved_media.values())[:4]
 
+    ca_buckets = (ca_index_meta or {}).get("buckets") or {}
+    ca_featured = (ca_index_meta or {}).get("featured") or []
+    ca_counties_meta = (ca_index_meta or {}).get("counties") or []
+
     # Build Level 1 -> Level 2 Progressive Disclosure Hierarchy Tree
     disciplines_tree: list[dict[str, Any]] = []
     for b_key, b_label, b_desc in ASSET_BUCKETS:
         b_items = [m for m in chronicle_models if m["bucket_key"] == b_key]
         b_years = sorted({m["year_int"] for m in b_items}) if b_items else []
         b_span = f"{b_years[0]}–{b_years[-1]}" if len(b_years) >= 2 else (str(b_years[0]) if b_years else "")
-        # Pick crisp hero photograph from records in this discipline
-        b_hero = next((m["card_thumb"] for m in b_items if m.get("card_thumb")), None)
+        # Prefer iconic California statewide hero photo when statewide index is present
+        b_hero = next((f["card_thumb"] for f in ca_featured if f.get("bucket_key") == b_key and f.get("card_thumb")), None)
+        if not b_hero:
+            b_hero = next((m["card_thumb"] for m in b_items if m.get("card_thumb")), None)
         if not b_hero:
             b_hero = next((m["media"]["image_url"] for m in b_items if m.get("media") and m["media"].get("image_url")), None)
 
@@ -937,14 +945,14 @@ def render_chronicle_html(
             s_items = [m for m in b_items if m["sub_key"] == s_key]
             s_years = sorted({m["year_int"] for m in s_items}) if s_items else []
             s_span = f"{s_years[0]}–{s_years[-1]}" if len(s_years) >= 2 else (str(s_years[0]) if s_years else "")
-            s_hero = next((m["card_thumb"] for m in s_items if m.get("card_thumb")), None)
+            s_hero = next((f["card_thumb"] for f in ca_featured if f.get("sub_key") == s_key and f.get("card_thumb")), None) or next((m["card_thumb"] for m in s_items if m.get("card_thumb")), None)
             s_samples = [m["headline"] for m in s_items if m.get("card_thumb")][:2] or [m["headline"] for m in s_items[:2]]
             subs_list.append(
                 {
                     "key": s_key,
                     "label": s_label,
                     "description": s_desc,
-                    "count": len(s_items),
+                    "count": ((ca_index_meta or {}).get("subs") or {}).get(s_key, len(s_items)),
                     "span": s_span,
                     "hero_url": s_hero,
                     "samples": s_samples,
@@ -955,15 +963,17 @@ def render_chronicle_html(
                 "key": b_key,
                 "label": b_label,
                 "description": b_desc,
-                "count": len(b_items),
-                "span": b_span,
+                "count": ca_buckets.get(b_key, len(b_items)),
+                "span": b_span or "1769–2026",
                 "hero_url": b_hero,
                 "sub_buckets": subs_list,
             }
         )
 
-    photo_count = sum(1 for m in chronicle_models if m.get("card_thumb"))
-    geocoded_count = sum(1 for m in chronicle_models if m.get("lat") is not None and m.get("lon") is not None)
+    photo_count = int((ca_index_meta or {}).get("total_photos") or sum(1 for m in chronicle_models if m.get("card_thumb")))
+    geocoded_count = int((ca_index_meta or {}).get("total_geocoded") or sum(1 for m in chronicle_models if m.get("lat") is not None and m.get("lon") is not None))
+    display_total = int((ca_index_meta or {}).get("total_records") or len(chronicle_models))
+    display_county_count = int((ca_index_meta or {}).get("county_count") or len(counties))
     signals_json_safe = (
         "[]"
         if external_data_script
@@ -972,18 +982,30 @@ def render_chronicle_html(
     media_json_safe = json.dumps(resolved_media, ensure_ascii=True).replace("</", "<\\/")
     comparisons_json_safe = json.dumps(resolved_comparisons, ensure_ascii=True).replace("</", "<\\/")
     field_guides_json_safe = json.dumps(FIELD_GUIDES, ensure_ascii=True).replace("</", "<\\/")
-    histogram_json_safe = json.dumps(hist_bins, ensure_ascii=True).replace("</", "<\\/")
+    histogram_json_safe = json.dumps(
+        (ca_index_meta or {}).get("histogram") or hist_bins,
+        ensure_ascii=True,
+    ).replace("</", "<\\/")
     disciplines_json_safe = json.dumps(disciplines_tree, ensure_ascii=True).replace("</", "<\\/")
+
+    # Group California counties by region for clean dropdown optgroups
+    ca_regions: dict[str, list[dict[str, Any]]] = {}
+    for c_meta in ca_counties_meta:
+        ca_regions.setdefault(c_meta["region"], []).append(c_meta)
 
     html = template.render(
         report_date=report_date_iso,
         latest_date=latest_date,
         span_label=span_label,
-        total_records=len(chronicle_models),
+        total_records=display_total,
+        county_total=display_county_count,
         photo_count=photo_count,
         geocoded_count=geocoded_count,
         comparison_count=len(resolved_comparisons),
         external_data_script=external_data_script,
+        ca_index_script=ca_index_script,
+        has_statewide=bool(ca_index_script),
+        ca_regions=ca_regions,
         signals_json=signals_json_safe,
         media_json=media_json_safe,
         comparisons_json=comparisons_json_safe,
@@ -1123,12 +1145,22 @@ def generate_public_archive(
     if tier == "free":
         data_dir = out_file.parent / "data"
         data_dir.mkdir(parents=True, exist_ok=True)
+
+        ca_index_json_path = data_dir / "ca" / "index.json"
+        ca_index_script: str | None = None
+        ca_index_meta: dict[str, Any] | None = None
+        if ca_index_json_path.exists():
+            ca_index_meta = json.loads(ca_index_json_path.read_text(encoding="utf-8"))
+            ca_index_script = "data/ca/index.js"
+
         html, chronicle_models = render_chronicle_html(
             signals=signals,
             report_date=report_date,
             media_map=media_map,
             external_data_script="data/chronicle.js",
             comparisons=comparisons,
+            ca_index_script=ca_index_script,
+            ca_index_meta=ca_index_meta,
         )
         out_file.write_text(html, encoding="utf-8")
 
