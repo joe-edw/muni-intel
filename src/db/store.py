@@ -49,6 +49,8 @@ CREATE TABLE IF NOT EXISTS signals (
     image_url TEXT,
     image_credit TEXT,
     reference_url TEXT,
+    lat REAL,
+    lon REAL,
     published_in_issue TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
@@ -75,6 +77,27 @@ CREATE TABLE IF NOT EXISTS corridor_media (
     license_name TEXT,
     date_taken TEXT,
     fetched_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS photo_comparisons (
+    slug TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    county_name TEXT NOT NULL,
+    corridor TEXT NOT NULL,
+    lat REAL,
+    lon REAL,
+    before_year TEXT NOT NULL,
+    before_label TEXT NOT NULL,
+    before_image_url TEXT NOT NULL,
+    before_credit TEXT,
+    before_source_url TEXT,
+    after_year TEXT NOT NULL,
+    after_label TEXT NOT NULL,
+    after_image_url TEXT NOT NULL,
+    after_credit TEXT,
+    after_source_url TEXT,
+    story TEXT NOT NULL,
+    updated_at TEXT NOT NULL
 );
 """
 
@@ -123,6 +146,8 @@ class StoredSignal(BaseModel):
     image_url: str | None = None
     image_credit: str | None = None
     reference_url: str | None = None
+    lat: float | None = None
+    lon: float | None = None
     published_in_issue: str | None = None
     created_at: str
     updated_at: str
@@ -181,6 +206,10 @@ class SignalStore:
                 self._conn.execute("ALTER TABLE signals ADD COLUMN image_credit TEXT")
             if "reference_url" not in existing_cols:
                 self._conn.execute("ALTER TABLE signals ADD COLUMN reference_url TEXT")
+            if "lat" not in existing_cols:
+                self._conn.execute("ALTER TABLE signals ADD COLUMN lat REAL")
+            if "lon" not in existing_cols:
+                self._conn.execute("ALTER TABLE signals ADD COLUMN lon REAL")
             self._conn.execute(
                 """
                 CREATE INDEX IF NOT EXISTS idx_signals_published_issue
@@ -354,6 +383,8 @@ class SignalStore:
             image_url=row["image_url"] if "image_url" in keys else None,
             image_credit=row["image_credit"] if "image_credit" in keys else None,
             reference_url=row["reference_url"] if "reference_url" in keys else None,
+            lat=float(row["lat"]) if "lat" in keys and row["lat"] is not None else None,
+            lon=float(row["lon"]) if "lon" in keys and row["lon"] is not None else None,
             published_in_issue=row["published_in_issue"] if "published_in_issue" in keys else None,
             created_at=row["created_at"],
             updated_at=row["updated_at"],
@@ -604,3 +635,94 @@ class SignalStore:
             }
             for r in rows
         }
+
+    def update_signal_coords(self, coords: list[tuple[float, float, int]]) -> int:
+        """Batch-update (lat, lon, id) coordinates on existing signals without touching published_in_issue."""
+        if not coords:
+            return 0
+        with self._conn:
+            cur = self._conn.executemany(
+                "UPDATE signals SET lat = ?, lon = ? WHERE id = ?",
+                coords,
+            )
+            return cur.rowcount
+
+    def upsert_photo_comparison(
+        self,
+        *,
+        slug: str,
+        title: str,
+        county_name: str,
+        corridor: str,
+        lat: float | None,
+        lon: float | None,
+        before_year: str,
+        before_label: str,
+        before_image_url: str,
+        before_credit: str,
+        before_source_url: str,
+        after_year: str,
+        after_label: str,
+        after_image_url: str,
+        after_credit: str,
+        after_source_url: str,
+        story: str,
+    ) -> None:
+        """Store or update a Before/After archival photography comparison pair."""
+        now_iso = datetime.now(timezone.utc).isoformat()
+        with self._conn:
+            self._conn.execute(
+                """
+                INSERT INTO photo_comparisons (
+                    slug, title, county_name, corridor, lat, lon,
+                    before_year, before_label, before_image_url, before_credit, before_source_url,
+                    after_year, after_label, after_image_url, after_credit, after_source_url,
+                    story, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(slug) DO UPDATE SET
+                    title = excluded.title,
+                    county_name = excluded.county_name,
+                    corridor = excluded.corridor,
+                    lat = excluded.lat,
+                    lon = excluded.lon,
+                    before_year = excluded.before_year,
+                    before_label = excluded.before_label,
+                    before_image_url = excluded.before_image_url,
+                    before_credit = excluded.before_credit,
+                    before_source_url = excluded.before_source_url,
+                    after_year = excluded.after_year,
+                    after_label = excluded.after_label,
+                    after_image_url = excluded.after_image_url,
+                    after_credit = excluded.after_credit,
+                    after_source_url = excluded.after_source_url,
+                    story = excluded.story,
+                    updated_at = excluded.updated_at
+                """,
+                (
+                    slug,
+                    title,
+                    county_name,
+                    corridor,
+                    lat,
+                    lon,
+                    before_year,
+                    before_label,
+                    before_image_url,
+                    before_credit,
+                    before_source_url,
+                    after_year,
+                    after_label,
+                    after_image_url,
+                    after_credit,
+                    after_source_url,
+                    story,
+                    now_iso,
+                ),
+            )
+
+    def get_all_photo_comparisons(self) -> list[dict[str, Any]]:
+        """Return all Before/After archival photography comparison pairs."""
+        rows = self._conn.execute(
+            "SELECT * FROM photo_comparisons ORDER BY slug ASC"
+        ).fetchall()
+        return [dict(r) for r in rows]

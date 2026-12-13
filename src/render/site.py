@@ -61,6 +61,171 @@ CORRIDOR_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
 
 ERA_ORDER = ["1700–1899", "1900–1949", "1950–1999", "2000s", "2010s", "2020s"]
 
+RECONSTRUCTED_RE = re.compile(r"(?:reconstructed|widened|rehabilitated)(?:\s+in)?\s*:?\s*(\d{4})", re.IGNORECASE)
+BRIDGE_NO_RE = re.compile(r"Bridge\s*#\s*([A-Z0-9]{2}(?:\s*[A-Z0-9-]{2,8}))", re.IGNORECASE)
+LENGTH_FT_RE = re.compile(r"length\s+([\d,]+)\s*ft", re.IGNORECASE)
+
+# Curated Interactive Corridor Field Guides (Gribblenation-inspired Guided Story Mode)
+FIELD_GUIDES: list[dict[str, Any]] = [
+    {
+        "id": "highway-1-coast",
+        "title": "Highway 1: Carving the Big Sur & San Mateo Coast",
+        "span": "1919–2024",
+        "county": "Monterey & San Mateo Counties",
+        "summary": "From 1930s convict-labor cliff cuts and reinforced concrete arches to the 2013 twin-bore Tom Lantos Tunnels bypassing Devil's Slide.",
+        "bucket": "highways",
+        "steps": [
+            {
+                "year": "1932",
+                "title": "Bixby Creek Bridge Opens Big Sur",
+                "lat": 36.3714,
+                "lon": -121.9017,
+                "zoom": 14,
+                "search": "Bixby",
+                "note": "Spanning 320 feet across Bixby Canyon on a towering open-spandrel concrete arch, this $199,861 structure became California's signature coastal engineering icon.",
+            },
+            {
+                "year": "1938",
+                "title": "Big Creek Bridge & South Coast Spans",
+                "lat": 36.0706,
+                "lon": -121.5997,
+                "zoom": 13,
+                "search": "Big Creek",
+                "note": "Engineered by F.W. Panhorst with twin cantilevered concrete arches to conquer Big Sur's steep coastal gorges without unstable hillside footings.",
+            },
+            {
+                "year": "1965",
+                "title": "California's First State Scenic Highway",
+                "lat": 36.2704,
+                "lon": -121.8081,
+                "zoom": 11,
+                "search": "Highway 1",
+                "note": "Monterey County's 72-mile Big Sur stretch became the very first officially designated California State Scenic Highway, locking in strict coastal corridor preservation.",
+            },
+            {
+                "year": "2013",
+                "title": "Tom Lantos Tunnels Bypass Devil's Slide",
+                "lat": 37.5754,
+                "lon": -122.5152,
+                "zoom": 14,
+                "search": "Tom Lantos",
+                "note": "After 76 years of cliffside landslides severing Coastside San Mateo County, twin 4,200-foot New Austrian Tunneling Method bores permanently moved Highway 1 inland.",
+            },
+        ],
+    },
+    {
+        "id": "bay-crossings",
+        "title": "Crossing the Bay: San Mateo–Hayward & Dumbarton Spans",
+        "span": "1927–2002",
+        "county": "San Mateo County",
+        "summary": "How two trans-bay crossings evolved from narrow 1920s vertical-lift toll bridges into modern high-level orthotropic steel and prestressed concrete spans.",
+        "bucket": "bridges",
+        "steps": [
+            {
+                "year": "1927",
+                "title": "First Vehicular Bay Crossing at Dumbarton",
+                "lat": 37.5045,
+                "lon": -122.1194,
+                "zoom": 13,
+                "search": "Dumbarton",
+                "note": "Opened in January 1927 as the very first highway bridge across San Francisco Bay, using nine steel truss spans and a 228-foot vertical-lift channel drawbridge.",
+            },
+            {
+                "year": "1967",
+                "title": "San Mateo–Hayward Orthotropic Steel Span",
+                "lat": 37.5844,
+                "lon": -122.2519,
+                "zoom": 13,
+                "search": "San Mateo-Hayward",
+                "note": "Replacing the 1929 two-lane drawbridge, Caltrans erected a 135-foot-high orthotropic steel box-girder main span (750-foot central span) later paired with a widened 6-lane flat trestle in 2002.",
+            },
+            {
+                "year": "1981",
+                "title": "High-Level Dumbarton Replacement Bridge",
+                "lat": 37.5045,
+                "lon": -122.1194,
+                "zoom": 13,
+                "search": "Dumbarton",
+                "note": "An 85-foot clearance four-lane concrete and steel girder bridge eliminated drawbridge marine delays and connected Silicon Valley to the East Bay.",
+            },
+        ],
+    },
+    {
+        "id": "monterey-waterfront",
+        "title": "Monterey's Waterfront: Wharves, Canneries & Civic Origins",
+        "span": "1827–1984",
+        "county": "Monterey County",
+        "summary": "Two centuries of maritime infrastructure—from Alta California's Custom House and steamship wharves to Cannery Row's adaptive reuse.",
+        "bucket": "wharves_water",
+        "steps": [
+            {
+                "year": "1827",
+                "title": "Old Custom House & Harbor Anchorage",
+                "lat": 36.6033,
+                "lon": -121.8936,
+                "zoom": 15,
+                "search": "Custom House",
+                "note": "California's oldest standing government building oversaw maritime trade at Monterey Harbor and became California Historical Landmark #1.",
+            },
+            {
+                "year": "1926",
+                "title": "Fisherman's Wharf & Maritime Industry",
+                "lat": 36.6042,
+                "lon": -121.8935,
+                "zoom": 15,
+                "search": "Fisherman's Wharf",
+                "note": "Expanded from an 1870 steamship landing and rebuilt by the City of Monterey in 1926 to anchor the Bay's booming wholesale fishing and sardine economy.",
+            },
+            {
+                "year": "1984",
+                "title": "Cannery Row Transformed: Monterey Bay Aquarium",
+                "lat": 36.6183,
+                "lon": -121.9018,
+                "zoom": 15,
+                "search": "Monterey Bay Aquarium",
+                "note": "Built directly atop the structural footprint of the historic Hovden Cannery with seawater intake pipes reaching deep into Monterey Bay.",
+            },
+        ],
+    },
+    {
+        "id": "peninsula-lifelines",
+        "title": "Peninsula Lifelines: Dams, Airports & the U.S. 101 Boom",
+        "span": "1888–2026",
+        "county": "San Mateo County",
+        "summary": "Earthquake-tested water supply engineering, international aviation on bayfill, and the transformation of 'Bloody Bayshore' into a modern freeway.",
+        "bucket": "highways",
+        "steps": [
+            {
+                "year": "1890",
+                "title": "Lower Crystal Springs Dam & 1906 Quake Survival",
+                "lat": 37.5293,
+                "lon": -122.3612,
+                "zoom": 14,
+                "search": "Crystal Springs",
+                "note": "Constructed from interlocking concrete blocks beside the San Andreas Fault, surviving the 1906 earthquake intact and modernized with a raised spillway and new Skyline bridge.",
+            },
+            {
+                "year": "1927",
+                "title": "San Francisco International Airport (Mills Field)",
+                "lat": 37.6213,
+                "lon": -122.3790,
+                "zoom": 13,
+                "search": "San Francisco International Airport",
+                "note": "Built on San Mateo County bayshore tidelands in 1927 and expanded across decades of bayfill runways, Bay Area Rapid Transit rail access, and seismic base-isolated terminals.",
+            },
+            {
+                "year": "1957",
+                "title": "U.S. 101 Bayshore Freeway & Overwater Causeway",
+                "lat": 37.5630,
+                "lon": -122.3130,
+                "zoom": 12,
+                "search": "U.S. Route 101",
+                "note": "Upgrading the hazardous four-lane undivided Bayshore Highway into a grade-separated multi-lane freeway catalyzed Peninsula suburban and commercial growth.",
+            },
+        ],
+    },
+]
+
 
 def _year_to_era(year_str: str) -> str:
     try:
@@ -399,6 +564,16 @@ def _to_chronicle_models(
             if sig.zoning_change
             else None
         )
+        try:
+            year_int = int(year_str)
+        except ValueError:
+            year_int = 2026
+
+        spec_blob = f"{zoning_plain or ''} {summary}"
+        recon_match = RECONSTRUCTED_RE.search(spec_blob)
+        bridge_match = BRIDGE_NO_RE.search(spec_blob)
+        length_match = LENGTH_FT_RE.search(spec_blob)
+
         models.append(
             {
                 "id": sig.id,
@@ -406,9 +581,15 @@ def _to_chronicle_models(
                 "body_name": sig.body_name,
                 "event_date": sig.event_date,
                 "event_date_display": (
-                    year_str if sig.event_date.endswith("-01-01") and int(year_str) < 2003 else _format_date_human(sig.event_date)
+                    year_str if sig.event_date.endswith("-01-01") and year_int < 2003 else _format_date_human(sig.event_date)
                 ),
                 "year": year_str,
+                "year_int": year_int,
+                "year_reconstructed": recon_match.group(1) if recon_match else None,
+                "bridge_no": bridge_match.group(1).strip() if bridge_match else None,
+                "length_ft": length_match.group(1) if length_match else None,
+                "lat": round(sig.lat, 5) if sig.lat is not None else None,
+                "lon": round(sig.lon, 5) if sig.lon is not None else None,
                 "decade": era,
                 "is_upcoming": sig.event_date >= report_date_iso,
                 "corridor": corridor,
@@ -524,8 +705,9 @@ def render_chronicle_html(
     report_date: date | None = None,
     media_map: dict[str, dict[str, Any]] | None = None,
     external_data_script: str | None = None,
+    comparisons: list[dict[str, Any]] | None = None,
 ) -> tuple[str, list[dict[str, Any]]]:
-    """Render the Asset-Bucketed California County Chronicle (`docs/index.html`) and return (html, models)."""
+    """Render the Modern Civil Engineering Atlas (`docs/index.html`) and return (html, models)."""
     env = Environment(
         loader=FileSystemLoader(str(TEMPLATE_DIR)),
         autoescape=True,
@@ -537,6 +719,7 @@ def render_chronicle_html(
     effective_date = report_date or date.today()
     report_date_iso = effective_date.isoformat()
     resolved_media = media_map or {}
+    resolved_comparisons = comparisons or []
     chronicle_models = _to_chronicle_models(
         signals,
         report_date_iso=report_date_iso,
@@ -568,6 +751,15 @@ def render_chronicle_html(
         if decade_counter.get(era, 0) > 0
     ]
 
+    # Build 10-year construction boom histogram (Pre-1900 + 1900s through 2020s)
+    hist_bins: list[dict[str, Any]] = []
+    pre_1900 = sum(1 for m in chronicle_models if m["year_int"] < 1900)
+    hist_bins.append({"label": "<1900", "start": 1700, "end": 1899, "count": pre_1900})
+    for start_yr in range(1900, 2030, 10):
+        end_yr = min(start_yr + 9, 2029)
+        cnt = sum(1 for m in chronicle_models if start_yr <= m["year_int"] <= end_yr)
+        hist_bins.append({"label": f"{start_yr}s", "start": start_yr, "end": end_yr, "count": cnt})
+
     years = sorted({m["year"] for m in chronicle_models})
     span_label = f"{years[0]}–{years[-1]}" if len(years) >= 2 else (years[0] if years else report_date_iso[:4])
     latest_date = chronicle_models[0]["event_date_display"] if chronicle_models else report_date_iso
@@ -580,12 +772,16 @@ def render_chronicle_html(
         featured_plates = list(resolved_media.values())[:4]
 
     photo_count = sum(1 for m in chronicle_models if m.get("card_thumb"))
+    geocoded_count = sum(1 for m in chronicle_models if m.get("lat") is not None and m.get("lon") is not None)
     signals_json_safe = (
         "[]"
         if external_data_script
         else json.dumps(chronicle_models, ensure_ascii=True).replace("</", "<\\/")
     )
     media_json_safe = json.dumps(resolved_media, ensure_ascii=True).replace("</", "<\\/")
+    comparisons_json_safe = json.dumps(resolved_comparisons, ensure_ascii=True).replace("</", "<\\/")
+    field_guides_json_safe = json.dumps(FIELD_GUIDES, ensure_ascii=True).replace("</", "<\\/")
+    histogram_json_safe = json.dumps(hist_bins, ensure_ascii=True).replace("</", "<\\/")
 
     html = template.render(
         report_date=report_date_iso,
@@ -593,9 +789,14 @@ def render_chronicle_html(
         span_label=span_label,
         total_records=len(chronicle_models),
         photo_count=photo_count,
+        geocoded_count=geocoded_count,
+        comparison_count=len(resolved_comparisons),
         external_data_script=external_data_script,
         signals_json=signals_json_safe,
         media_json=media_json_safe,
+        comparisons_json=comparisons_json_safe,
+        field_guides_json=field_guides_json_safe,
+        decade_histogram_json=histogram_json_safe,
         featured_plates=featured_plates,
         bucket_summaries=bucket_summaries,
         counties=counties,
@@ -714,12 +915,14 @@ def generate_public_archive(
     out_file.parent.mkdir(parents=True, exist_ok=True)
 
     media_map: dict[str, dict[str, Any]] = {}
+    comparisons: list[dict[str, Any]] = []
     with SignalStore(db_path) as store:
         if tier == "free":
             signals = store.get_chronicle_signals(min_score=min(min_score, 4))
             if not signals:
                 signals = store.get_archive_signals(min_score=min_score)
             media_map = store.get_all_corridor_media()
+            comparisons = store.get_all_photo_comparisons()
         else:
             signals = store.get_archive_signals(min_score=min_score)
 
@@ -731,6 +934,7 @@ def generate_public_archive(
             report_date=report_date,
             media_map=media_map,
             external_data_script="data/chronicle.js",
+            comparisons=comparisons,
         )
         out_file.write_text(html, encoding="utf-8")
 
