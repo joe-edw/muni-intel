@@ -52,6 +52,7 @@ jobs:
           PRO_RECIPIENTS: ${{ secrets.PRO_RECIPIENTS }}
           UPGRADE_URL: ${{ secrets.UPGRADE_URL || '#subscribe' }}
         run: |
+          python -m src.ingest.upcoming_agendas || true
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             python main.py --days 14 --dry-run
           else

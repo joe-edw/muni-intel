@@ -1267,6 +1267,105 @@
     }
     .cmd-item:hover { background: var(--surface-alt); }
 
+    /* Agendas & Upcoming Civic Projects Tab */
+    .nav-pill-count {
+      display: inline-block;
+      margin-left: 0.35rem;
+      padding: 0.05rem 0.42rem;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      vertical-align: middle;
+    }
+    [data-theme="dark"] .nav-pill-count { color: #062117; }
+    .agendas-ribbon {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-left: 3.5px solid var(--accent);
+      border-radius: 10px;
+      padding: 0.8rem 1.15rem;
+      margin-bottom: 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .agenda-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1.75rem;
+    }
+    .agenda-kpi {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      padding: 0.9rem 1.05rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .agenda-kpi-num {
+      font-family: var(--font-serif);
+      font-size: 1.75rem;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.1;
+    }
+    .agenda-kpi-lbl {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-top: 0.25rem;
+    }
+    .meeting-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 0.8rem;
+      margin-bottom: 2rem;
+    }
+    .meeting-card {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      padding: 0.9rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .agenda-list {
+      display: grid;
+      gap: 0.9rem;
+    }
+    .agenda-card {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 12px;
+      padding: 1.1rem 1.25rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .agenda-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 0.16rem 0.5rem;
+      border-radius: 999px;
+    }
+    .agenda-badge.upcoming { background: var(--accent-soft); color: var(--accent); }
+    .agenda-badge.recent { background: rgba(3, 105, 161, 0.12); color: #0369a1; }
+    .agenda-badge.historical { background: rgba(180, 83, 9, 0.12); color: #b45309; }
+    [data-theme="dark"] .agenda-badge.recent { color: #7dd3fc; }
+    [data-theme="dark"] .agenda-badge.historical { color: #fcd34d; }
+
     /* Quiet Architectural Footer */
     .site-footer {
       border-top: 1px solid var(--rule);
@@ -1311,6 +1410,7 @@
 
       <nav class="primary-nav" aria-label="Primary Sections">
         <button type="button" class="nav-tab active" data-tab="atlas">Explore Atlas</button>
+        <button type="button" class="nav-tab" data-tab="agendas">Agendas &amp; Upcoming<span class="nav-pill-count">31</span></button>
         <button type="button" class="nav-tab" data-tab="counties">58 Counties</button>
         <button type="button" class="nav-tab" data-tab="map">Regional Map</button>
         <button type="button" class="nav-tab" data-tab="compare">Before &amp; After</button>
@@ -1443,6 +1543,9 @@
         </div>
         <div class="asset-list" id="search-results-grid"></div>
       </section>
+
+      <!-- Live Upcoming & Active Agendas Ribbon (bridges Historical Atlas <-> Upcoming Projects) -->
+      <div id="l1-agendas-ribbon" class="agendas-ribbon" style="display:none;"></div>
 
       <!-- Level 1 High-Level Civil Engineering Disciplines -->
       <section id="disciplines-section" aria-label="Civil Engineering Disciplines">
@@ -1695,6 +1798,61 @@
   </section>
 
   <!-- ===================================================================
+       TAB: MUNICIPAL & COUNTY AGENDAS · UPCOMING & HISTORICAL PROJECTS
+       =================================================================== -->
+  <section id="tab-agendas" class="tab-view wrap" style="padding-top:2.2rem;padding-bottom:3.5rem;" aria-label="Municipal and County Agendas and Upcoming Projects">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:1rem;padding-bottom:1.35rem;border-bottom:1px solid var(--rule);margin-bottom:1.5rem;">
+      <div>
+        <div class="hero-kicker">Live Municipal &amp; County Public Meetings &middot; Upcoming &amp; Historical</div>
+        <h2 style="font-family:var(--font-serif);font-size:2.1rem;margin:0 0 0.4rem;">County &amp; City Agendas · Upcoming Projects &amp; Plans</h2>
+        <p style="color:var(--ink-soft);margin:0;max-width:720px;">
+          Track upcoming Board of Supervisors, Planning Commission, City Council, and Public Works hearings alongside recent infrastructure actions and historical county plans.
+        </p>
+      </div>
+      <span id="agendas-updated-meta" style="font-family:var(--font-mono);font-size:0.73rem;color:var(--muted);">Updated 2026-12-13</span>
+    </div>
+
+    <div class="agenda-kpi-grid" id="agendas-kpis"></div>
+
+    <div style="margin-bottom:1.5rem;">
+      <div class="sec-head" style="margin-bottom:0.85rem;">
+        <span class="sec-label" id="agendas-meetings-head">Upcoming Public Meetings</span>
+        <span class="sec-sub">Live Legistar Calendars · Board of Supervisors, Planning Commission &amp; City Council</span>
+      </div>
+      <div class="meeting-grid" id="agendas-meetings-grid"></div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:1.1rem;padding:0.85rem 1rem;background:var(--surface);border:1px solid var(--rule);border-radius:10px;">
+      <div style="display:flex;flex-wrap:wrap;gap:0.4rem;" id="agenda-status-pills">
+        <button type="button" class="era-chip active" data-astatus="active">Upcoming &amp; Recent</button>
+        <button type="button" class="era-chip" data-astatus="upcoming">Upcoming Hearings</button>
+        <button type="button" class="era-chip" data-astatus="recent">Recent Actions</button>
+        <button type="button" class="era-chip" data-astatus="historical">Historical Plans</button>
+        <button type="button" class="era-chip" data-astatus="all">All Time</button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
+        <select id="agenda-county-filter" class="sort-select" style="margin:0;" aria-label="Filter by County or City">
+          <option value="">All Covered Counties &amp; Cities</option>
+        </select>
+        <select id="agenda-topic-filter" class="sort-select" style="margin:0;" aria-label="Filter by Topic">
+          <option value="">All Project Topics</option>
+          <option value="Public Works & Infrastructure">Public Works &amp; Infrastructure</option>
+          <option value="Zoning & Land Use">Zoning &amp; Land Use</option>
+          <option value="Housing & Regional Plans">Housing &amp; Regional Plans</option>
+          <option value="Capital Projects & Procurement">Capital Projects &amp; Procurement</option>
+        </select>
+        <input type="search" id="agenda-search" placeholder="Search agendas (bridge, roundabout, EIR...)" style="background:var(--bg);border:1px solid var(--rule-strong);color:var(--ink);border-radius:8px;padding:0.42rem 0.75rem;font-size:0.82rem;width:230px;" />
+      </div>
+    </div>
+
+    <div class="sec-head" style="margin-bottom:0.85rem;">
+      <span class="sec-label" id="agendas-items-count">Loading agenda items...</span>
+      <span class="sec-sub">Need parcel APNs, contractor names, verbatim PDF attachments &amp; weekly alerts? <a href="api.html" style="color:var(--accent);font-weight:600;">Pro Data &amp; API &rarr;</a></span>
+    </div>
+    <div class="agenda-list" id="agendas-items-list"></div>
+  </section>
+
+  <!-- ===================================================================
        TAB 3: BEFORE & AFTER ARCHIVAL COMPARISONS
        =================================================================== -->
   <section id="tab-compare" class="tab-view wrap" style="padding-top:2.2rem;padding-bottom:3rem;" aria-label="Before and After Archival Comparisons">
@@ -1730,6 +1888,7 @@
 
   <!-- DATA PAYLOADS -->
   <script src="data/ca/index.js"></script>
+  <script src="data/agendas.js"></script>
   <script src="data/chronicle.js"></script>
   <script id="disciplines-data" type="application/json">[{"key": "bridges", "label": "Bridges & Crossings", "description": "Caltrans state & local bridges, coastal concrete arches, steel trusses & trans-bay spans", "count": 25947, "span": "1898\u20132026", "hero_url": "https://upload.wikimedia.org/wikipedia/commons/b/b8/New_Bidwell_Bar_Bridge_Oroville_CA.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled", "sub_buckets": [{"key": "bridges_hwy1", "label": "Highway 1 Coastal Spans", "description": "Reinforced concrete arches, coastal viaducts & Big Sur / Coastside bridges along State Route 1", "count": 414, "span": "1928\u20132023", "hero_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/Bixby_Creek_Bridge%2C_California%2C_USA_-_May_2013.jpg/960px-Bixby_Creek_Bridge%2C_California%2C_USA_-_May_2013.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "samples": ["Big Creek Bridge (California)", "Bixby Creek Bridge"]}, {"key": "bridges_bay", "label": "Trans-Bay & Tidal Crossings", "description": "San Mateo\u2013Hayward, Dumbarton, Bayshore & lagoon crossings spanning San Francisco Bay", "count": 872, "span": "1910\u20132014", "hero_url": "https://upload.wikimedia.org/wikipedia/commons/8/81/BeniciaMartinezbridge.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled", "samples": ["San Mateo\u2013Hayward Bridge", "U.S. Route 101: Plans to build a direct connection to the Golden Gate Bridge on the Central Freeway, a\u2026"]}, {"key": "bridges_us101", "label": "U.S. 101 & Freeway Interchanges", "description": "Grade separations, overcrossings, ramps & multi-span structures along U.S. 101, I-280, SR 92 & SR 156", "count": 11694, "span": "1950\u20132022", "hero_url": null, "samples": ["Bayfront Poc Bridge (Menlo Park)", "Fairground Road Water Pipe Overcrossing \u2014 Ca Am Water Co (Monterey)"]}, {"key": "bridges_historic", "label": "Historic Pre-1950 Bridges", "description": "Early 20th-century concrete arches, steel trusses & vintage county spans built before 1950", "count": 3817, "span": "1898\u20131948", "hero_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Pasadena_Colorado_Street_Bridge_2005.jpg/960px-Pasadena_Colorado_Street_Bridge_2005.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "samples": ["Sanborn Road Overhead (Salinas)", "Lewis Creek Bridge \u2014 Priest Valley Road"]}, {"key": "bridges_local", "label": "County & Local Creek Bridges", "description": "Municipal and rural crossings over rivers, creeks, sloughs & rail corridors", "count": 9150, "span": "1950\u20132026", "hero_url": "https://upload.wikimedia.org/wikipedia/commons/b/b8/New_Bidwell_Bar_Bridge_Oroville_CA.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled", "samples": ["Pilarcitos Creek Bridge (Half Moon Bay)", "Highway 68: The segment around Spreckels opened in 1967 and included a pair of new bridges spanning the\u2026"]}]}, {"key": "highways", "label": "Highways, Freeways & Tunnels", "description": "State route widenings, bypasses, tunnels, interchanges & corridor evolution", "count": 292, "span": "1874\u20132026", "hero_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/California_1.svg/960px-California_1.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "sub_buckets": [{"key": "hwy_interstates", "label": "Interstate Highways", "description": "Canonical monographs for California Interstates (I-5, I-10, I-80, I-280, I-405) with all widenings & alignments inside each route timeline", "count": 26, "span": "1955\u20131989", "hero_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/I-5_%28CA%29.svg/960px-I-5_%28CA%29.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "samples": ["Interstate 280: After the 1989 Loma Prieta earthquake, plans to connect I-280 to I-80 were abandoned, the\u2026", "Interstate 280: The waters are impounded by Crystal Springs Dam, which drains into San Francisco Bay via\u2026"]}, {"key": "hwy_us_routes", "label": "U.S. Highways", "description": "Canonical monographs for U.S. 101, U.S. 50, U.S. 395 & historic U.S. 66 / U.S. 99 across every county they traverse", "count": 10, "span": "1907\u20132025", "hero_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/07/US_6_%281961_cutout%29.svg/960px-US_6_%281961_cutout%29.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "samples": ["U.S. Route 101: Furthermore, Bayshore Highway was unofficially nicknamed Bloody Bayshore before it was\u2026", "U.S. Route 101: In Monterey County, preliminary work on multiple improvements to an eight-mile (13 km)\u2026"]}, {"key": "hwy_state_routes", "label": "California State Routes", "description": "One canonical monograph per State Route (SR 1, SR 25, SR 152, SR 156, etc.) containing all widenings, bypasses & realignments inside its timeline", "count": 229, "span": "1874\u20132026", "hero_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/California_1.svg/960px-California_1.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "samples": ["Highway 1: Landslides in March 2024 forced the closure of a 1.4-mile (2.3 km) stretch north of the\u2026", "Highway 156: As of December 2020, only the interchange at Castroville Boulevard has been funded"]}, {"key": "hwy_historic_align", "label": "Mountain Passes, Tunnels & Historic Roads", "description": "Distinct physical passes, tunnels & overland roads (Pacheco Pass, Donner Pass, Ridge Route, Tom Lantos Tunnels, Caldecott Tunnel)", "count": 27, "span": "1919\u20132013", "hero_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Pacheco_Pass_2015.jpg/960px-Pacheco_Pass_2015.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "samples": ["Highway 1: Congressman Tom Lantos, opened in 2013 to bypass the area", "Highway 156: Route 156 was originally routed through Hollister on 4th street and turned left on San\u2026"]}]}, {"key": "wharves_water", "label": "Dams, Wharves & Coastal Works", "description": "Maritime wharves, harbors, gravity dams, reservoirs, lighthouses & coastal reserves", "count": 1676, "span": "1769\u20132026", "hero_url": "https://upload.wikimedia.org/wikipedia/commons/2/2d/Oroville_dam_aerial.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled", "sub_buckets": [{"key": "water_wharves", "label": "Wharves, Piers & Harbors", "description": "Historic fishing wharves, municipal piers, commercial harbors & waterfront redevelopment", "count": 31, "span": "1926\u20132026", "hero_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Port_of_Los_Angeles_%282501768235%29.jpg/960px-Port_of_Los_Angeles_%282501768235%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "samples": ["Pacifica Pier", "Monterey Bay Aquarium Research Institute"]}, {"key": "water_dams", "label": "Dams, Reservoirs & Watersheds", "description": "Concrete gravity-arch dams, municipal reservoirs, water supply & flood-control engineering", "count": 1569, "span": "1769\u20132026", "hero_url": "https://upload.wikimedia.org/wikipedia/commons/2/2d/Oroville_dam_aerial.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled", "samples": ["William Adam Simmons House (Half Moon Bay)", "Garrapata State Park"]}, {"key": "water_lights", "label": "Lighthouses & Maritime Stations", "description": "19th-century coastal Fresnel lighthouses, fog signal stations & maritime navigation works", "count": 31, "span": "1855\u20131991", "hero_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Point_Bonita_Lighthouse_in_May_2018.jpg/960px-Point_Bonita_Lighthouse_in_May_2018.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "samples": ["Point Montara Light Station", "Pigeon Point Lighthouse (Pescadero)"]}, {"key": "water_coast", "label": "Coastal Parks, Sloughs & Reserves", "description": "Protected coastal headlands, estuarine sloughs & regional open-space infrastructure", "count": 45, "span": "1769\u20132026", "hero_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Redwood_National_Park%2C_fog_in_the_forest.jpg/960px-Redwood_National_Park%2C_fog_in_the_forest.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "samples": ["Bay Area Ridge Trail", "San Francisco Bay Trail"]}]}, {"key": "buildings", "label": "Airports, Transit & Civic Works", "description": "Airports, civic halls, courthouses, Spanish missions & historic public architecture", "count": 3521, "span": "1749\u20132026", "hero_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/BART_train_from_Farallones_Street_footbridge_%281%29%2C_July_2023.JPG/960px-BART_train_from_Farallones_Street_footbridge_%281%29%2C_July_2023.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "sub_buckets": [{"key": "civic_aviation", "label": "Airports, Rail & Research Facilities", "description": "International and municipal airports, rail depots, military bases & national engineering labs", "count": 479, "span": "1792\u20132025", "hero_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/BART_train_from_Farallones_Street_footbridge_%281%29%2C_July_2023.JPG/960px-BART_train_from_Farallones_Street_footbridge_%281%29%2C_July_2023.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "samples": ["San Francisco International Airport", "Moss Landing Power Plant"]}, {"key": "civic_public", "label": "Government, Courthouses & Civic Works", "description": "Historic government halls, county courthouses, public works buildings & civic campuses", "count": 430, "span": "1769\u20132026", "hero_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Griffith_observatory_2006.jpg/960px-Griffith_observatory_2006.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "samples": ["Skeggs Point (California)", "Natividad Medical Center"]}, {"key": "civic_heritage", "label": "Missions, Adobes & Historic Architecture", "description": "Spanish colonial missions, early California adobes & National Register architectural landmarks", "count": 2612, "span": "1749\u20132026", "hero_url": "https://upload.wikimedia.org/wikipedia/commons/5/59/Jewel_of_the_Missions.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled", "samples": ["Sam McDonald Park (Loma Mar vicinity)", "Chautauqua Hall (Pacific Grove)"]}]}, {"key": "planning", "label": "Regional Plans & Land Use", "description": "County general plans, housing elements, coastal programs & major land-use entitlements", "count": 47, "span": "1963\u20132026", "hero_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Monterey_County_Courthouse_1.jpg/960px-Monterey_County_Courthouse_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "sub_buckets": [{"key": "plan_general", "label": "General Plans, Housing & Zoning", "description": "Long-range county general plans, housing elements, zoning ordinances & growth policy", "count": 24, "span": "1963\u20132026", "hero_url": null, "samples": ["Monterey County Housing Element Workshop on Density Bonus Regulations", "PLN240202-DEP - RANCHO CANADA VENTURES LLC"]}, {"key": "plan_coastal", "label": "Coastal Programs, EIRs & Subdivisions", "description": "Local Coastal Programs, CEQA Environmental Impact Reports & major commercial land-use permits", "count": 23, "span": "1986\u20132026", "hero_url": null, "samples": ["County of Monterey considers SB 9 ordinances for two-unit developments and urban lot splits.", "10-year permit renewal for the project applicant auto dismantling facility in Moss Landing"]}]}]</script>
   <script id="media-data" type="application/json">{"Monterey County::Point Lobos": {"place_key": "Monterey County::Point Lobos", "county_name": "Monterey County", "corridor": "Point Lobos", "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/California%2C_panor%C3%A1micas_1989_05.jpg/960px-California%2C_panor%C3%A1micas_1989_05.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "commons_page_url": "https://commons.wikimedia.org/wiki/File:California,_panor%C3%A1micas_1989_05.jpg", "title": "California, panor\u00e1micas 1989 05.jpg", "caption": "Coast of Point Lobos State Natural Reserve. Carmel-by-the-Sea, California, United States", "author": "LBM1948", "license_name": "CC BY-SA 4.0", "date_taken": "1989-09"}, "Monterey County::Moss Landing": {"place_key": "Monterey County::Moss Landing", "county_name": "Monterey County", "corridor": "Moss Landing", "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f6/ACTIVITY_IN_MONTEREY_BAY_HARBOR_-_NARA_-_543155.jpg/960px-ACTIVITY_IN_MONTEREY_BAY_HARBOR_-_NARA_-_543155.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "commons_page_url": "https://commons.wikimedia.org/wiki/File:ACTIVITY_IN_MONTEREY_BAY_HARBOR_-_NARA_-_543155.jpg", "title": "ACTIVITY IN MONTEREY BAY HARBOR - NARA - 543155.jpg", "caption": "ACTIVITY IN MONTEREY BAY HARBOR - NARA - 543155", "author": "Dick Rowan", "license_name": "Public domain", "date_taken": "May 1972 date QS:P57"}, "Monterey County::Prunedale": {"place_key": "Monterey County::Prunedale", "county_name": "Monterey County", "corridor": "Prunedale", "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/Homes_near_Castroville_Blvd..JPG/960px-Homes_near_Castroville_Blvd..JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "commons_page_url": "https://commons.wikimedia.org/wiki/File:Homes_near_Castroville_Blvd..JPG", "title": "Homes near Castroville Blvd..JPG", "caption": "Homes near Castroville Blvd.", "author": "Calbear22 at English Wikipedia", "license_name": "Public domain", "date_taken": "1 January 2007 / 22 "}, "Monterey County::Pajaro Valley": {"place_key": "Monterey County::Pajaro Valley", "county_name": "Monterey County", "corridor": "Pajaro Valley", "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/DSC5707x4_%2815434110542%29.jpg/960px-DSC5707x4_%2815434110542%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "commons_page_url": "https://commons.wikimedia.org/wiki/File:DSC5707x4_(15434110542).jpg", "title": "DSC5707x4 (15434110542).jpg", "caption": "Monterey Bay & Santa Cruz returning to Watsonville with empty tanks crossing the Pajaro River.", "author": "Drew Jacksich from San Jose, California Republic", "license_name": "CC BY 2.0", "date_taken": "2014-10-01 14:26"}, "Monterey County::Big Sur / Coast": {"place_key": "Monterey County::Big Sur / Coast", "county_name": "Monterey County", "corridor": "Big Sur / Coast", "image_url": "https://upload.wikimedia.org/wikipedia/commons/1/14/Big_Creek_Bridge_original_photograph_by_Barbara_Snyder.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled", "commons_page_url": "https://commons.wikimedia.org/wiki/File:Big_Creek_Bridge_original_photograph_by_Barbara_Snyder.jpg", "title": "Big Creek Bridge original photograph by Barbara Snyder.jpg", "caption": "Big Creek Bridge on the famous Highway One that travels along the coast of California. More Details: https://fasgallerycom.pixels.com/featured/bixby-bridge-of-big-sur-california-barbara-snyder.html", "author": "Barbara Snyder", "license_name": "CC BY-SA 3.0", "date_taken": "2013-02-04 18:50:24"}, "Monterey County::Countywide": {"place_key": "Monterey County::Countywide", "county_name": "Monterey County", "corridor": "Countywide", "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Monterey_County_Courthouse_1.jpg/960px-Monterey_County_Courthouse_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "commons_page_url": "https://commons.wikimedia.org/wiki/File:Monterey_County_Courthouse_1.jpg", "title": "Monterey County Courthouse 1.jpg", "caption": "Monterey County Courthouse, 240 Church St, Salinas, California, USA. Viewed from the southeast. This is an image of a place or building that is listed on the National Register of Historic Places in the United States of A", "author": "McGhiever", "license_name": "CC BY-SA 4.0", "date_taken": "2013-10-27 14:07:17"}, "San Mateo County::Pescadero": {"place_key": "San Mateo County::Pescadero", "county_name": "San Mateo County", "corridor": "Pescadero", "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bb/Pigeon_Point_Lighthouse_%282016%29.jpg/960px-Pigeon_Point_Lighthouse_%282016%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "commons_page_url": "https://commons.wikimedia.org/wiki/File:Pigeon_Point_Lighthouse_(2016).jpg", "title": "Pigeon Point Lighthouse (2016).jpg", "caption": "Pigeon Point Lighthouse, Pescadero, California", "author": "Frank Schulenburg", "license_name": "CC BY-SA 4.0", "date_taken": "2016-12-26 07:28:55"}, "San Mateo County::Redwood City": {"place_key": "San Mateo County::Redwood City", "county_name": "San Mateo County", "corridor": "Redwood City", "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/San_Mateo_County_History_Museum_background_plaque.JPG/960px-San_Mateo_County_History_Museum_background_plaque.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "commons_page_url": "https://commons.wikimedia.org/wiki/File:San_Mateo_County_History_Museum_background_plaque.JPG", "title": "San Mateo County History Museum background plaque.JPG", "caption": "A plaque detailing the background of the Old San Mateo County Courthouse, now the San Mateo County History Museum in Redwood City, California. This is an image of a place or building that is listed on the National Regist", "author": "BrokenSphere", "license_name": "CC BY-SA 3.0", "date_taken": "2009-04-16"}, "San Mateo County::San Mateo": {"place_key": "San Mateo County::San Mateo", "county_name": "San Mateo County", "corridor": "San Mateo", "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Foster_City_and_San_Mateo_Bridge_and_city_of_San_Mateo_aerial_photo.jpg/960px-Foster_City_and_San_Mateo_Bridge_and_city_of_San_Mateo_aerial_photo.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "commons_page_url": "https://commons.wikimedia.org/wiki/File:Foster_City_and_San_Mateo_Bridge_and_city_of_San_Mateo_aerial_photo.jpg", "title": "Foster City and San Mateo Bridge and city of San Mateo aerial photo.jpg", "caption": "View from west. Foster City is in center. Redwood shores is to right", "author": "Firstcultural", "license_name": "CC0", "date_taken": "2024-02-10 10:45:47"}, "San Mateo County::Countywide": {"place_key": "San Mateo County::Countywide", "county_name": "San Mateo County", "corridor": "Countywide", "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/Crystal_Springs_%28San_Mateo_County%2C_CA%29.jpg/960px-Crystal_Springs_%28San_Mateo_County%2C_CA%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "commons_page_url": "https://commons.wikimedia.org/wiki/File:Crystal_Springs_(San_Mateo_County,_CA).jpg", "title": "Crystal Springs (San Mateo County, CA).jpg", "caption": "Crystal Springs, the resort town that preceded the Crystal Springs Reservoir", "author": "Unknown artist Unknown artist", "license_name": "Public domain", "date_taken": "circa 1870 date QS:P"}, "Monterey County::Carmel Valley": {"place_key": "Monterey County::Carmel Valley", "county_name": "Monterey County", "corridor": "Carmel Valley", "image_url": "https://upload.wikimedia.org/wikipedia/commons/e/ef/Carmel_Valley_Barn.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled", "commons_page_url": "https://commons.wikimedia.org/wiki/File:Carmel_Valley_Barn.jpg", "title": "Carmel Valley Barn.jpg", "caption": "Watercolor of a Carmel Valley Barn by Paul Whitman.", "author": "Paul Whitman", "license_name": "Public domain", "date_taken": "between 1897 and 185"}, "Monterey County::Salinas / Davis Rd": {"place_key": "Monterey County::Salinas / Davis Rd", "county_name": "Monterey County", "corridor": "Salinas / Davis Rd", "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Bird%27s_Eye_View_of_Salinas%2C_California.png/960px-Bird%27s_Eye_View_of_Salinas%2C_California.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "commons_page_url": "https://commons.wikimedia.org/wiki/File:Bird%27s_Eye_View_of_Salinas,_California.png", "title": "Bird's Eye View of Salinas, California.png", "caption": "Bird's Eye View of Salinas, California (c. 1918)", "author": "Newman Postcard Company, Los Angeles, California (Oscar Newman, 1872\u20131928)", "license_name": "Public domain", "date_taken": "1918"}}</script>
@@ -1744,6 +1903,7 @@
       const PAGE_SIZE = 36;
 
       const caIndex = window.__CA_ATLAS_INDEX__ || null;
+      const caAgendas = window.__CA_AGENDAS__ || null;
       const baseChronicle = Array.isArray(window.__CHRONICLE_DATA__)
         ? window.__CHRONICLE_DATA__
         : JSON.parse((document.getElementById("chronicle-data") || {}).textContent || "[]");
@@ -2033,6 +2193,7 @@
             const el = document.querySelector('[data-disc-count="' + d.key + '"]');
             if (el) el.textContent = cnt.toLocaleString() + " statewide" + (d.span ? " · " + d.span : "");
           }
+          updateLevel1AgendasRibbon();
           return;
         }
         if (cm) {
@@ -2044,6 +2205,7 @@
           const el = document.querySelector('[data-disc-count="' + d.key + '"]');
           if (el) el.textContent = cnt.toLocaleString() + " records" + (d.span ? " · " + d.span : "");
         }
+        updateLevel1AgendasRibbon();
       }
 
       async function selectCaliforniaCounty(slug, targetTab) {
@@ -3297,6 +3459,184 @@
         });
       }
 
+      // =====================================================================
+      // MUNICIPAL & COUNTY AGENDAS · UPCOMING & HISTORICAL PROJECTS TAB
+      // =====================================================================
+      const agendaState = {
+        init: false,
+        status: "active", // "active" | "upcoming" | "recent" | "historical" | "all"
+        countySlug: "",
+        topic: "",
+        query: "",
+      };
+
+      function updateLevel1AgendasRibbon() {
+        const el = document.getElementById("l1-agendas-ribbon");
+        if (!el || !caAgendas) {
+          if (el) el.style.display = "none";
+          return;
+        }
+        const slug = state.countySlug || "";
+        if (!slug) {
+          const activeTotal = (caAgendas.upcoming_items_count || 0) + (caAgendas.recent_items_count || 0);
+          el.style.display = "flex";
+          el.innerHTML =
+            '<div style="font-size:0.86rem;color:var(--ink);">' +
+              '<span class="agenda-badge upcoming" style="margin-right:0.5rem;">Live Agendas</span>' +
+              '<strong>' + (caAgendas.upcoming_meetings_count || 0) + ' upcoming county &amp; city meetings</strong> &middot; ' +
+              activeTotal + ' active infrastructure &amp; zoning items + ' + (caAgendas.historical_plans_count || 0) + ' historical plans across ' +
+              (caAgendas.jurisdictions ? caAgendas.jurisdictions.length : 0) + ' California jurisdictions.' +
+            '</div>' +
+            '<button type="button" class="btn-primary" id="l1-open-agendas-btn" style="padding:0.45rem 0.85rem;font-size:0.8rem;">Open Agendas &amp; Upcoming &rarr;</button>';
+        } else {
+          const stats = (caAgendas.by_county && caAgendas.by_county[slug]) || null;
+          if (!stats || (stats.upcoming_meetings === 0 && stats.active_items === 0)) {
+            el.style.display = "none";
+            return;
+          }
+          el.style.display = "flex";
+          el.innerHTML =
+            '<div style="font-size:0.86rem;color:var(--ink);">' +
+              '<span class="agenda-badge upcoming" style="margin-right:0.5rem;">' + esc(state.county) + ' Live Agendas</span>' +
+              '<strong>' + stats.upcoming_meetings + ' upcoming public meeting' + (stats.upcoming_meetings === 1 ? '' : 's') + '</strong> &middot; ' +
+              stats.active_items + ' upcoming &amp; recent municipal/county agenda items tracked.' +
+            '</div>' +
+            '<button type="button" class="btn-primary" id="l1-open-agendas-btn" style="padding:0.45rem 0.85rem;font-size:0.8rem;">View ' + esc(state.county) + ' Agendas &rarr;</button>';
+        }
+        const btn = document.getElementById("l1-open-agendas-btn");
+        if (btn) {
+          btn.addEventListener("click", () => {
+            agendaState.countySlug = slug;
+            agendaState.status = "active";
+            switchTab("agendas");
+          });
+        }
+      }
+
+      function renderAgendasTab() {
+        if (!caAgendas) return;
+        const sel = document.getElementById("agenda-county-filter");
+        if (!agendaState.init) {
+          agendaState.init = true;
+          if (sel) {
+            const seenCounties = new Map();
+            for (const m of (caAgendas.meetings || [])) seenCounties.set(m.county_slug, m.county_name);
+            for (const it of (caAgendas.items || [])) seenCounties.set(it.county_slug, it.county_name);
+            const sorted = Array.from(seenCounties.entries()).sort((a, b) => a[1].localeCompare(b[1]));
+            sel.innerHTML = '<option value="">All Covered Counties (' + sorted.length + ')</option>' +
+              sorted.map(([slug, name]) => '<option value="' + esc(slug) + '">' + esc(name) + '</option>').join("");
+            sel.addEventListener("change", () => {
+              agendaState.countySlug = sel.value;
+              renderAgendasTab();
+            });
+          }
+          const topicSel = document.getElementById("agenda-topic-filter");
+          if (topicSel) {
+            topicSel.addEventListener("change", () => {
+              agendaState.topic = topicSel.value;
+              renderAgendasTab();
+            });
+          }
+          const searchEl = document.getElementById("agenda-search");
+          if (searchEl) {
+            searchEl.addEventListener("input", () => {
+              agendaState.query = searchEl.value;
+              renderAgendasTab();
+            });
+          }
+          document.querySelectorAll("#agenda-status-pills [data-astatus]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              agendaState.status = btn.dataset.astatus || "active";
+              renderAgendasTab();
+            });
+          });
+        }
+
+        if (sel) sel.value = agendaState.countySlug;
+        document.querySelectorAll("#agenda-status-pills [data-astatus]").forEach((b) => {
+          b.classList.toggle("active", b.dataset.astatus === agendaState.status);
+        });
+
+        const kpiEl = document.getElementById("agendas-kpis");
+        if (kpiEl) {
+          kpiEl.innerHTML =
+            '<div class="agenda-kpi"><div class="agenda-kpi-num">' + (caAgendas.upcoming_meetings_count || 0) + '</div><div class="agenda-kpi-lbl">Upcoming Public Meetings</div></div>' +
+            '<div class="agenda-kpi"><div class="agenda-kpi-num">' + (caAgendas.upcoming_items_count || 0) + '</div><div class="agenda-kpi-lbl">Upcoming Agenda Items</div></div>' +
+            '<div class="agenda-kpi"><div class="agenda-kpi-num">' + (caAgendas.recent_items_count || 0) + '</div><div class="agenda-kpi-lbl">Recent Board &amp; Commission Actions</div></div>' +
+            '<div class="agenda-kpi"><div class="agenda-kpi-num">' + (caAgendas.historical_plans_count || 0) + '</div><div class="agenda-kpi-lbl">Historical County Plans &amp; EIRs</div></div>';
+        }
+
+        // Render Upcoming Public Meetings Calendar Strip
+        const mtgGrid = document.getElementById("agendas-meetings-grid");
+        const mtgHead = document.getElementById("agendas-meetings-head");
+        const filteredMeetings = (caAgendas.meetings || []).filter((m) => {
+          if (agendaState.countySlug && m.county_slug !== agendaState.countySlug) return false;
+          return m.status === "upcoming";
+        });
+        if (mtgHead) {
+          mtgHead.textContent = "Upcoming Public Meetings (" + filteredMeetings.length + ")";
+        }
+        if (mtgGrid) {
+          mtgGrid.innerHTML = filteredMeetings.slice(0, 12).map((m) =>
+            '<div class="meeting-card">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">' +
+                '<span class="agenda-badge upcoming">' + esc(m.event_date_display) + '</span>' +
+                (m.event_time ? '<span style="font-family:var(--font-mono);font-size:0.7rem;color:var(--muted);">' + esc(m.event_time) + '</span>' : '') +
+              '</div>' +
+              '<div style="font-weight:700;font-size:0.92rem;color:var(--ink);">' + esc(m.jurisdiction) + '</div>' +
+              '<div style="font-size:0.81rem;color:var(--ink-soft);">' + esc(m.body_name) + '</div>' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:0.4rem;border-top:1px solid var(--rule);font-size:0.74rem;">' +
+                '<span style="font-family:var(--font-mono);color:var(--muted);">' + (m.item_count ? m.item_count + ' tracked items' : 'Public calendar') + '</span>' +
+                (m.portal_url ? '<a href="' + esc(m.portal_url) + '" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;">Official Agenda &rarr;</a>' : '') +
+              '</div>' +
+            '</div>'
+          ).join("") || '<div style="color:var(--muted);font-size:0.86rem;padding:0.5rem 0;">No upcoming scheduled Legistar meetings in this filter window — showing recent &amp; historical agenda actions below.</div>';
+        }
+
+        // Filter & Render Agenda Project Items
+        const q = (agendaState.query || "").trim().toLowerCase();
+        const filteredItems = (caAgendas.items || []).filter((it) => {
+          if (agendaState.status === "active" && it.status === "historical") return false;
+          if (agendaState.status === "upcoming" && it.status !== "upcoming") return false;
+          if (agendaState.status === "recent" && it.status !== "recent") return false;
+          if (agendaState.status === "historical" && it.status !== "historical") return false;
+          if (agendaState.countySlug && it.county_slug !== agendaState.countySlug) return false;
+          if (agendaState.topic && it.topic !== agendaState.topic) return false;
+          if (q) {
+            const hay = (it.headline + " " + it.summary + " " + it.jurisdiction + " " + it.body_name + " " + it.topic + " " + it.event_date).toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const countEl = document.getElementById("agendas-items-count");
+        if (countEl) countEl.textContent = filteredItems.length.toLocaleString() + " municipal & county agenda items shown";
+
+        const listEl = document.getElementById("agendas-items-list");
+        if (listEl) {
+          listEl.innerHTML = filteredItems.slice(0, 60).map((it) =>
+            '<article class="agenda-card">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.45rem;">' +
+                '<div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">' +
+                  '<span class="agenda-badge ' + esc(it.status) + '">' + esc(it.status_label) + '</span>' +
+                  '<span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--ink-soft);font-weight:600;">' + esc(it.jurisdiction) + ' &middot; ' + esc(it.body_name) + '</span>' +
+                '</div>' +
+                '<div style="display:flex;align-items:center;gap:0.6rem;font-family:var(--font-mono);font-size:0.73rem;">' +
+                  (it.scale_display ? '<span style="color:var(--accent);font-weight:700;">' + esc(it.scale_display) + '</span>' : '') +
+                  '<span style="color:var(--muted);">' + esc(it.event_date_display) + '</span>' +
+                '</div>' +
+              '</div>' +
+              '<h3 style="font-family:var(--font-serif);font-size:1.18rem;margin:0 0 0.4rem;line-height:1.3;">' + esc(it.headline) + '</h3>' +
+              '<p style="margin:0 0 0.7rem;font-size:0.88rem;color:var(--ink-soft);line-height:1.58;">' + esc(it.summary) + '</p>' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;padding-top:0.55rem;border-top:1px solid var(--rule);font-size:0.76rem;">' +
+                '<span style="font-family:var(--font-mono);color:var(--muted);">' + esc(it.topic) + ' &middot; ' + esc(it.source_type) + '</span>' +
+                (it.portal_url ? '<a href="' + esc(it.portal_url) + '" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;">Open Official Public Portal &rarr;</a>' : '') +
+              '</div>' +
+            '</article>'
+          ).join("") || '<div style="padding:2rem;text-align:center;color:var(--muted);background:var(--surface);border:1px solid var(--rule);border-radius:10px;">No agenda items match those filters.</div>';
+        }
+      }
+
       // Top-Level Tab Switcher
       function switchTab(tabName, keepLevel) {
         state.tab = tabName;
@@ -3306,7 +3646,9 @@
         if (tabName === "atlas" && !keepLevel) updateWayfinder();
         else document.getElementById("wayfinder").classList.toggle("visible", tabName === "atlas" && state.level > 1);
 
-        if (tabName === "counties") {
+        if (tabName === "agendas") {
+          renderAgendasTab();
+        } else if (tabName === "counties") {
           renderCountiesTab((document.getElementById("county-dir-search") || {}).value || "");
         } else if (tabName === "map") {
           initRegionalMapOnce();
@@ -3489,6 +3831,10 @@
 
       // Boot Daylight Architectural Monograph
       applyTheme(state.theme);
+      updateLevel1AgendasRibbon();
+      if (window.location.hash === "#agendas") {
+        switchTab("agendas");
+      }
       const hashMatch = window.location.hash.match(/asset=([^&]+)/);
       if (hashMatch) {
         const targetId = decodeURIComponent(hashMatch[1]);

@@ -700,7 +700,8 @@ def render_chronicle_html(
     comparisons: list[dict[str, Any]] | None = None,
     ca_index_script: str | None = None,
     ca_index_meta: dict[str, Any] | None = None,
-    corridors_script: str | None = None,
+    agendas_script: str | None = None,
+    agendas_meta: dict[str, Any] | None = None,
 ) -> tuple[str, list[dict[str, Any]]]:
     """Render the Modern Civil Engineering Atlas (`docs/index.html`) and return (html, models)."""
     env = Environment(
@@ -846,6 +847,9 @@ def render_chronicle_html(
         comparison_count=len(resolved_comparisons),
         external_data_script=external_data_script,
         ca_index_script=ca_index_script,
+        agendas_script=agendas_script,
+        agendas_upcoming_count=int((agendas_meta or {}).get("upcoming_meetings_count") or 0),
+        agendas_items_count=int((agendas_meta or {}).get("upcoming_items_count") or 0) + int((agendas_meta or {}).get("recent_items_count") or 0),
         has_statewide=bool(ca_index_script),
         ca_regions=ca_regions,
         signals_json=signals_json_safe,
@@ -994,6 +998,13 @@ def generate_public_archive(
             ca_index_meta = json.loads(ca_index_json_path.read_text(encoding="utf-8"))
             ca_index_script = "data/ca/index.js"
 
+        agendas_json_path = data_dir / "agendas.json"
+        agendas_script: str | None = None
+        agendas_meta: dict[str, Any] | None = None
+        if agendas_json_path.exists():
+            agendas_meta = json.loads(agendas_json_path.read_text(encoding="utf-8"))
+            agendas_script = "data/agendas.js"
+
         html, chronicle_models = render_chronicle_html(
             signals=signals,
             report_date=report_date,
@@ -1002,6 +1013,8 @@ def generate_public_archive(
             comparisons=comparisons,
             ca_index_script=ca_index_script,
             ca_index_meta=ca_index_meta,
+            agendas_script=agendas_script,
+            agendas_meta=agendas_meta,
         )
         out_file.write_text(html, encoding="utf-8")
 
