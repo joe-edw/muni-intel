@@ -537,21 +537,30 @@
     .leg-item { display: inline-flex; align-items: center; gap: 0.32rem; }
     .leg-dot { width: 8px; height: 8px; border-radius: 999px; }
 
-    /* Custom MarkerCluster Styling */
+    /* Custom MarkerCluster Styling (Crisp Centered Rings) */
     .marker-cluster {
-      background: rgba(56, 189, 248, 0.22) !important;
-      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.24) !important;
+      border-radius: 999px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
     }
     .marker-cluster div {
+      width: 30px !important;
+      height: 30px !important;
+      margin: 0 !important;
       background: #0ea5e9 !important;
       color: #03111c !important;
       font-family: var(--font-mono) !important;
       font-weight: 800 !important;
       font-size: 11px !important;
-      border-radius: 999px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      line-height: 30px !important;
+      text-align: center !important;
+      border-radius: 999px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
     }
 
     /* Synchronized Side Feed */
@@ -1361,6 +1370,7 @@
       <div class="map-overlay-top">
         <button type="button" class="map-pill active" id="color-bucket-btn">Color: Asset Type</button>
         <button type="button" class="map-pill" id="color-era-btn">Color: Era Built</button>
+        <button type="button" class="map-pill" id="basemap-sat-btn">Satellite</button>
         <button type="button" class="map-pill" id="fit-bounds-btn">Fit All Pins</button>
       </div>
       <div id="atlas-map" aria-label="Interactive California Infrastructure Map"></div>
@@ -1552,6 +1562,7 @@
         mappedOnly: false,
         sort: "desc",
         colorMode: "bucket", // "bucket" | "era"
+        satellite: false,
         filtered: [],
         rendered: 0,
         playing: false,
@@ -1590,6 +1601,7 @@
       // Leaflet Map State
       let map = null;
       let tileLayer = null;
+      let labelLayer = null;
       let clusterGroup = null;
       let miniMap = null;
       let focusRing = null;
@@ -1633,15 +1645,33 @@
 
       function updateBasemap() {
         if (!map || typeof L === "undefined") return;
-        if (tileLayer) map.removeLayer(tileLayer);
-        const url = state.theme === "dark"
-          ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-          : "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
-        tileLayer = L.tileLayer(url, {
-          attribution: "&copy; OpenStreetMap &copy; CARTO",
-          subdomains: "abcd",
-          maxZoom: 19,
-        }).addTo(map);
+        if (tileLayer) { map.removeLayer(tileLayer); tileLayer = null; }
+        if (labelLayer) { map.removeLayer(labelLayer); labelLayer = null; }
+
+        if (state.satellite) {
+          tileLayer = L.tileLayer(
+            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+            { attribution: "Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics", maxNativeZoom: 18, maxZoom: 19 }
+          ).addTo(map);
+          labelLayer = L.tileLayer(
+            "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+            { maxNativeZoom: 18, maxZoom: 19, opacity: 0.9 }
+          ).addTo(map);
+        } else if (state.theme === "dark") {
+          tileLayer = L.tileLayer(
+            "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+            { attribution: "Tiles &copy; Esri &mdash; Esri, HERE, Garmin, OpenStreetMap", maxNativeZoom: 16, maxZoom: 19 }
+          ).addTo(map);
+          labelLayer = L.tileLayer(
+            "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
+            { maxNativeZoom: 16, maxZoom: 19 }
+          ).addTo(map);
+        } else {
+          tileLayer = L.tileLayer(
+            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+            { attribution: "Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, OpenStreetMap", maxNativeZoom: 18, maxZoom: 19 }
+          ).addTo(map);
+        }
       }
 
       function initMap() {
@@ -1981,17 +2011,17 @@
             'Need parcel APNs, upcoming bids, or API feeds? <a href="api.html" style="color:var(--c-accent);font-weight:600;text-decoration:none;">Pro Data &amp; API &rarr;</a>' +
           '</div>';
 
-        // Initialize interactive mini-map inside Dossier when no direct photo
+        // Initialize interactive Satellite mini-map inside Dossier when no direct photo
         if (!hasPhoto && item.lat != null && item.lon != null && typeof L !== "undefined") {
           if (miniMap) { miniMap.remove(); miniMap = null; }
           setTimeout(() => {
             const el = document.getElementById("dossier-minimap");
             if (!el) return;
-            miniMap = L.map(el, { center: [item.lat, item.lon], zoom: 15, zoomControl: false, attributionControl: false });
-            const url = state.theme === "dark"
-              ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-              : "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
-            L.tileLayer(url, { subdomains: "abcd", maxZoom: 19 }).addTo(miniMap);
+            miniMap = L.map(el, { center: [item.lat, item.lon], zoom: 17, zoomControl: false, attributionControl: false });
+            L.tileLayer(
+              "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+              { maxNativeZoom: 18, maxZoom: 19 }
+            ).addTo(miniMap);
             L.circleMarker([item.lat, item.lon], {
               radius: 9, fillColor: markerColor(item), color: "#ffffff", weight: 2.5, fillOpacity: 0.95
             }).addTo(miniMap);
@@ -2285,6 +2315,11 @@
         document.getElementById("color-bucket-btn").classList.remove("active");
         updateMapLegend();
         refreshMapMarkers(false);
+      });
+      document.getElementById("basemap-sat-btn").addEventListener("click", function () {
+        state.satellite = !state.satellite;
+        this.classList.toggle("active", state.satellite);
+        updateBasemap();
       });
       document.getElementById("fit-bounds-btn").addEventListener("click", () => refreshMapMarkers(true));
 
