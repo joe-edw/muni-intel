@@ -877,12 +877,12 @@ def _extract_pdf_agenda_items(client: httpx.Client, pdf_url: str) -> list[dict[s
     except Exception:
         return []
 
-    # Merge wrapped lines into logical agenda bullet blocks (starting with "A.", "B.", "1.", "Recommendation:")
+    # Merge wrapped lines into logical agenda bullet blocks (capping each block so large sections don't swallow items)
     lines = [re.sub(r"\s+", " ", ln).strip() for ln in raw_text.splitlines() if ln.strip()]
     blocks: list[str] = []
     cur = ""
     for ln in lines:
-        if re.match(r"^(?:[A-Z]\.|[0-9]{1,2}\.|[0-9]{1,2}\.[0-9]{1,2}|Recommendation:)", ln):
+        if re.match(r"^(?:[A-Z]\.|[0-9]{1,2}\.|[0-9]{1,2}\.[0-9]{1,2}|Recommendation:|Item\s+\d)", ln) or len(cur) > 300:
             if cur:
                 blocks.append(cur)
             cur = ln
@@ -897,14 +897,14 @@ def _extract_pdf_agenda_items(client: httpx.Client, pdf_url: str) -> list[dict[s
     seen: set[str] = set()
     for blk in blocks:
         txt = re.sub(r"^(?:[A-Z]\.|[0-9]{1,2}\.[0-9]{1,2}|[0-9]{1,2}\.)\s+", "", blk).strip()
-        if len(txt) < 38 or len(txt) > 520:
+        if len(txt) < 30:
             continue
         low = txt.lower()
-        if any(skip in low for skip in ("zoom", "public comment", "americans with disabilities", "pledge of allegiance", "roll call", "call to order", "adjournment", "closed session", "consent calendar", "brown act", "webinar", "youtube")):
+        if any(skip in low for skip in ("zoom", "public comment", "americans with disabilities", "pledge of allegiance", "roll call", "call to order", "adjournment", "closed session", "brown act", "webinar", "youtube", "convenience only")):
             continue
-        if not re.search(r"\b(?:approve|adopt|resolution|ordinance|public hearing|planning|zoning|bridge|road|highway|street|water|sewer|park|project|contract|agreement|permit|development|housing|budget|capital|improvement|subdivision|historic|grant|election|canvass)\b", low):
+        if not re.search(r"\b(?:approve|adopt|resolution|ordinance|public hearing|planning|zoning|bridge|road|highway|street|water|sewer|park|project|contract|agreement|permit|development|housing|budget|capital|improvement|subdivision|historic|grant|election|canvass|recommendation|building|site|design|review)\b", low):
             continue
-        clean_sum = clean_chronicle_prose(txt, apns=[], key_entities=[], category="")
+        clean_sum = clean_chronicle_prose(txt[:480], apns=[], key_entities=[], category="")
         k = clean_sum[:48].lower()
         if k in seen:
             continue
