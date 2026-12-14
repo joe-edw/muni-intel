@@ -1798,58 +1798,28 @@
   </section>
 
   <!-- ===================================================================
-       TAB: MUNICIPAL & COUNTY AGENDAS · UPCOMING & HISTORICAL PROJECTS
+       TAB: MUNICIPAL & COUNTY AGENDAS · PROGRESSIVE BUCKETS (COUNTY -> CITY -> AGENDA & PDFs)
        =================================================================== -->
   <section id="tab-agendas" class="tab-view wrap" style="padding-top:2.2rem;padding-bottom:3.5rem;" aria-label="Municipal and County Agendas and Upcoming Projects">
-    <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:1rem;padding-bottom:1.35rem;border-bottom:1px solid var(--rule);margin-bottom:1.5rem;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:1rem;padding-bottom:1.25rem;border-bottom:1px solid var(--rule);margin-bottom:1.5rem;">
       <div>
-        <div class="hero-kicker">Live Municipal &amp; County Public Meetings &middot; Upcoming &amp; Historical</div>
-        <h2 style="font-family:var(--font-serif);font-size:2.1rem;margin:0 0 0.4rem;">County &amp; City Agendas · Upcoming Projects &amp; Plans</h2>
-        <p style="color:var(--ink-soft);margin:0;max-width:720px;">
-          Track upcoming Board of Supervisors, Planning Commission, City Council, and Public Works hearings alongside recent infrastructure actions and historical county plans.
+        <div class="hero-kicker">Live Municipal &amp; County Public Agendas &middot; Upcoming &amp; Historical</div>
+        <h2 style="font-family:var(--font-serif);font-size:2.1rem;margin:0 0 0.4rem;">County &amp; City Agendas · Upcoming Projects &amp; PDFs</h2>
+        <p style="color:var(--ink-soft);margin:0;max-width:700px;">
+          Select a county, then choose county government or a municipality to inspect upcoming hearings, recent infrastructure actions, historical plans, and official agenda PDFs.
         </p>
       </div>
       <span id="agendas-updated-meta" style="font-family:var(--font-mono);font-size:0.73rem;color:var(--muted);">Updated 2026-12-13</span>
     </div>
 
-    <div class="agenda-kpi-grid" id="agendas-kpis"></div>
-
-    <div style="margin-bottom:1.5rem;">
-      <div class="sec-head" style="margin-bottom:0.85rem;">
-        <span class="sec-label" id="agendas-meetings-head">Upcoming Public Meetings</span>
-        <span class="sec-sub">Live Legistar Calendars · Board of Supervisors, Planning Commission &amp; City Council</span>
-      </div>
-      <div class="meeting-grid" id="agendas-meetings-grid"></div>
+    <!-- Agendas Breadcrumb Wayfinder -->
+    <div id="agendas-crumb-bar" style="display:none;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;padding:0.65rem 0.95rem;background:var(--surface);border:1px solid var(--rule);border-radius:10px;margin-bottom:1.5rem;">
+      <nav class="crumbs" id="agendas-crumbs" aria-label="Agendas Breadcrumb"></nav>
+      <button type="button" class="back-btn" id="agendas-back-btn">&larr; Back</button>
     </div>
 
-    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:1.1rem;padding:0.85rem 1rem;background:var(--surface);border:1px solid var(--rule);border-radius:10px;">
-      <div style="display:flex;flex-wrap:wrap;gap:0.4rem;" id="agenda-status-pills">
-        <button type="button" class="era-chip active" data-astatus="active">Upcoming &amp; Recent</button>
-        <button type="button" class="era-chip" data-astatus="upcoming">Upcoming Hearings</button>
-        <button type="button" class="era-chip" data-astatus="recent">Recent Actions</button>
-        <button type="button" class="era-chip" data-astatus="historical">Historical Plans</button>
-        <button type="button" class="era-chip" data-astatus="all">All Time</button>
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
-        <select id="agenda-county-filter" class="sort-select" style="margin:0;" aria-label="Filter by County or City">
-          <option value="">All Covered Counties &amp; Cities</option>
-        </select>
-        <select id="agenda-topic-filter" class="sort-select" style="margin:0;" aria-label="Filter by Topic">
-          <option value="">All Project Topics</option>
-          <option value="Public Works & Infrastructure">Public Works &amp; Infrastructure</option>
-          <option value="Zoning & Land Use">Zoning &amp; Land Use</option>
-          <option value="Housing & Regional Plans">Housing &amp; Regional Plans</option>
-          <option value="Capital Projects & Procurement">Capital Projects &amp; Procurement</option>
-        </select>
-        <input type="search" id="agenda-search" placeholder="Search agendas (bridge, roundabout, EIR...)" style="background:var(--bg);border:1px solid var(--rule-strong);color:var(--ink);border-radius:8px;padding:0.42rem 0.75rem;font-size:0.82rem;width:230px;" />
-      </div>
-    </div>
-
-    <div class="sec-head" style="margin-bottom:0.85rem;">
-      <span class="sec-label" id="agendas-items-count">Loading agenda items...</span>
-      <span class="sec-sub">Need parcel APNs, contractor names, verbatim PDF attachments &amp; weekly alerts? <a href="api.html" style="color:var(--accent);font-weight:600;">Pro Data &amp; API &rarr;</a></span>
-    </div>
-    <div class="agenda-list" id="agendas-items-list"></div>
+    <!-- Progressive Container: Level A (Counties) -> Level B (County/Cities) -> Level C (Meeting Agendas + PDFs) -->
+    <div id="agendas-stage"></div>
   </section>
 
   <!-- ===================================================================
@@ -3460,13 +3430,12 @@
       }
 
       // =====================================================================
-      // MUNICIPAL & COUNTY AGENDAS · UPCOMING & HISTORICAL PROJECTS TAB
+      // MUNICIPAL & COUNTY AGENDAS · 3-LEVEL PROGRESSIVE BUCKETS (COUNTY -> CITY -> AGENDA & PDFs)
       // =====================================================================
       const agendaState = {
-        init: false,
-        status: "active", // "active" | "upcoming" | "recent" | "historical" | "all"
-        countySlug: "",
-        topic: "",
+        countySlug: "",       // "" = Level A (County Buckets)
+        jurisdiction: "",     // "" = Level B (County / City Buckets inside County), non-empty = Level C (Agendas & PDFs)
+        status: "active",     // "active" | "upcoming" | "recent" | "historical"
         query: "",
       };
 
@@ -3484,10 +3453,10 @@
             '<div style="font-size:0.86rem;color:var(--ink);">' +
               '<span class="agenda-badge upcoming" style="margin-right:0.5rem;">Live Agendas</span>' +
               '<strong>' + (caAgendas.upcoming_meetings_count || 0) + ' upcoming county &amp; city meetings</strong> &middot; ' +
-              activeTotal + ' active infrastructure &amp; zoning items + ' + (caAgendas.historical_plans_count || 0) + ' historical plans across ' +
-              (caAgendas.jurisdictions ? caAgendas.jurisdictions.length : 0) + ' California jurisdictions.' +
+              activeTotal + ' active infrastructure &amp; zoning items across ' +
+              (caAgendas.counties_covered ? caAgendas.counties_covered.length : 0) + ' California counties.' +
             '</div>' +
-            '<button type="button" class="btn-primary" id="l1-open-agendas-btn" style="padding:0.45rem 0.85rem;font-size:0.8rem;">Open Agendas &amp; Upcoming &rarr;</button>';
+            '<button type="button" class="btn-primary" id="l1-open-agendas-btn" style="padding:0.45rem 0.85rem;font-size:0.8rem;">Browse by County &rarr;</button>';
         } else {
           const stats = (caAgendas.by_county && caAgendas.by_county[slug]) || null;
           if (!stats || (stats.upcoming_meetings === 0 && stats.active_items === 0)) {
@@ -3498,8 +3467,8 @@
           el.innerHTML =
             '<div style="font-size:0.86rem;color:var(--ink);">' +
               '<span class="agenda-badge upcoming" style="margin-right:0.5rem;">' + esc(state.county) + ' Live Agendas</span>' +
-              '<strong>' + stats.upcoming_meetings + ' upcoming public meeting' + (stats.upcoming_meetings === 1 ? '' : 's') + '</strong> &middot; ' +
-              stats.active_items + ' upcoming &amp; recent municipal/county agenda items tracked.' +
+              '<strong>' + stats.upcoming_meetings + ' upcoming meeting' + (stats.upcoming_meetings === 1 ? '' : 's') + '</strong> &middot; ' +
+              stats.active_items + ' upcoming &amp; recent agenda items tracked.' +
             '</div>' +
             '<button type="button" class="btn-primary" id="l1-open-agendas-btn" style="padding:0.45rem 0.85rem;font-size:0.8rem;">View ' + esc(state.county) + ' Agendas &rarr;</button>';
         }
@@ -3507,133 +3476,326 @@
         if (btn) {
           btn.addEventListener("click", () => {
             agendaState.countySlug = slug;
+            agendaState.jurisdiction = "";
             agendaState.status = "active";
+            agendaState.query = "";
             switchTab("agendas");
           });
         }
       }
 
+      function buildAgendaCountyTree() {
+        const byCounty = new Map();
+        function ensureJuris(cslug, cname, juris, jtype) {
+          if (!byCounty.has(cslug)) {
+            byCounty.set(cslug, { slug: cslug, name: cname, jurisdictions: new Map() });
+          }
+          const co = byCounty.get(cslug);
+          if (!co.jurisdictions.has(juris)) {
+            co.jurisdictions.set(juris, {
+              name: juris,
+              type: jtype || (juris.toLowerCase().startsWith("city of") ? "city" : "county"),
+              meetings: [],
+              items: [],
+            });
+          }
+          return co.jurisdictions.get(juris);
+        }
+        for (const m of (caAgendas.meetings || [])) {
+          ensureJuris(m.county_slug, m.county_name, m.jurisdiction, m.jurisdiction_type).meetings.push(m);
+        }
+        for (const it of (caAgendas.items || [])) {
+          ensureJuris(it.county_slug, it.county_name, it.jurisdiction, it.jurisdiction_type).items.push(it);
+        }
+        return byCounty;
+      }
+
       function renderAgendasTab() {
         if (!caAgendas) return;
-        const sel = document.getElementById("agenda-county-filter");
-        if (!agendaState.init) {
-          agendaState.init = true;
-          if (sel) {
-            const seenCounties = new Map();
-            for (const m of (caAgendas.meetings || [])) seenCounties.set(m.county_slug, m.county_name);
-            for (const it of (caAgendas.items || [])) seenCounties.set(it.county_slug, it.county_name);
-            const sorted = Array.from(seenCounties.entries()).sort((a, b) => a[1].localeCompare(b[1]));
-            sel.innerHTML = '<option value="">All Covered Counties (' + sorted.length + ')</option>' +
-              sorted.map(([slug, name]) => '<option value="' + esc(slug) + '">' + esc(name) + '</option>').join("");
-            sel.addEventListener("change", () => {
-              agendaState.countySlug = sel.value;
-              renderAgendasTab();
-            });
+        const stage = document.getElementById("agendas-stage");
+        const crumbBar = document.getElementById("agendas-crumb-bar");
+        const crumbsEl = document.getElementById("agendas-crumbs");
+        const backBtn = document.getElementById("agendas-back-btn");
+        if (!stage) return;
+
+        const tree = buildAgendaCountyTree();
+
+        // Update Breadcrumb Bar
+        if (!agendaState.countySlug) {
+          crumbBar.style.display = "none";
+        } else {
+          const co = tree.get(agendaState.countySlug);
+          crumbBar.style.display = "flex";
+          const parts = ['<button type="button" class="crumb-btn" data-ag-go="root">All Counties</button>'];
+          if (co) {
+            parts.push('<span class="crumb-sep">/</span>');
+            if (!agendaState.jurisdiction) {
+              parts.push('<span class="crumb-current">' + esc(co.name) + '</span>');
+            } else {
+              parts.push('<button type="button" class="crumb-btn" data-ag-go="county">' + esc(co.name) + '</button>');
+              parts.push('<span class="crumb-sep">/</span><span class="crumb-current">' + esc(agendaState.jurisdiction) + '</span>');
+            }
           }
-          const topicSel = document.getElementById("agenda-topic-filter");
-          if (topicSel) {
-            topicSel.addEventListener("change", () => {
-              agendaState.topic = topicSel.value;
-              renderAgendasTab();
-            });
-          }
-          const searchEl = document.getElementById("agenda-search");
-          if (searchEl) {
-            searchEl.addEventListener("input", () => {
-              agendaState.query = searchEl.value;
-              renderAgendasTab();
-            });
-          }
-          document.querySelectorAll("#agenda-status-pills [data-astatus]").forEach((btn) => {
-            btn.addEventListener("click", () => {
-              agendaState.status = btn.dataset.astatus || "active";
+          crumbsEl.innerHTML = parts.join("");
+          crumbsEl.querySelectorAll("[data-ag-go]").forEach((b) => {
+            b.addEventListener("click", () => {
+              if (b.dataset.agGo === "root") { agendaState.countySlug = ""; agendaState.jurisdiction = ""; }
+              else if (b.dataset.agGo === "county") { agendaState.jurisdiction = ""; }
               renderAgendasTab();
             });
           });
+          backBtn.onclick = () => {
+            if (agendaState.jurisdiction) { agendaState.jurisdiction = ""; }
+            else { agendaState.countySlug = ""; }
+            renderAgendasTab();
+          };
         }
 
-        if (sel) sel.value = agendaState.countySlug;
-        document.querySelectorAll("#agenda-status-pills [data-astatus]").forEach((b) => {
-          b.classList.toggle("active", b.dataset.astatus === agendaState.status);
-        });
+        // =============================================================
+        // LEVEL A: BUCKET BY COUNTY
+        // =============================================================
+        if (!agendaState.countySlug) {
+          const countiesSorted = Array.from(tree.values()).sort((a, b) => a.name.localeCompare(b.name));
+          stage.innerHTML =
+            '<div class="sec-head" style="margin-bottom:1rem;">' +
+              '<span class="sec-label">Step 1 &middot; Select a County (' + countiesSorted.length + ' Covered Counties)</span>' +
+              '<span class="sec-sub">' + (caAgendas.upcoming_meetings_count || 0) + ' upcoming meetings &middot; ' + ((caAgendas.upcoming_items_count || 0) + (caAgendas.recent_items_count || 0)) + ' active agenda items &middot; ' + (caAgendas.historical_plans_count || 0) + ' historical plans</span>' +
+            '</div>' +
+            '<div class="sub-grid">' +
+              countiesSorted.map((co) => {
+                const jList = Array.from(co.jurisdictions.values()).sort((a, b) => (a.type === "county" ? -1 : 1) - (b.type === "county" ? -1 : 1) || a.name.localeCompare(b.name));
+                const upMtgs = jList.reduce((acc, j) => acc + j.meetings.filter((m) => m.status === "upcoming").length, 0);
+                const actItems = jList.reduce((acc, j) => acc + j.items.filter((i) => i.status !== "historical").length, 0);
+                const histItems = jList.reduce((acc, j) => acc + j.items.filter((i) => i.status === "historical").length, 0);
+                return (
+                  '<button type="button" class="sub-card" data-ag-county="' + esc(co.slug) + '" style="text-align:left;">' +
+                    '<div class="sub-card-body" style="padding:1.25rem;">' +
+                      '<div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.45rem;">' +
+                        '<span class="agenda-badge ' + (upMtgs > 0 ? 'upcoming' : 'recent') + '">' + (upMtgs > 0 ? upMtgs + ' Upcoming Meeting' + (upMtgs === 1 ? '' : 's') : 'Recent & Historical') + '</span>' +
+                        '<span style="font-family:var(--font-mono);font-size:0.71rem;color:var(--muted);">' + jList.length + ' ' + (jList.length === 1 ? 'agency' : 'agencies') + '</span>' +
+                      '</div>' +
+                      '<h3 style="margin:0 0 0.45rem;font-family:var(--font-serif);font-size:1.3rem;">' + esc(co.name) + '</h3>' +
+                      '<div class="disc-sub-preview" style="margin-bottom:0.85rem;">' +
+                        jList.map((j) => '<span class="sub-tag">' + esc(j.name) + '</span>').join("") +
+                      '</div>' +
+                      '<div class="sub-samples" style="margin-top:auto;">' +
+                        '<span>' + actItems + ' active items' + (histItems ? ' &middot; ' + histItems + ' historical plans' : '') + '</span>' +
+                        '<span style="color:var(--accent);font-weight:600;">Open County &rarr;</span>' +
+                      '</div>' +
+                    '</div>' +
+                  '</button>'
+                );
+              }).join("") +
+            '</div>';
 
-        const kpiEl = document.getElementById("agendas-kpis");
-        if (kpiEl) {
-          kpiEl.innerHTML =
-            '<div class="agenda-kpi"><div class="agenda-kpi-num">' + (caAgendas.upcoming_meetings_count || 0) + '</div><div class="agenda-kpi-lbl">Upcoming Public Meetings</div></div>' +
-            '<div class="agenda-kpi"><div class="agenda-kpi-num">' + (caAgendas.upcoming_items_count || 0) + '</div><div class="agenda-kpi-lbl">Upcoming Agenda Items</div></div>' +
-            '<div class="agenda-kpi"><div class="agenda-kpi-num">' + (caAgendas.recent_items_count || 0) + '</div><div class="agenda-kpi-lbl">Recent Board &amp; Commission Actions</div></div>' +
-            '<div class="agenda-kpi"><div class="agenda-kpi-num">' + (caAgendas.historical_plans_count || 0) + '</div><div class="agenda-kpi-lbl">Historical County Plans &amp; EIRs</div></div>';
+          stage.querySelectorAll("[data-ag-county]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              agendaState.countySlug = btn.dataset.agCounty;
+              agendaState.jurisdiction = "";
+              renderAgendasTab();
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            });
+          });
+          return;
         }
 
-        // Render Upcoming Public Meetings Calendar Strip
-        const mtgGrid = document.getElementById("agendas-meetings-grid");
-        const mtgHead = document.getElementById("agendas-meetings-head");
-        const filteredMeetings = (caAgendas.meetings || []).filter((m) => {
-          if (agendaState.countySlug && m.county_slug !== agendaState.countySlug) return false;
-          return m.status === "upcoming";
-        });
-        if (mtgHead) {
-          mtgHead.textContent = "Upcoming Public Meetings (" + filteredMeetings.length + ")";
-        }
-        if (mtgGrid) {
-          mtgGrid.innerHTML = filteredMeetings.slice(0, 12).map((m) =>
-            '<div class="meeting-card">' +
-              '<div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">' +
-                '<span class="agenda-badge upcoming">' + esc(m.event_date_display) + '</span>' +
-                (m.event_time ? '<span style="font-family:var(--font-mono);font-size:0.7rem;color:var(--muted);">' + esc(m.event_time) + '</span>' : '') +
-              '</div>' +
-              '<div style="font-weight:700;font-size:0.92rem;color:var(--ink);">' + esc(m.jurisdiction) + '</div>' +
-              '<div style="font-size:0.81rem;color:var(--ink-soft);">' + esc(m.body_name) + '</div>' +
-              '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:0.4rem;border-top:1px solid var(--rule);font-size:0.74rem;">' +
-                '<span style="font-family:var(--font-mono);color:var(--muted);">' + (m.item_count ? m.item_count + ' tracked items' : 'Public calendar') + '</span>' +
-                (m.portal_url ? '<a href="' + esc(m.portal_url) + '" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;">Official Agenda &rarr;</a>' : '') +
-              '</div>' +
-            '</div>'
-          ).join("") || '<div style="color:var(--muted);font-size:0.86rem;padding:0.5rem 0;">No upcoming scheduled Legistar meetings in this filter window — showing recent &amp; historical agenda actions below.</div>';
+        // =============================================================
+        // LEVEL B: BUCKET BY COUNTY GOVERNMENT vs. CITIES INSIDE COUNTY
+        // =============================================================
+        const co = tree.get(agendaState.countySlug);
+        if (!co) { agendaState.countySlug = ""; renderAgendasTab(); return; }
+        const jList = Array.from(co.jurisdictions.values()).sort((a, b) => (a.type === "county" ? -1 : 1) - (b.type === "county" ? -1 : 1) || a.name.localeCompare(b.name));
+
+        if (!agendaState.jurisdiction) {
+          stage.innerHTML =
+            '<div class="sec-head" style="margin-bottom:1rem;">' +
+              '<span class="sec-label">Step 2 &middot; ' + esc(co.name) + ' &middot; Select County Government or City</span>' +
+              '<span class="sec-sub">' + jList.length + ' tracked ' + (jList.length === 1 ? 'jurisdiction' : 'jurisdictions') + '</span>' +
+            '</div>' +
+            '<div class="sub-grid">' +
+              jList.map((j) => {
+                const upMtgs = j.meetings.filter((m) => m.status === "upcoming").length;
+                const pdfMtgs = j.meetings.filter((m) => m.agenda_pdf_url).length;
+                const actItems = j.items.filter((i) => i.status !== "historical").length;
+                const histItems = j.items.filter((i) => i.status === "historical").length;
+                const bodies = Array.from(new Set(j.meetings.map((m) => m.body_name).concat(j.items.map((i) => i.body_name)))).slice(0, 4);
+                return (
+                  '<button type="button" class="sub-card" data-ag-juris="' + esc(j.name) + '" style="text-align:left;">' +
+                    '<div class="sub-card-body" style="padding:1.25rem;">' +
+                      '<div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.45rem;">' +
+                        '<span class="agenda-badge ' + (j.type === "county" ? 'upcoming' : 'recent') + '">' + (j.type === "county" ? 'County Government' : 'Municipality / City') + '</span>' +
+                        '<span style="font-family:var(--font-mono);font-size:0.71rem;color:var(--muted);">' + upMtgs + ' upcoming &middot; ' + j.meetings.length + ' total mtgs</span>' +
+                      '</div>' +
+                      '<h3 style="margin:0 0 0.45rem;font-family:var(--font-serif);font-size:1.3rem;">' + esc(j.name) + '</h3>' +
+                      '<div class="disc-sub-preview" style="margin-bottom:0.85rem;">' +
+                        bodies.map((b) => '<span class="sub-tag">' + esc(b) + '</span>').join("") +
+                      '</div>' +
+                      '<div class="sub-samples" style="margin-top:auto;">' +
+                        '<span>' + actItems + ' agenda items' + (pdfMtgs ? ' &middot; ' + pdfMtgs + ' PDF packets' : '') + (histItems ? ' &middot; ' + histItems + ' historical plans' : '') + '</span>' +
+                        '<span style="color:var(--accent);font-weight:600;">Open Agendas &rarr;</span>' +
+                      '</div>' +
+                    '</div>' +
+                  '</button>'
+                );
+              }).join("") +
+            '</div>';
+
+          stage.querySelectorAll("[data-ag-juris]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              agendaState.jurisdiction = btn.dataset.agJuris;
+              agendaState.status = "active";
+              agendaState.query = "";
+              renderAgendasTab();
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            });
+          });
+          return;
         }
 
-        // Filter & Render Agenda Project Items
+        // =============================================================
+        // LEVEL C: MEETING AGENDAS, ITEMS & RELEVANT PDFs FOR SELECTED AGENCY
+        // =============================================================
+        const jurisObj = co.jurisdictions.get(agendaState.jurisdiction);
+        if (!jurisObj) { agendaState.jurisdiction = ""; renderAgendasTab(); return; }
+
         const q = (agendaState.query || "").trim().toLowerCase();
-        const filteredItems = (caAgendas.items || []).filter((it) => {
+        const itemsFiltered = jurisObj.items.filter((it) => {
           if (agendaState.status === "active" && it.status === "historical") return false;
           if (agendaState.status === "upcoming" && it.status !== "upcoming") return false;
           if (agendaState.status === "recent" && it.status !== "recent") return false;
           if (agendaState.status === "historical" && it.status !== "historical") return false;
-          if (agendaState.countySlug && it.county_slug !== agendaState.countySlug) return false;
-          if (agendaState.topic && it.topic !== agendaState.topic) return false;
-          if (q) {
-            const hay = (it.headline + " " + it.summary + " " + it.jurisdiction + " " + it.body_name + " " + it.topic + " " + it.event_date).toLowerCase();
-            if (!hay.includes(q)) return false;
-          }
+          if (q && !(it.headline + " " + it.summary + " " + it.body_name + " " + it.topic + " " + it.event_date).toLowerCase().includes(q)) return false;
           return true;
         });
 
-        const countEl = document.getElementById("agendas-items-count");
-        if (countEl) countEl.textContent = filteredItems.length.toLocaleString() + " municipal & county agenda items shown";
+        // Build clean Meeting Dossiers grouping items under their actual Meeting (Date + Governing Body) with direct Agenda & Staff Report PDFs!
+        const dossiersMap = new Map();
+        if (agendaState.status !== "historical") {
+          for (const m of jurisObj.meetings) {
+            if (agendaState.status === "upcoming" && m.status !== "upcoming") continue;
+            if (agendaState.status === "recent" && m.status !== "recent") continue;
+            if (q && !(m.body_name + " " + m.event_date + " " + m.location).toLowerCase().includes(q)) {
+              // Keep meeting only if it has matching items below
+            } else {
+              const dk = m.event_date + "::" + m.body_name.toLowerCase();
+              if (!dossiersMap.has(dk)) {
+                dossiersMap.set(dk, {
+                  status: m.status,
+                  event_date: m.event_date,
+                  event_date_display: m.event_date_display,
+                  event_time: m.event_time || "",
+                  body_name: m.body_name,
+                  location: m.location || "",
+                  portal_url: m.portal_url || "",
+                  agenda_pdf_url: m.agenda_pdf_url || "",
+                  minutes_pdf_url: m.minutes_pdf_url || "",
+                  items: [],
+                });
+              }
+            }
+          }
+        }
+        for (const it of itemsFiltered) {
+          const dk = it.event_date + "::" + it.body_name.toLowerCase();
+          if (!dossiersMap.has(dk)) {
+            dossiersMap.set(dk, {
+              status: it.status,
+              event_date: it.event_date,
+              event_date_display: it.event_date_display,
+              event_time: it.event_time || "",
+              body_name: it.body_name,
+              location: "",
+              portal_url: it.portal_url || "",
+              agenda_pdf_url: it.agenda_pdf_url || "",
+              minutes_pdf_url: "",
+              items: [],
+            });
+          }
+          const dos = dossiersMap.get(dk);
+          if (!dos.agenda_pdf_url && it.agenda_pdf_url) dos.agenda_pdf_url = it.agenda_pdf_url;
+          if (!dos.portal_url && it.portal_url) dos.portal_url = it.portal_url;
+          dos.items.push(it);
+        }
 
-        const listEl = document.getElementById("agendas-items-list");
-        if (listEl) {
-          listEl.innerHTML = filteredItems.slice(0, 60).map((it) =>
-            '<article class="agenda-card">' +
-              '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.45rem;">' +
-                '<div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">' +
-                  '<span class="agenda-badge ' + esc(it.status) + '">' + esc(it.status_label) + '</span>' +
-                  '<span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--ink-soft);font-weight:600;">' + esc(it.jurisdiction) + ' &middot; ' + esc(it.body_name) + '</span>' +
+        const dossiers = Array.from(dossiersMap.values()).sort((a, b) => {
+          const rank = (s) => (s === "upcoming" ? 0 : (s === "recent" ? 1 : 2));
+          if (rank(a.status) !== rank(b.status)) return rank(a.status) - rank(b.status);
+          if (a.status === "upcoming") return a.event_date.localeCompare(b.event_date);
+          return b.event_date.localeCompare(a.event_date);
+        });
+
+        const upCnt = jurisObj.items.filter((i) => i.status === "upcoming").length;
+        const recCnt = jurisObj.items.filter((i) => i.status === "recent").length;
+        const histCnt = jurisObj.items.filter((i) => i.status === "historical").length;
+
+        stage.innerHTML =
+          '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:1.25rem;padding:0.85rem 1rem;background:var(--surface);border:1px solid var(--rule);border-radius:10px;">' +
+            '<div style="display:flex;flex-wrap:wrap;gap:0.4rem;">' +
+              '<button type="button" class="era-chip' + (agendaState.status === "active" ? " active" : "") + '" data-ag-st="active">Upcoming &amp; Recent (' + (upCnt + recCnt) + ')</button>' +
+              '<button type="button" class="era-chip' + (agendaState.status === "upcoming" ? " active" : "") + '" data-ag-st="upcoming">Upcoming (' + upCnt + ')</button>' +
+              '<button type="button" class="era-chip' + (agendaState.status === "recent" ? " active" : "") + '" data-ag-st="recent">Recent (' + recCnt + ')</button>' +
+              (histCnt > 0 ? '<button type="button" class="era-chip' + (agendaState.status === "historical" ? " active" : "") + '" data-ag-st="historical">Historical Plans (' + histCnt + ')</button>' : '') +
+            '</div>' +
+            '<input type="search" id="ag-c-search" value="' + esc(agendaState.query) + '" placeholder="Filter ' + esc(jurisObj.name) + ' agendas..." style="background:var(--bg);border:1px solid var(--rule-strong);color:var(--ink);border-radius:8px;padding:0.42rem 0.75rem;font-size:0.82rem;width:min(260px,100%);" />' +
+          '</div>' +
+          '<div class="sec-head" style="margin-bottom:0.9rem;">' +
+            '<span class="sec-label">' + esc(jurisObj.name) + ' &middot; ' + dossiers.length + ' Meeting Agendas &amp; ' + itemsFiltered.length + ' Tracked Items</span>' +
+            '<span class="sec-sub">Direct official Agenda PDFs &amp; Staff Reports attached below</span>' +
+          '</div>' +
+          '<div class="agenda-list">' +
+            (dossiers.map((dos) =>
+              '<article class="mono-panel" style="margin-top:0;">' +
+                '<div class="mono-panel-head">' +
+                  '<div style="display:flex;align-items:center;gap:0.55rem;flex-wrap:wrap;">' +
+                    '<span class="agenda-badge ' + esc(dos.status) + '">' + (dos.status === "upcoming" ? "Upcoming Meeting" : (dos.status === "recent" ? "Recent Meeting" : "Historical Plan")) + '</span>' +
+                    '<strong style="font-family:var(--font-serif);font-size:1.08rem;color:var(--ink);">' + esc(dos.body_name) + '</strong>' +
+                    '<span style="font-family:var(--font-mono);font-size:0.74rem;color:var(--muted);">' + esc(dos.event_date_display) + (dos.event_time ? ' &middot; ' + esc(dos.event_time) : '') + '</span>' +
+                  '</div>' +
+                  '<div style="display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center;">' +
+                    (dos.agenda_pdf_url ? '<a href="' + esc(dos.agenda_pdf_url) + '" target="_blank" rel="noopener" class="btn-primary" style="padding:0.34rem 0.7rem;font-size:0.75rem;">Agenda PDF &nearr;</a>' : '') +
+                    (dos.minutes_pdf_url ? '<a href="' + esc(dos.minutes_pdf_url) + '" target="_blank" rel="noopener" class="btn-outline" style="padding:0.34rem 0.7rem;font-size:0.75rem;">Minutes PDF &nearr;</a>' : '') +
+                    (dos.portal_url ? '<a href="' + esc(dos.portal_url) + '" target="_blank" rel="noopener" class="btn-outline" style="padding:0.34rem 0.7rem;font-size:0.75rem;">Official Meeting Page &rarr;</a>' : '') +
+                  '</div>' +
                 '</div>' +
-                '<div style="display:flex;align-items:center;gap:0.6rem;font-family:var(--font-mono);font-size:0.73rem;">' +
-                  (it.scale_display ? '<span style="color:var(--accent);font-weight:700;">' + esc(it.scale_display) + '</span>' : '') +
-                  '<span style="color:var(--muted);">' + esc(it.event_date_display) + '</span>' +
+                '<div class="mono-panel-body" style="padding:1rem 1.25rem;">' +
+                  (dos.items.length
+                    ? dos.items.map((it, idx) =>
+                        '<div style="' + (idx > 0 ? 'margin-top:0.95rem;padding-top:0.95rem;border-top:1px solid var(--rule);' : '') + '">' +
+                          '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.25rem;">' +
+                            '<span style="font-family:var(--font-mono);font-size:0.7rem;color:var(--accent);font-weight:700;text-transform:uppercase;">' + esc(it.topic) + (it.matter_file ? ' &middot; File ' + esc(it.matter_file) : '') + '</span>' +
+                            (it.scale_display ? '<span style="font-family:var(--font-mono);font-size:0.76rem;color:var(--accent);font-weight:700;">' + esc(it.scale_display) + '</span>' : '') +
+                          '</div>' +
+                          '<h4 style="font-family:var(--font-serif);font-size:1.08rem;margin:0 0 0.3rem;line-height:1.32;">' + esc(it.headline) + '</h4>' +
+                          '<p style="margin:0 0 0.55rem;font-size:0.86rem;color:var(--ink-soft);line-height:1.55;">' + esc(it.summary) + '</p>' +
+                          '<div style="display:flex;flex-wrap:wrap;gap:0.45rem;align-items:center;">' +
+                            (Array.isArray(it.pdfs) && it.pdfs.length
+                              ? it.pdfs.map((doc) => '<a href="' + esc(doc.url) + '" target="_blank" rel="noopener" class="era-chip" style="text-decoration:none;color:var(--accent);font-weight:600;">PDF: ' + esc(doc.name) + ' &nearr;</a>').join("")
+                              : (dos.agenda_pdf_url
+                                  ? '<a href="' + esc(dos.agenda_pdf_url) + '" target="_blank" rel="noopener" class="era-chip" style="text-decoration:none;color:var(--accent);font-weight:600;">View Full Meeting Agenda PDF &nearr;</a>'
+                                  : '')) +
+                          '</div>' +
+                        '</div>'
+                      ).join("")
+                    : '<div style="font-size:0.84rem;color:var(--muted);">Scheduled public meeting — full docket posted on the official portal link above.</div>') +
                 '</div>' +
-              '</div>' +
-              '<h3 style="font-family:var(--font-serif);font-size:1.18rem;margin:0 0 0.4rem;line-height:1.3;">' + esc(it.headline) + '</h3>' +
-              '<p style="margin:0 0 0.7rem;font-size:0.88rem;color:var(--ink-soft);line-height:1.58;">' + esc(it.summary) + '</p>' +
-              '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;padding-top:0.55rem;border-top:1px solid var(--rule);font-size:0.76rem;">' +
-                '<span style="font-family:var(--font-mono);color:var(--muted);">' + esc(it.topic) + ' &middot; ' + esc(it.source_type) + '</span>' +
-                (it.portal_url ? '<a href="' + esc(it.portal_url) + '" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;">Open Official Public Portal &rarr;</a>' : '') +
-              '</div>' +
-            '</article>'
-          ).join("") || '<div style="padding:2rem;text-align:center;color:var(--muted);background:var(--surface);border:1px solid var(--rule);border-radius:10px;">No agenda items match those filters.</div>';
+              '</article>'
+            ).join("") || '<div style="padding:2rem;text-align:center;color:var(--muted);background:var(--surface);border:1px solid var(--rule);border-radius:10px;">No agendas match this filter.</div>') +
+          '</div>';
+
+        stage.querySelectorAll("[data-ag-st]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            agendaState.status = btn.dataset.agSt;
+            renderAgendasTab();
+          });
+        });
+        const srch = document.getElementById("ag-c-search");
+        if (srch) {
+          srch.addEventListener("input", () => {
+            agendaState.query = srch.value;
+            renderAgendasTab();
+            const restored = document.getElementById("ag-c-search");
+            if (restored) { restored.focus(); restored.setSelectionRange(restored.value.length, restored.value.length); }
+          });
         }
       }
 

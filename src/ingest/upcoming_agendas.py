@@ -53,17 +53,17 @@ LEGISTAR_HEADERS = {
 
 # Verified live California County & City Legistar public portals
 CA_LEGISTAR_PORTALS: list[dict[str, str]] = [
-    {"jurisdiction": "Monterey County", "county_name": "Monterey County", "county_slug": "monterey", "slug": "monterey"},
-    {"jurisdiction": "City of Salinas", "county_name": "Monterey County", "county_slug": "monterey", "slug": "salinas"},
-    {"jurisdiction": "San Mateo County", "county_name": "San Mateo County", "county_slug": "san_mateo", "slug": "sanmateocounty"},
-    {"jurisdiction": "City of San Jose", "county_name": "Santa Clara County", "county_slug": "santa_clara", "slug": "sanjose"},
-    {"jurisdiction": "City of Santa Clara", "county_name": "Santa Clara County", "county_slug": "santa_clara", "slug": "santaclara"},
-    {"jurisdiction": "City of Mountain View", "county_name": "Santa Clara County", "county_slug": "santa_clara", "slug": "mountainview"},
-    {"jurisdiction": "City of Oakland", "county_name": "Alameda County", "county_slug": "alameda", "slug": "oakland"},
-    {"jurisdiction": "Santa Barbara County", "county_name": "Santa Barbara County", "county_slug": "santa_barbara", "slug": "santabarbara"},
-    {"jurisdiction": "Los Angeles County", "county_name": "Los Angeles County", "county_slug": "los_angeles", "slug": "lacounty"},
-    {"jurisdiction": "City of Sacramento", "county_name": "Sacramento County", "county_slug": "sacramento", "slug": "sacramento"},
-    {"jurisdiction": "City of Fresno", "county_name": "Fresno County", "county_slug": "fresno", "slug": "fresno"},
+    {"jurisdiction": "Monterey County", "jurisdiction_type": "county", "county_name": "Monterey County", "county_slug": "monterey", "slug": "monterey"},
+    {"jurisdiction": "City of Salinas", "jurisdiction_type": "city", "county_name": "Monterey County", "county_slug": "monterey", "slug": "salinas"},
+    {"jurisdiction": "San Mateo County", "jurisdiction_type": "county", "county_name": "San Mateo County", "county_slug": "san_mateo", "slug": "sanmateocounty"},
+    {"jurisdiction": "City of San Jose", "jurisdiction_type": "city", "county_name": "Santa Clara County", "county_slug": "santa_clara", "slug": "sanjose"},
+    {"jurisdiction": "City of Santa Clara", "jurisdiction_type": "city", "county_name": "Santa Clara County", "county_slug": "santa_clara", "slug": "santaclara"},
+    {"jurisdiction": "City of Mountain View", "jurisdiction_type": "city", "county_name": "Santa Clara County", "county_slug": "santa_clara", "slug": "mountainview"},
+    {"jurisdiction": "City of Oakland", "jurisdiction_type": "city", "county_name": "Alameda County", "county_slug": "alameda", "slug": "oakland"},
+    {"jurisdiction": "Santa Barbara County", "jurisdiction_type": "county", "county_name": "Santa Barbara County", "county_slug": "santa_barbara", "slug": "santabarbara"},
+    {"jurisdiction": "Los Angeles County", "jurisdiction_type": "county", "county_name": "Los Angeles County", "county_slug": "los_angeles", "slug": "lacounty"},
+    {"jurisdiction": "City of Sacramento", "jurisdiction_type": "city", "county_name": "Sacramento County", "county_slug": "sacramento", "slug": "sacramento"},
+    {"jurisdiction": "City of Fresno", "jurisdiction_type": "city", "county_name": "Fresno County", "county_slug": "fresno", "slug": "fresno"},
 ]
 
 RELEVANT_BODY_RE = re.compile(
@@ -180,12 +180,34 @@ def _safe_portal_url(event: dict[str, Any], slug: str) -> str:
     return f"https://{slug}.legistar.com/Calendar.aspx"
 
 
+def _fetch_matter_pdfs(client: httpx.Client, slug: str, matter_id: int | None) -> list[dict[str, str]]:
+    """Fetch up to 2 relevant public PDF attachments (staff report, plan, resolution) for a Legistar Matter."""
+    if not matter_id:
+        return []
+    try:
+        r = client.get(f"https://webapi.legistar.com/v1/{slug}/Matters/{matter_id}/Attachments", timeout=8.0)
+        if r.status_code != 200 or not isinstance(r.json(), list):
+            return []
+        docs: list[dict[str, str]] = []
+        for att in r.json():
+            link = str(att.get("MatterAttachmentHyperlink") or "").strip()
+            name = re.sub(r"\s+", " ", str(att.get("MatterAttachmentName") or "Agenda Attachment")).strip()
+            if not link.startswith("http"):
+                continue
+            docs.append({"name": name[:72], "url": link})
+            if len(docs) >= 2:
+                break
+        return docs
+    except Exception:
+        return []
+
+
 def fetch_live_legistar_agendas(
     client: httpx.Client,
     days_back: int = 14,
     days_ahead: int = 45,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Fetch real upcoming & recent meetings and triaged civil/zoning agenda items across CA portals."""
+    """Fetch real upcoming & recent meetings, public agenda PDFs, and triaged civil/zoning items across CA portals."""
     today = date.today()
     start_iso = (today - timedelta(days=days_back)).isoformat()
     end_iso = (today + timedelta(days=days_ahead)).isoformat()
@@ -198,6 +220,7 @@ def fetch_live_legistar_agendas(
     for portal in CA_LEGISTAR_PORTALS:
         slug = portal["slug"]
         jurisdiction = portal["jurisdiction"]
+        jtype = portal["jurisdiction_type"]
         county_name = portal["county_name"]
         county_slug = portal["county_slug"]
 
@@ -226,7 +249,6 @@ def fetch_live_legistar_agendas(
             e for e in events
             if RELEVANT_BODY_RE.search(str(e.get("EventBodyName") or ""))
         ]
-        # Prefer upcoming meetings first, then most recent past meetings (cap per portal so fetch stays fast)
         upcoming_evts = [e for e in relevant_events if str(e.get("EventDate") or "")[:10] >= today_iso]
         recent_evts = sorted(
             [e for e in relevant_events if str(e.get("EventDate") or "")[:10] < today_iso],
@@ -236,6 +258,7 @@ def fetch_live_legistar_agendas(
         selected_events = upcoming_evts[:6] + recent_evts[:4]
 
         portal_item_count = 0
+        portal_att_fetches = 0
         for ev in selected_events:
             ev_id = ev.get("EventId")
             ev_date = str(ev.get("EventDate") or "")[:10]
@@ -246,8 +269,10 @@ def fetch_live_legistar_agendas(
             location = re.sub(r"\s+", " ", str(ev.get("EventLocation") or "")).strip()[:100]
             status = "upcoming" if ev_date >= today_iso else "recent"
             portal_url = _safe_portal_url(ev, slug)
+            agenda_pdf_url = str(ev.get("EventAgendaFile") or "").strip() or None
+            minutes_pdf_url = str(ev.get("EventMinutesFile") or "").strip() or None
+            meeting_uid = f"mtg-{slug}-{ev_id}"
 
-            # Pull EventItems for up to 5 events per portal to surface concrete upcoming/recent projects
             matched_for_event = 0
             if portal_item_count < 18:
                 try:
@@ -261,12 +286,10 @@ def fetch_live_legistar_agendas(
                             raw_title = re.sub(r"\s+", " ", str(it.get("EventItemTitle") or "")).strip()
                             if not _is_high_signal_agenda_title(raw_title):
                                 continue
-                            # Strip APNs, URLs, and leading list bullets ("a.", "1.") cleanly
                             clean_summary = clean_chronicle_prose(raw_title, apns=[], key_entities=[], category="")
                             clean_summary = re.sub(r"^(?:[a-zA-Z]|\d{1,2})\.\s+", "", clean_summary).strip()
                             if len(clean_summary) < 35:
                                 continue
-                            # Build concise headline from first meaningful clause/sentence
                             first_sent = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])|;\s+", clean_summary)[0].strip()
                             if len(first_sent) < 20:
                                 first_sent = clean_summary[:135]
@@ -276,14 +299,22 @@ def fetch_live_legistar_agendas(
                                 continue
                             seen_item_keys.add(dedupe_k)
 
+                            pdfs: list[dict[str, str]] = []
+                            matter_id = it.get("EventItemMatterId")
+                            if matter_id and portal_att_fetches < 8:
+                                pdfs = _fetch_matter_pdfs(client, slug, int(matter_id))
+                                portal_att_fetches += 1
+
                             topic = _classify_agenda_topic(clean_summary)
                             scale = _extract_scale_display(clean_summary)
                             live_items.append(
                                 {
                                     "id": f"live-{slug}-{ev_id}-{it.get('EventItemId')}",
+                                    "meeting_id": meeting_uid,
                                     "status": status,
                                     "status_label": "Upcoming Hearing" if status == "upcoming" else "Recent Agenda",
                                     "jurisdiction": jurisdiction,
+                                    "jurisdiction_type": jtype,
                                     "county_name": county_name,
                                     "county_slug": county_slug,
                                     "body_name": body_name,
@@ -296,6 +327,8 @@ def fetch_live_legistar_agendas(
                                     "headline": headline,
                                     "summary": clean_summary[:460] + ("…" if len(clean_summary) > 460 else ""),
                                     "portal_url": portal_url,
+                                    "agenda_pdf_url": agenda_pdf_url,
+                                    "pdfs": pdfs,
                                     "source_type": "Live Legistar Public Agenda",
                                 }
                             )
@@ -308,9 +341,10 @@ def fetch_live_legistar_agendas(
 
             meetings.append(
                 {
-                    "id": f"mtg-{slug}-{ev_id}",
+                    "id": meeting_uid,
                     "status": status,
                     "jurisdiction": jurisdiction,
+                    "jurisdiction_type": jtype,
                     "county_name": county_name,
                     "county_slug": county_slug,
                     "body_name": body_name,
@@ -320,15 +354,18 @@ def fetch_live_legistar_agendas(
                     "location": location,
                     "item_count": matched_for_event,
                     "portal_url": portal_url,
+                    "agenda_pdf_url": agenda_pdf_url,
+                    "minutes_pdf_url": minutes_pdf_url,
                 }
             )
         time.sleep(0.15)
 
     meetings.sort(key=lambda m: (0 if m["status"] == "upcoming" else 1, m["event_date"] if m["status"] == "upcoming" else "", m["jurisdiction"]))
     logger.info(
-        "Fetched %d live California public meetings (%d upcoming) and %d triaged agenda items across %d portals",
+        "Fetched %d live California public meetings (%d upcoming, %d with Agenda PDFs) and %d triaged agenda items across %d portals",
         len(meetings),
         sum(1 for m in meetings if m["status"] == "upcoming"),
+        sum(1 for m in meetings if m.get("agenda_pdf_url")),
         len(live_items),
         len(CA_LEGISTAR_PORTALS),
     )
@@ -382,12 +419,26 @@ def load_sqlite_agendas_and_plans(db_path: Path) -> list[dict[str, Any]]:
         if sig.reference_url and "archive.org" in sig.reference_url:
             ref_url = sig.reference_url
 
+        pdfs: list[dict[str, str]] = []
+        if status != "historical":
+            for att in (sig.attachments or [])[:2]:
+                if isinstance(att, dict):
+                    att_url = str(att.get("url") or "").strip()
+                    att_name = str(att.get("name") or "Staff Report / Agenda PDF").strip()[:72]
+                else:
+                    att_url = str(att).strip()
+                    att_name = "Staff Report / Agenda PDF"
+                if att_url.startswith("http"):
+                    pdfs.append({"name": att_name, "url": att_url})
+
         out.append(
             {
                 "id": f"db-agenda-{sig.id}",
+                "meeting_id": None,
                 "status": status,
                 "status_label": status_label,
                 "jurisdiction": sig.county_name,
+                "jurisdiction_type": "county",
                 "county_name": sig.county_name,
                 "county_slug": slug_map.get(sig.county_name, sig.county_name.lower().replace(" county", "").replace(" ", "_")),
                 "body_name": body.title() if body.isupper() else body,
@@ -400,6 +451,8 @@ def load_sqlite_agendas_and_plans(db_path: Path) -> list[dict[str, Any]]:
                 "headline": headline,
                 "summary": summary,
                 "portal_url": ref_url,
+                "agenda_pdf_url": None,
+                "pdfs": pdfs,
                 "source_type": "Analyzed County Agenda" if status != "historical" else "Historical Planning Archive",
             }
         )
