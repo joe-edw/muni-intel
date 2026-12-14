@@ -702,6 +702,7 @@ def render_chronicle_html(
     ca_index_meta: dict[str, Any] | None = None,
     agendas_script: str | None = None,
     agendas_meta: dict[str, Any] | None = None,
+    timelines_script: str | None = None,
 ) -> tuple[str, list[dict[str, Any]]]:
     """Render the Modern Civil Engineering Atlas (`docs/index.html`) and return (html, models)."""
     env = Environment(
@@ -848,6 +849,7 @@ def render_chronicle_html(
         external_data_script=external_data_script,
         ca_index_script=ca_index_script,
         agendas_script=agendas_script,
+        timelines_script=timelines_script,
         agendas_upcoming_count=int((agendas_meta or {}).get("upcoming_meetings_count") or 0),
         agendas_items_count=int((agendas_meta or {}).get("upcoming_items_count") or 0) + int((agendas_meta or {}).get("recent_items_count") or 0),
         has_statewide=bool(ca_index_script),
@@ -1005,6 +1007,9 @@ def generate_public_archive(
             agendas_meta = json.loads(agendas_json_path.read_text(encoding="utf-8"))
             agendas_script = "data/agendas.js"
 
+        timelines_json_path = data_dir / "timelines.json"
+        timelines_script: str | None = "data/timelines.js" if timelines_json_path.exists() else None
+
         html, chronicle_models = render_chronicle_html(
             signals=signals,
             report_date=report_date,
@@ -1015,6 +1020,7 @@ def generate_public_archive(
             ca_index_meta=ca_index_meta,
             agendas_script=agendas_script,
             agendas_meta=agendas_meta,
+            timelines_script=timelines_script,
         )
         out_file.write_text(html, encoding="utf-8")
 
