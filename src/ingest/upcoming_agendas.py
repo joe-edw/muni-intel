@@ -868,7 +868,7 @@ def fetch_live_escribe_agendas(
 def _extract_pdf_agenda_items(client: httpx.Client, pdf_url: str) -> list[dict[str, str]]:
     """Download a small official municipal Agenda PDF and extract high-signal agenda items via PyMuPDF."""
     try:
-        r = client.get(pdf_url, timeout=14.0)
+        r = client.get(pdf_url, headers={"Accept": "application/pdf,*/*"}, timeout=14.0)
         if r.status_code != 200 or b"%PDF" not in r.content[:20] or len(r.content) > 6_000_000:
             return []
         doc = pymupdf.open(stream=r.content, filetype="pdf")
