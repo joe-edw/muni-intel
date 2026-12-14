@@ -110,6 +110,11 @@ RELEVANT_BODY_RE = re.compile(
     re.IGNORECASE,
 )
 
+SKIP_BODY_RE = re.compile(
+    r"\b(?:closed\s+session|human\s+resources|personnel\s+committee|retirement|deferred\s+compensation)\b",
+    re.IGNORECASE,
+)
+
 ADMIN_NOISE_RE = re.compile(
     r"\b(?:call\s+to\s+order|roll\s+call|pledge\s+of\s+allegiance|adjournment|public\s+comment|"
     r"oral\s+communications|approval\s+of\s+(?:the\s+)?(?:action\s+)?minutes|approve\s+(?:the\s+)?[^.]{0,60}\bminutes\b|"
@@ -119,7 +124,9 @@ ADMIN_NOISE_RE = re.compile(
     r"list\s+of\s+standing\s+and\s+follow-up\s+reports|committee\s+action\s+minutes|"
     r"receive\s+oral\s+report|board\s+referrals|meeting\s+calendar|scheduling\s+of\s+meetings|"
     r"meeting\s+schedule\s+for\s+calendar\s+year|all\s+public\s+records\s+relating\s+to\s+an\s+open\s+session|"
-    r"not\s+exempt\s+from\s+disclosure\s+pursuant\s+to\s+the\s+california\s+public\s+records\s+act)\b",
+    r"not\s+exempt\s+from\s+disclosure\s+pursuant\s+to\s+the\s+california\s+public\s+records\s+act|"
+    r"affidavit\s+of\s+posting|janitorial\s+services|certification\s+of\s+election|election\s+canvass|"
+    r"financial\s+report|warrant\s+register|check\s+register|treasurer(?:'s)?\s+report)\b",
     re.IGNORECASE,
 )
 
@@ -281,10 +288,11 @@ def fetch_live_legistar_agendas(
             logger.warning("Failed fetching events for %s: %s", slug, exc)
             continue
 
-        # Filter to civil/planning/governing bodies
+        # Filter to public civil/planning/governing bodies (excluding Closed Session & internal HR committees)
         relevant_events = [
             e for e in events
             if RELEVANT_BODY_RE.search(str(e.get("EventBodyName") or ""))
+            and not SKIP_BODY_RE.search(str(e.get("EventBodyName") or ""))
         ]
         upcoming_evts = [e for e in relevant_events if str(e.get("EventDate") or "")[:10] >= today_iso]
         recent_evts = sorted(
@@ -294,7 +302,6 @@ def fetch_live_legistar_agendas(
         )
         selected_events = upcoming_evts[:6] + recent_evts[:4]
 
-        portal_item_count = 0
         portal_att_fetches = 0
         for ev in selected_events:
             ev_id = ev.get("EventId")
@@ -311,39 +318,84 @@ def fetch_live_legistar_agendas(
             meeting_uid = f"mtg-{slug}-{ev_id}"
 
             matched_for_event = 0
-            if portal_item_count < 18:
-                try:
-                    ir = client.get(
-                        f"https://webapi.legistar.com/v1/{slug}/Events/{ev_id}/EventItems",
-                        params={"$top": "80"},
-                        timeout=12.0,
-                    )
-                    if ir.status_code == 200 and isinstance(ir.json(), list):
-                        for it in ir.json():
-                            raw_title = re.sub(r"\s+", " ", str(it.get("EventItemTitle") or "")).strip()
-                            if not _is_high_signal_agenda_title(raw_title):
-                                continue
-                            clean_summary = clean_chronicle_prose(raw_title, apns=[], key_entities=[], category="")
-                            clean_summary = re.sub(r"^(?:[a-zA-Z]|\d{1,2})\.\s+", "", clean_summary).strip()
-                            if len(clean_summary) < 35:
-                                continue
-                            first_sent = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])|;\s+", clean_summary)[0].strip()
-                            if len(first_sent) < 20:
-                                first_sent = clean_summary[:135]
-                            headline = first_sent[:135].rsplit(" ", 1)[0].rstrip(" ,;:-") + ("…" if len(first_sent) > 135 else "") if len(first_sent) > 135 else first_sent
+            fallback_candidates: list[tuple[dict[str, Any], str, str]] = []
+            total_posted_items = 0
+            try:
+                ir = client.get(
+                    f"https://webapi.legistar.com/v1/{slug}/Events/{ev_id}/EventItems",
+                    params={"$top": "80"},
+                    timeout=12.0,
+                )
+                if ir.status_code == 200 and isinstance(ir.json(), list):
+                    raw_ev_items = ir.json()
+                    for it in raw_ev_items:
+                        raw_title = re.sub(r"\s+", " ", str(it.get("EventItemTitle") or "")).strip()
+                        if len(raw_title) < 28 or ADMIN_NOISE_RE.search(raw_title):
+                            continue
+                        total_posted_items += 1
+                        clean_summary = clean_chronicle_prose(raw_title, apns=[], key_entities=[], category="")
+                        clean_summary = re.sub(r"^(?:[a-zA-Z]|\d{1,2})\.\s+", "", clean_summary).strip()
+                        if len(clean_summary) < 32:
+                            continue
+                        first_sent = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])|;\s+", clean_summary)[0].strip()
+                        if len(first_sent) < 20:
+                            first_sent = clean_summary[:135]
+                        headline = first_sent[:135].rsplit(" ", 1)[0].rstrip(" ,;:-") + ("…" if len(first_sent) > 135 else "") if len(first_sent) > 135 else first_sent
+
+                        if not _is_high_signal_agenda_title(raw_title):
+                            if len(fallback_candidates) < 3:
+                                fallback_candidates.append((it, headline, clean_summary))
+                            continue
+
+                        dedupe_k = f"{slug}::{ev_date}::{headline[:55].lower()}"
+                        if dedupe_k in seen_item_keys:
+                            continue
+                        seen_item_keys.add(dedupe_k)
+
+                        pdfs: list[dict[str, str]] = []
+                        matter_id = it.get("EventItemMatterId")
+                        if matter_id and portal_att_fetches < 8:
+                            pdfs = _fetch_matter_pdfs(client, slug, int(matter_id))
+                            portal_att_fetches += 1
+
+                        topic = _classify_agenda_topic(clean_summary)
+                        scale = _extract_scale_display(clean_summary)
+                        live_items.append(
+                            {
+                                "id": f"live-{slug}-{ev_id}-{it.get('EventItemId')}",
+                                "meeting_id": meeting_uid,
+                                "status": status,
+                                "status_label": "Upcoming Hearing" if status == "upcoming" else "Recent Agenda",
+                                "jurisdiction": jurisdiction,
+                                "jurisdiction_type": jtype,
+                                "county_name": county_name,
+                                "county_slug": county_slug,
+                                "body_name": body_name,
+                                "event_date": ev_date,
+                                "event_date_display": _format_human_date(ev_date),
+                                "event_time": ev_time,
+                                "topic": topic,
+                                "scale_display": scale,
+                                "matter_file": str(it.get("EventItemMatterFile") or "").strip() or None,
+                                "headline": headline,
+                                "summary": clean_summary[:460] + ("…" if len(clean_summary) > 460 else ""),
+                                "portal_url": portal_url,
+                                "agenda_pdf_url": agenda_pdf_url,
+                                "docs": pdfs,
+                                "source_type": "Live Legistar Public Agenda",
+                            }
+                        )
+                        matched_for_event += 1
+                        if matched_for_event >= 6:
+                            break
+
+                    # If the meeting has substantive posted items that didn't hit narrow keywords, surface top 3 so the meeting has a real summary!
+                    if matched_for_event == 0 and fallback_candidates:
+                        for it, headline, clean_summary in fallback_candidates[:3]:
                             dedupe_k = f"{slug}::{ev_date}::{headline[:55].lower()}"
                             if dedupe_k in seen_item_keys:
                                 continue
                             seen_item_keys.add(dedupe_k)
-
-                            pdfs: list[dict[str, str]] = []
-                            matter_id = it.get("EventItemMatterId")
-                            if matter_id and portal_att_fetches < 8:
-                                pdfs = _fetch_matter_pdfs(client, slug, int(matter_id))
-                                portal_att_fetches += 1
-
-                            topic = _classify_agenda_topic(clean_summary)
-                            scale = _extract_scale_display(clean_summary)
                             live_items.append(
                                 {
                                     "id": f"live-{slug}-{ev_id}-{it.get('EventItemId')}",
@@ -358,23 +410,20 @@ def fetch_live_legistar_agendas(
                                     "event_date": ev_date,
                                     "event_date_display": _format_human_date(ev_date),
                                     "event_time": ev_time,
-                                    "topic": topic,
-                                    "scale_display": scale,
+                                    "topic": _classify_agenda_topic(clean_summary),
+                                    "scale_display": _extract_scale_display(clean_summary),
                                     "matter_file": str(it.get("EventItemMatterFile") or "").strip() or None,
                                     "headline": headline,
                                     "summary": clean_summary[:460] + ("…" if len(clean_summary) > 460 else ""),
                                     "portal_url": portal_url,
                                     "agenda_pdf_url": agenda_pdf_url,
-                                    "docs": pdfs,
+                                    "docs": [],
                                     "source_type": "Live Legistar Public Agenda",
                                 }
                             )
                             matched_for_event += 1
-                            portal_item_count += 1
-                            if matched_for_event >= 6 or portal_item_count >= 18:
-                                break
-                except Exception:
-                    pass
+            except Exception:
+                pass
 
             meetings.append(
                 {
@@ -390,6 +439,7 @@ def fetch_live_legistar_agendas(
                     "event_time": ev_time,
                     "location": location,
                     "item_count": matched_for_event,
+                    "total_posted_items": total_posted_items,
                     "portal_url": portal_url,
                     "agenda_pdf_url": agenda_pdf_url,
                     "minutes_pdf_url": minutes_pdf_url,
@@ -637,7 +687,7 @@ def fetch_live_granicus_agendas(
 
             extracted_items: list[dict[str, Any]] = []
             sample_pdfs: list[dict[str, str]] = []
-            if link and parsed_html_count < 4:
+            if link and parsed_html_count < 8:
                 extracted_items, sample_pdfs = _extract_granicus_html_items_and_pdfs(client, link)
                 parsed_html_count += 1
 
@@ -811,7 +861,7 @@ def fetch_live_escribe_agendas(
 
             mtg_id = f"esc-{cslug}-{m.get('ID') or ev_date}"
             extracted: list[dict[str, str]] = []
-            if agenda_html_url and html_parsed < 6:
+            if agenda_html_url and html_parsed < 10:
                 extracted = _extract_escribe_meeting_items(client, agenda_html_url)
                 html_parsed += 1
 
@@ -1003,7 +1053,7 @@ def fetch_live_revize_agendas(
             mtg_id = f"rev-{cslug}-{ev_date}-{idx}"
 
             extracted: list[dict[str, str]] = []
-            if agenda_pdf and parsed_pdfs < 5:
+            if agenda_pdf and parsed_pdfs < 8:
                 extracted = _extract_pdf_agenda_items(client, agenda_pdf)
                 parsed_pdfs += 1
 
@@ -1105,6 +1155,45 @@ def build_agendas_dataset(
         return (2, inv)
 
     merged_items.sort(key=_sort_key)
+
+    # Compose a consistent, 100% factual Meeting Summary for every single meeting dossier
+    items_by_mtg: dict[str, list[dict[str, Any]]] = {}
+    for it in merged_items:
+        mid = it.get("meeting_id")
+        if mid:
+            items_by_mtg.setdefault(str(mid), []).append(it)
+        dk = f"{it['jurisdiction']}::{it['event_date']}::{it['body_name'].lower()}"
+        items_by_mtg.setdefault(dk, []).append(it)
+
+    for m in meetings:
+        dk = f"{m['jurisdiction']}::{m['event_date']}::{m['body_name'].lower()}"
+        m_items = items_by_mtg.get(m["id"]) or items_by_mtg.get(dk) or []
+        if m_items:
+            topics = list(dict.fromkeys(i["topic"] for i in m_items if i.get("topic")))
+            topic_str = " and ".join(topics[:2]) if len(topics) <= 2 else f"{topics[0]}, {topics[1]} & more"
+            leads = [i["headline"].rstrip(".") for i in m_items[:2]]
+            lead_str = "; ".join(leads)
+            extra = len(m_items) - len(leads)
+            m["meeting_summary"] = (
+                f"Covers {len(m_items)} highlighted agenda item{'s' if len(m_items) != 1 else ''} across {topic_str}: "
+                f"{lead_str}" + (f" (+ {extra} additional item{'s' if extra != 1 else ''})." if extra > 0 else ".")
+            )
+        elif m.get("agenda_pdf_url"):
+            posted = m.get("total_posted_items") or 0
+            m["meeting_summary"] = (
+                f"Official agenda packet published for this {m['body_name']} session"
+                + (f" ({posted} docket items posted)" if posted else "")
+                + ". Open the Agenda PDF above to view the complete posted docket."
+            )
+        elif m["status"] == "upcoming":
+            m["meeting_summary"] = (
+                f"Scheduled public session of {m['jurisdiction']} ({m['body_name']}). "
+                f"Under California's Brown Act, the full agenda packet is typically published 72 hours prior to the meeting."
+            )
+        else:
+            m["meeting_summary"] = (
+                f"Completed {m['body_name']} session. Use the Official Meeting Page or Minutes PDF above to inspect archived records."
+            )
 
     by_county_counts: dict[str, dict[str, int]] = {}
     for m in meetings:

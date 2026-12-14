@@ -1410,7 +1410,7 @@
 
       <nav class="primary-nav" aria-label="Primary Sections">
         <button type="button" class="nav-tab active" data-tab="atlas">Explore Atlas</button>
-        <button type="button" class="nav-tab" data-tab="agendas">Agendas &amp; Upcoming<span class="nav-pill-count">58</span></button>
+        <button type="button" class="nav-tab" data-tab="agendas">Agendas &amp; Upcoming<span class="nav-pill-count">57</span></button>
         <button type="button" class="nav-tab" data-tab="counties">58 Counties</button>
         <button type="button" class="nav-tab" data-tab="map">Regional Map</button>
         <button type="button" class="nav-tab" data-tab="compare">Before &amp; After</button>
@@ -3689,6 +3689,7 @@
                   portal_url: m.portal_url || "",
                   agenda_pdf_url: m.agenda_pdf_url || "",
                   minutes_pdf_url: m.minutes_pdf_url || "",
+                  meeting_summary: m.meeting_summary || "",
                   items: [],
                 });
               }
@@ -3708,6 +3709,7 @@
               portal_url: it.portal_url || "",
               agenda_pdf_url: it.agenda_pdf_url || "",
               minutes_pdf_url: "",
+              meeting_summary: "",
               items: [],
             });
           }
@@ -3723,6 +3725,26 @@
           if (a.status === "upcoming") return a.event_date.localeCompare(b.event_date);
           return b.event_date.localeCompare(a.event_date);
         });
+
+        // Guarantee every single meeting card has a clean, consistent executive Meeting Summary
+        for (const dos of dossiers) {
+          if (!dos.meeting_summary) {
+            if (dos.items.length) {
+              const topics = Array.from(new Set(dos.items.map((i) => i.topic).filter(Boolean)));
+              const tStr = topics.length <= 2 ? topics.join(" and ") : (topics[0] + ", " + topics[1] + " & more");
+              const leads = dos.items.slice(0, 2).map((i) => i.headline.replace(/\.$/, ""));
+              const extra = dos.items.length - leads.length;
+              dos.meeting_summary =
+                "Covers " + dos.items.length + " highlighted agenda item" + (dos.items.length === 1 ? "" : "s") +
+                (tStr ? " across " + tStr : "") + ": " + leads.join("; ") +
+                (extra > 0 ? " (+ " + extra + " additional item" + (extra === 1 ? "" : "s") + ")." : ".");
+            } else if (dos.agenda_pdf_url) {
+              dos.meeting_summary = "Official agenda packet published for this " + dos.body_name + " session. Open the Agenda PDF above to view the complete posted docket.";
+            } else {
+              dos.meeting_summary = "Scheduled public session of " + jurisObj.name + " (" + dos.body_name + "). Under California's Brown Act, the full agenda packet is typically posted 72 hours prior to the meeting.";
+            }
+          }
+        }
 
         const upCnt = jurisObj.items.filter((i) => i.status === "upcoming").length;
         const recCnt = jurisObj.items.filter((i) => i.status === "recent").length;
@@ -3740,10 +3762,10 @@
           '</div>' +
           '<div class="sec-head" style="margin-bottom:0.9rem;">' +
             '<span class="sec-label">' + esc(jurisObj.name) + ' &middot; ' + dossiers.length + ' Meeting Agendas &amp; ' + itemsFiltered.length + ' Tracked Items</span>' +
-            '<span class="sec-sub">Direct official Agenda PDFs &amp; Staff Reports attached below</span>' +
+            '<span class="sec-sub">Meeting summary &amp; direct official PDFs attached on every session</span>' +
           '</div>' +
           '<div class="agenda-list">' +
-            (dossiers.map((dos) =>
+            (dossiers.map((dos, dosIdx) =>
               '<article class="mono-panel" style="margin-top:0;">' +
                 '<div class="mono-panel-head">' +
                   '<div style="display:flex;align-items:center;gap:0.55rem;flex-wrap:wrap;">' +
@@ -3758,25 +3780,31 @@
                   '</div>' +
                 '</div>' +
                 '<div class="mono-panel-body" style="padding:1rem 1.25rem;">' +
+                  '<p style="margin:0;font-size:0.9rem;color:var(--ink);line-height:1.58;">' + esc(dos.meeting_summary) + '</p>' +
                   (dos.items.length
-                    ? dos.items.map((it, idx) =>
-                        '<div style="' + (idx > 0 ? 'margin-top:0.95rem;padding-top:0.95rem;border-top:1px solid var(--rule);' : '') + '">' +
-                          '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.25rem;">' +
-                            '<span style="font-family:var(--font-mono);font-size:0.7rem;color:var(--accent);font-weight:700;text-transform:uppercase;">' + esc(it.topic) + (it.matter_file ? ' &middot; File ' + esc(it.matter_file) : '') + '</span>' +
-                            (it.scale_display ? '<span style="font-family:var(--font-mono);font-size:0.76rem;color:var(--accent);font-weight:700;">' + esc(it.scale_display) + '</span>' : '') +
-                          '</div>' +
-                          '<h4 style="font-family:var(--font-serif);font-size:1.08rem;margin:0 0 0.3rem;line-height:1.32;">' + esc(it.headline) + '</h4>' +
-                          '<p style="margin:0 0 0.55rem;font-size:0.86rem;color:var(--ink-soft);line-height:1.55;">' + esc(it.summary) + '</p>' +
-                          '<div style="display:flex;flex-wrap:wrap;gap:0.45rem;align-items:center;">' +
-                            (Array.isArray(it.docs) && it.docs.length
-                              ? it.docs.map((doc) => '<a href="' + esc(doc.url) + '" target="_blank" rel="noopener" class="era-chip" style="text-decoration:none;color:var(--accent);font-weight:600;">PDF: ' + esc(doc.name) + ' &nearr;</a>').join("")
-                              : (dos.agenda_pdf_url
-                                  ? '<a href="' + esc(dos.agenda_pdf_url) + '" target="_blank" rel="noopener" class="era-chip" style="text-decoration:none;color:var(--accent);font-weight:600;">View Full Meeting Agenda PDF &nearr;</a>'
-                                  : '')) +
-                          '</div>' +
-                        '</div>'
-                      ).join("")
-                    : '<div style="font-size:0.84rem;color:var(--muted);">Scheduled public meeting — full docket posted on the official portal link above.</div>') +
+                    ? '<details' + (dosIdx < 2 ? ' open' : '') + ' style="margin-top:0.85rem;border-top:1px solid var(--rule);padding-top:0.75rem;">' +
+                        '<summary style="cursor:pointer;font-family:var(--font-mono);font-size:0.74rem;font-weight:700;color:var(--accent);letter-spacing:0.04em;text-transform:uppercase;user-select:none;">' +
+                          'Key Agenda Items &amp; Documents (' + dos.items.length + ')' +
+                        '</summary>' +
+                        '<div style="margin-top:0.8rem;">' +
+                          dos.items.map((it, idx) =>
+                            '<div style="' + (idx > 0 ? 'margin-top:0.85rem;padding-top:0.85rem;border-top:1px solid var(--rule);' : '') + '">' +
+                              '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.2rem;">' +
+                                '<span style="font-family:var(--font-mono);font-size:0.69rem;color:var(--accent);font-weight:700;text-transform:uppercase;">' + esc(it.topic) + (it.matter_file ? ' &middot; File ' + esc(it.matter_file) : '') + '</span>' +
+                                (it.scale_display ? '<span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--accent);font-weight:700;">' + esc(it.scale_display) + '</span>' : '') +
+                              '</div>' +
+                              '<h4 style="font-family:var(--font-serif);font-size:1.04rem;margin:0 0 0.25rem;line-height:1.32;">' + esc(it.headline) + '</h4>' +
+                              (it.summary && it.summary !== it.headline ? '<p style="margin:0 0 0.45rem;font-size:0.85rem;color:var(--ink-soft);line-height:1.52;">' + esc(it.summary) + '</p>' : '') +
+                              '<div style="display:flex;flex-wrap:wrap;gap:0.4rem;align-items:center;">' +
+                                (Array.isArray(it.docs) && it.docs.length
+                                  ? it.docs.map((doc) => '<a href="' + esc(doc.url) + '" target="_blank" rel="noopener" class="era-chip" style="text-decoration:none;color:var(--accent);font-weight:600;">PDF: ' + esc(doc.name) + ' &nearr;</a>').join("")
+                                  : '') +
+                              '</div>' +
+                            '</div>'
+                          ).join("") +
+                        '</div>' +
+                      '</details>'
+                    : '') +
                 '</div>' +
               '</article>'
             ).join("") || '<div style="padding:2rem;text-align:center;color:var(--muted);background:var(--surface);border:1px solid var(--rule);border-radius:10px;">No agendas match this filter.</div>') +
