@@ -328,7 +328,7 @@ def fetch_live_legistar_agendas(
                                     "summary": clean_summary[:460] + ("…" if len(clean_summary) > 460 else ""),
                                     "portal_url": portal_url,
                                     "agenda_pdf_url": agenda_pdf_url,
-                                    "pdfs": pdfs,
+                                    "docs": pdfs,
                                     "source_type": "Live Legistar Public Agenda",
                                 }
                             )
@@ -452,7 +452,7 @@ def load_sqlite_agendas_and_plans(db_path: Path) -> list[dict[str, Any]]:
                 "summary": summary,
                 "portal_url": ref_url,
                 "agenda_pdf_url": None,
-                "pdfs": pdfs,
+                "docs": pdfs,
                 "source_type": "Analyzed County Agenda" if status != "historical" else "Historical Planning Archive",
             }
         )

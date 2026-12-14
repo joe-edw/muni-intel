@@ -3768,8 +3768,8 @@
                           '<h4 style="font-family:var(--font-serif);font-size:1.08rem;margin:0 0 0.3rem;line-height:1.32;">' + esc(it.headline) + '</h4>' +
                           '<p style="margin:0 0 0.55rem;font-size:0.86rem;color:var(--ink-soft);line-height:1.55;">' + esc(it.summary) + '</p>' +
                           '<div style="display:flex;flex-wrap:wrap;gap:0.45rem;align-items:center;">' +
-                            (Array.isArray(it.pdfs) && it.pdfs.length
-                              ? it.pdfs.map((doc) => '<a href="' + esc(doc.url) + '" target="_blank" rel="noopener" class="era-chip" style="text-decoration:none;color:var(--accent);font-weight:600;">PDF: ' + esc(doc.name) + ' &nearr;</a>').join("")
+                            (Array.isArray(it.docs) && it.docs.length
+                              ? it.docs.map((doc) => '<a href="' + esc(doc.url) + '" target="_blank" rel="noopener" class="era-chip" style="text-decoration:none;color:var(--accent);font-weight:600;">PDF: ' + esc(doc.name) + ' &nearr;</a>').join("")
                               : (dos.agenda_pdf_url
                                   ? '<a href="' + esc(dos.agenda_pdf_url) + '" target="_blank" rel="noopener" class="era-chip" style="text-decoration:none;color:var(--accent);font-weight:600;">View Full Meeting Agenda PDF &nearr;</a>'
                                   : '')) +
