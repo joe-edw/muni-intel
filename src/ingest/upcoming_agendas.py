@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+import pymupdf
 
 from src.db.store import SignalStore
 from src.extract.triage import (
@@ -90,17 +91,15 @@ CA_ESCRIBE_PORTALS: list[dict[str, str]] = [
     {"jurisdiction": "City of Hollister", "jurisdiction_type": "city", "county_name": "San Benito County", "county_slug": "san_benito", "base_url": "https://pub-hollister.escribemeetings.com"},
 ]
 
-# Verified official municipal agenda directories for smaller cities without JSON/RSS feeds
-CA_STATIC_PORTALS: list[dict[str, Any]] = [
+# Verified live California Revize CMS municipal meetings table portals (City of San Juan Bautista in San Benito County!)
+CA_REVIZE_PORTALS: list[dict[str, str]] = [
     {
         "jurisdiction": "City of San Juan Bautista",
         "jurisdiction_type": "city",
         "county_name": "San Benito County",
         "county_slug": "san_benito",
-        "bodies": [
-            ("City Council", "https://www.san-juan-bautista.ca.us/government/city_clerk/city_council_agendas___minutes.php"),
-            ("Planning Commission", "https://www.san-juan-bautista.ca.us/government/commissions_boards_and_committees/planning_commission/planning_commission_agendas___minutes.php"),
-        ],
+        "url": "https://www.san-juan-bautista.ca.us/government/city_clerk/past_meetings_video_on_demand.php",
+        "base_url": "https://www.san-juan-bautista.ca.us",
     },
 ]
 
@@ -693,12 +692,54 @@ def fetch_live_granicus_agendas(
     return meetings, items
 
 
+def _extract_escribe_meeting_items(client: httpx.Client, meeting_html_url: str) -> list[dict[str, str]]:
+    """Extract high-signal agenda items directly from an eScribe Meeting.aspx HTML page."""
+    try:
+        r = client.get(meeting_html_url, timeout=12.0)
+        if r.status_code != 200 or len(r.text) < 500:
+            return []
+        clean_html = re.sub(r"<script[\s\S]*?</script>|<style[\s\S]*?</style>", " ", r.text, flags=re.IGNORECASE)
+    except Exception:
+        return []
+
+    raw_titles = re.findall(r'AgendaItemTitle[^>]*>([\s\S]{15,700}?)</(?:a|div|span)>', clean_html, re.IGNORECASE)
+    out: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for raw in raw_titles:
+        txt = html_lib.unescape(re.sub(r"<[^>]+>", " ", raw))
+        txt = re.sub(r"\s+", " ", txt).strip()
+        if len(txt) < 35:
+            continue
+        if ADMIN_NOISE_RE.search(txt) or any(
+            skip in txt.lower() for skip in ("public input for items", "pledge of allegiance", "closed session", "call to order", "roll call", "adjournment", "oral communications")
+        ):
+            continue
+        # Keep genuine ordinances, resolutions, planning, zoning, public works, infrastructure, contracts
+        if not (
+            _is_high_signal_agenda_title(txt)
+            or re.search(r"\b(?:ordinance|resolution|zoning|housing|water|sewer|street|road|bridge|park|development|agreement|contract|project|permit|capital|grant|plan|improvement|airport|fire)\b", txt, re.IGNORECASE)
+        ):
+            continue
+        clean_sum = clean_chronicle_prose(txt, apns=[], key_entities=[], category="")
+        k = clean_sum[:50].lower()
+        if k in seen:
+            continue
+        seen.add(k)
+        # Convert ALL CAPS eScribe titles into readable sentence/title case
+        display_txt = clean_sum.capitalize() if clean_sum.isupper() else clean_sum
+        head = display_txt[:135].rsplit(" ", 1)[0].rstrip(" ,;:-") + ("…" if len(display_txt) > 135 else "") if len(display_txt) > 135 else display_txt
+        out.append({"headline": head, "summary": display_txt})
+        if len(out) >= 6:
+            break
+    return out
+
+
 def fetch_live_escribe_agendas(
     client: httpx.Client,
-    days_back: int = 35,
-    days_ahead: int = 45,
+    days_back: int = 90,
+    days_ahead: int = 60,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Fetch live meetings & direct PDFs from California cities using eScribe (e.g. City of Hollister)."""
+    """Fetch live meetings, extracted agenda items & direct PDFs from California cities using eScribe (e.g. City of Hollister)."""
     today = date.today()
     start_str = f"{(today - timedelta(days=days_back)).isoformat()}T00:00:00Z"
     end_str = f"{(today + timedelta(days=days_ahead)).isoformat()}T23:59:59Z"
@@ -727,34 +768,80 @@ def fetch_live_escribe_agendas(
             logger.warning("eScribe %s failed: %s", base, exc)
             continue
 
+        # Sort newest/upcoming first and prioritize City Council & Planning Commission
+        valid_rows: list[tuple[str, dict[str, Any]]] = []
         for m in rows:
             mname = re.sub(r"\s+", " ", str(m.get("MeetingName") or "")).strip()
             if not mname or "cancelled" in mname.lower() or "canceled" in mname.lower():
                 continue
-            start_raw = str(m.get("StartDate") or "")
-            dm = re.search(r"(\d{4})[/-](\d{2})[/-](\d{2})", start_raw)
+            dm = re.search(r"(\d{4})[/-](\d{2})[/-](\d{2})", str(m.get("StartDate") or ""))
             if not dm:
                 continue
-            ev_date = f"{dm.group(1)}-{dm.group(2)}-{dm.group(3)}"
+            valid_rows.append((f"{dm.group(1)}-{dm.group(2)}-{dm.group(3)}", m))
+        valid_rows.sort(key=lambda pair: pair[0], reverse=True)
+
+        html_parsed = 0
+        for ev_date, m in valid_rows[:12]:
+            mname = re.sub(r"\s+", " ", str(m.get("MeetingName") or "")).strip()
             tm = re.search(r"@\s*([\d:]+\s*[AP]M)", str(m.get("FormattedStart") or ""), re.IGNORECASE)
             ev_time = tm.group(1) if tm else ""
             status = "upcoming" if ev_date >= today_iso else "recent"
 
-            docs: list[dict[str, str]] = []
             agenda_pdf = None
+            minutes_pdf = None
+            agenda_html_url = None
+            docs: list[dict[str, str]] = []
             for d in (m.get("MeetingDocumentLink") or []):
                 u = str(d.get("Url") or "").strip()
                 if not u:
                     continue
                 full_u = u if u.startswith("http") else f"{base}/{u.lstrip('/')}"
-                dtype = str(d.get("Title") or d.get("Format") or "Agenda Packet PDF").strip()
-                if agenda_pdf is None:
+                dtype = str(d.get("Type") or "").lower()
+                fmt = str(d.get("Format") or "").lower()
+                title_lbl = str(d.get("Title") or "Agenda Document").strip()
+                if dtype == "agenda" and fmt == ".pdf" and not agenda_pdf:
                     agenda_pdf = full_u
-                docs.append({"name": dtype[:60], "url": full_u})
-                if len(docs) >= 2:
-                    break
+                    docs.append({"name": title_lbl[:60], "url": full_u})
+                elif dtype == "agendacover" and fmt == ".pdf" and not agenda_pdf:
+                    agenda_pdf = full_u
+                elif dtype == "postminutes" and fmt == ".pdf" and not minutes_pdf:
+                    minutes_pdf = full_u
+                elif dtype == "agenda" and fmt == "html" and not agenda_html_url:
+                    agenda_html_url = full_u
 
             mtg_id = f"esc-{cslug}-{m.get('ID') or ev_date}"
+            extracted: list[dict[str, str]] = []
+            if agenda_html_url and html_parsed < 6:
+                extracted = _extract_escribe_meeting_items(client, agenda_html_url)
+                html_parsed += 1
+
+            for j, ex in enumerate(extracted):
+                items.append(
+                    {
+                        "id": f"escit-{cslug}-{ev_date}-{j}-{str(m.get('ID') or '')[:8]}",
+                        "meeting_id": mtg_id,
+                        "status": status,
+                        "status_label": "Upcoming Hearing" if status == "upcoming" else "Recent Agenda",
+                        "jurisdiction": juris,
+                        "jurisdiction_type": jtype,
+                        "county_name": cname,
+                        "county_slug": cslug,
+                        "body_name": mname,
+                        "event_date": ev_date,
+                        "event_date_display": _format_human_date(ev_date),
+                        "event_time": ev_time,
+                        "topic": _classify_agenda_topic(ex["summary"]),
+                        "scale_display": _extract_scale_display(ex["summary"]),
+                        "matter_file": None,
+                        "headline": ex["headline"],
+                        "summary": ex["summary"],
+                        "portal_url": agenda_html_url or f"{base}/",
+                        "agenda_pdf_url": agenda_pdf,
+                        "docs": docs[:2],
+                        "source_type": "Live eScribe Public Agenda",
+                    }
+                )
+
             meetings.append(
                 {
                     "id": mtg_id,
@@ -768,13 +855,209 @@ def fetch_live_escribe_agendas(
                     "event_date_display": _format_human_date(ev_date),
                     "event_time": ev_time,
                     "location": re.sub(r"\s+", " ", str(m.get("Location") or "")).strip()[:80],
-                    "item_count": len(docs),
-                    "portal_url": f"{base}/",
+                    "item_count": len(extracted),
+                    "portal_url": agenda_html_url or f"{base}/",
                     "agenda_pdf_url": agenda_pdf,
-                    "minutes_pdf_url": None,
+                    "minutes_pdf_url": minutes_pdf,
                 }
             )
-    logger.info("Fetched %d eScribe municipal meetings across %d portals", len(meetings), len(CA_ESCRIBE_PORTALS))
+    logger.info("Fetched %d eScribe municipal meetings and %d agenda items across %d portals", len(meetings), len(items), len(CA_ESCRIBE_PORTALS))
+    return meetings, items
+
+
+def _extract_pdf_agenda_items(client: httpx.Client, pdf_url: str) -> list[dict[str, str]]:
+    """Download a small official municipal Agenda PDF and extract high-signal agenda items via PyMuPDF."""
+    try:
+        r = client.get(pdf_url, timeout=14.0)
+        if r.status_code != 200 or b"%PDF" not in r.content[:20] or len(r.content) > 6_000_000:
+            return []
+        doc = pymupdf.open(stream=r.content, filetype="pdf")
+        raw_text = "\n".join(doc[i].get_text() for i in range(min(len(doc), 6)))
+        doc.close()
+    except Exception:
+        return []
+
+    # Merge wrapped lines into logical agenda bullet blocks (starting with "A.", "B.", "1.", "Recommendation:")
+    lines = [re.sub(r"\s+", " ", ln).strip() for ln in raw_text.splitlines() if ln.strip()]
+    blocks: list[str] = []
+    cur = ""
+    for ln in lines:
+        if re.match(r"^(?:[A-Z]\.|[0-9]{1,2}\.|[0-9]{1,2}\.[0-9]{1,2}|Recommendation:)", ln):
+            if cur:
+                blocks.append(cur)
+            cur = ln
+        elif cur:
+            cur += " " + ln
+        else:
+            cur = ln
+    if cur:
+        blocks.append(cur)
+
+    out: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for blk in blocks:
+        txt = re.sub(r"^(?:[A-Z]\.|[0-9]{1,2}\.[0-9]{1,2}|[0-9]{1,2}\.)\s+", "", blk).strip()
+        if len(txt) < 38 or len(txt) > 520:
+            continue
+        low = txt.lower()
+        if any(skip in low for skip in ("zoom", "public comment", "americans with disabilities", "pledge of allegiance", "roll call", "call to order", "adjournment", "closed session", "consent calendar", "brown act", "webinar", "youtube")):
+            continue
+        if not re.search(r"\b(?:approve|adopt|resolution|ordinance|public hearing|planning|zoning|bridge|road|highway|street|water|sewer|park|project|contract|agreement|permit|development|housing|budget|capital|improvement|subdivision|historic|grant|election|canvass)\b", low):
+            continue
+        clean_sum = clean_chronicle_prose(txt, apns=[], key_entities=[], category="")
+        k = clean_sum[:48].lower()
+        if k in seen:
+            continue
+        seen.add(k)
+        first_sent = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])|\bRecommendation:", clean_sum)[0].strip()
+        if len(first_sent) < 20:
+            first_sent = clean_sum[:135]
+        head = first_sent[:135].rsplit(" ", 1)[0].rstrip(" ,;:-") + ("…" if len(first_sent) > 135 else "") if len(first_sent) > 135 else first_sent
+        out.append({"headline": head, "summary": clean_sum[:420] + ("…" if len(clean_sum) > 420 else "")})
+        if len(out) >= 6:
+            break
+    return out
+
+
+def fetch_live_revize_agendas(
+    client: httpx.Client,
+    days_back: int = 90,
+    days_ahead: int = 45,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Fetch live City Council, Planning Commission & Historic Board meetings + PDFs from Revize portals (e.g. City of San Juan Bautista)."""
+    today = date.today()
+    start_iso = (today - timedelta(days=days_back)).isoformat()
+    end_iso = (today + timedelta(days=days_ahead)).isoformat()
+    today_iso = today.isoformat()
+
+    meetings: list[dict[str, Any]] = []
+    items: list[dict[str, Any]] = []
+
+    for portal in CA_REVIZE_PORTALS:
+        url = portal["url"]
+        base = portal["base_url"].rstrip("/")
+        juris = portal["jurisdiction"]
+        jtype = portal["jurisdiction_type"]
+        cname = portal["county_name"]
+        cslug = portal["county_slug"]
+        try:
+            r = client.get(url, timeout=14.0)
+            if r.status_code != 200:
+                continue
+        except Exception as exc:
+            logger.warning("Revize portal %s failed: %s", url, exc)
+            continue
+
+        trs = re.findall(r"<tr[^>]*>([\s\S]*?)</tr>", r.text, re.IGNORECASE)
+        parsed_pdfs = 0
+        found_count = 0
+        for idx, tr in enumerate(trs):
+            plain = html_lib.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", tr))).strip()
+            dm = re.search(r"([A-Z][a-z]+\s+\d{1,2},\s*202[567])", plain)
+            if not dm:
+                continue
+            ev_date = ""
+            for fmt in ("%B %d, %Y", "%b %d, %Y"):
+                try:
+                    ev_date = datetime.strptime(dm.group(1), fmt).date().isoformat()
+                    break
+                except ValueError:
+                    pass
+            if not ev_date or not (start_iso <= ev_date <= end_iso):
+                continue
+
+            links = re.findall(r'<a[^>]+href\s*=\s*["\']([^"\']+)["\'][^>]*>([\s\S]*?)</a>', tr, re.IGNORECASE)
+            agenda_pdf = None
+            packet_pdf = None
+            minutes_pdf = None
+            docs: list[dict[str, str]] = []
+            cancelled = False
+            for href, lbl_raw in links:
+                lbl = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", lbl_raw)).strip()
+                if "cancel" in lbl.lower():
+                    cancelled = True
+                    continue
+                if ".pdf" not in href.lower():
+                    continue
+                full_u = href.strip().replace(" ", "%20")
+                if not full_u.startswith("http"):
+                    full_u = f"{base}/{full_u.lstrip('/')}"
+                if "agenda" in lbl.lower() and not agenda_pdf:
+                    agenda_pdf = full_u
+                    docs.append({"name": "Meeting Agenda PDF", "url": full_u})
+                elif "packet" in lbl.lower() and not packet_pdf:
+                    packet_pdf = full_u
+                    docs.append({"name": "Full Agenda Packet PDF", "url": full_u})
+                elif "minute" in lbl.lower() and not minutes_pdf:
+                    minutes_pdf = full_u
+            if cancelled or not (agenda_pdf or packet_pdf):
+                continue
+
+            # Extract body name cleanly (City Council, Planning Commission, Historic Resources Board)
+            after_date = plain[dm.end():].lstrip(" ,:-")
+            body_m = re.search(r"(City Council[^,]*|Planning Commission[^,]*|Historic Resources Board[^,]*)", after_date, re.IGNORECASE)
+            body_name = body_m.group(1).strip() if body_m else "City Meeting"
+            tm = re.search(r"(\d{1,2}:\d{2}\s*[AP]M)", after_date, re.IGNORECASE)
+            ev_time = tm.group(1) if tm else ""
+            status = "upcoming" if ev_date >= today_iso else "recent"
+            mtg_id = f"rev-{cslug}-{ev_date}-{idx}"
+
+            extracted: list[dict[str, str]] = []
+            if agenda_pdf and parsed_pdfs < 5:
+                extracted = _extract_pdf_agenda_items(client, agenda_pdf)
+                parsed_pdfs += 1
+
+            for j, ex in enumerate(extracted):
+                items.append(
+                    {
+                        "id": f"revit-{cslug}-{ev_date}-{idx}-{j}",
+                        "meeting_id": mtg_id,
+                        "status": status,
+                        "status_label": "Upcoming Hearing" if status == "upcoming" else "Recent Agenda",
+                        "jurisdiction": juris,
+                        "jurisdiction_type": jtype,
+                        "county_name": cname,
+                        "county_slug": cslug,
+                        "body_name": body_name,
+                        "event_date": ev_date,
+                        "event_date_display": _format_human_date(ev_date),
+                        "event_time": ev_time,
+                        "topic": _classify_agenda_topic(ex["summary"]),
+                        "scale_display": _extract_scale_display(ex["summary"]),
+                        "matter_file": None,
+                        "headline": ex["headline"],
+                        "summary": ex["summary"],
+                        "portal_url": url,
+                        "agenda_pdf_url": agenda_pdf or packet_pdf,
+                        "docs": docs[:2],
+                        "source_type": "Official Municipal Agenda PDF",
+                    }
+                )
+
+            meetings.append(
+                {
+                    "id": mtg_id,
+                    "status": status,
+                    "jurisdiction": juris,
+                    "jurisdiction_type": jtype,
+                    "county_name": cname,
+                    "county_slug": cslug,
+                    "body_name": body_name,
+                    "event_date": ev_date,
+                    "event_date_display": _format_human_date(ev_date),
+                    "event_time": ev_time,
+                    "location": "San Juan Bautista City Hall",
+                    "item_count": len(extracted),
+                    "portal_url": url,
+                    "agenda_pdf_url": agenda_pdf or packet_pdf,
+                    "minutes_pdf_url": minutes_pdf,
+                }
+            )
+            found_count += 1
+            if found_count >= 10:
+                break
+
+    logger.info("Fetched %d Revize municipal meetings and %d PDF agenda items across %d portals", len(meetings), len(items), len(CA_REVIZE_PORTALS))
     return meetings, items
 
 
@@ -783,7 +1066,7 @@ def build_agendas_dataset(
     db_path: Path = Path("data/signals.db"),
     fetch_live: bool = True,
 ) -> dict[str, Any]:
-    """Build `docs/data/agendas.json` and `docs/data/agendas.js` combining Legistar, Granicus Peak, eScribe & SQLite."""
+    """Build `docs/data/agendas.json` and `docs/data/agendas.js` combining Legistar, Granicus Peak, eScribe, Revize & SQLite."""
     out_dir.mkdir(parents=True, exist_ok=True)
     meetings: list[dict[str, Any]] = []
     live_items: list[dict[str, Any]] = []
@@ -792,32 +1075,9 @@ def build_agendas_dataset(
             l_mtgs, l_items = fetch_live_legistar_agendas(client)
             g_mtgs, g_items = fetch_live_granicus_agendas(client)
             e_mtgs, e_items = fetch_live_escribe_agendas(client)
-            meetings = l_mtgs + g_mtgs + e_mtgs
-            live_items = l_items + g_items + e_items
-
-    # Add official municipal portal directories for smaller cities (e.g. City of San Juan Bautista in San Benito County)
-    today_iso = date.today().isoformat()
-    for sp in CA_STATIC_PORTALS:
-        for bname, burl in sp["bodies"]:
-            meetings.append(
-                {
-                    "id": f"static-{sp['county_slug']}-{re.sub(r'[^a-z0-9]+', '', bname.lower())}",
-                    "status": "upcoming",
-                    "jurisdiction": sp["jurisdiction"],
-                    "jurisdiction_type": sp["jurisdiction_type"],
-                    "county_name": sp["county_name"],
-                    "county_slug": sp["county_slug"],
-                    "body_name": f"{bname} — Official Agendas & Minutes",
-                    "event_date": today_iso,
-                    "event_date_display": "Ongoing Public Calendar",
-                    "event_time": "",
-                    "location": "",
-                    "item_count": 0,
-                    "portal_url": burl,
-                    "agenda_pdf_url": None,
-                    "minutes_pdf_url": None,
-                }
-            )
+            r_mtgs, r_items = fetch_live_revize_agendas(client)
+            meetings = l_mtgs + g_mtgs + e_mtgs + r_mtgs
+            live_items = l_items + g_items + e_items + r_items
 
     db_items = load_sqlite_agendas_and_plans(db_path)
 
